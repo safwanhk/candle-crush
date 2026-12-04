@@ -1,0 +1,262 @@
+"use client";
+
+import * as THREE from "three";
+
+const TEX_CACHE = new Map<string, THREE.CanvasTexture>();
+
+function canvasTex(
+  key: string,
+  w: number,
+  h: number,
+  paint: (ctx: CanvasRenderingContext2D, W: number, H: number) => void,
+  repeatX = 1,
+  repeatY = 1,
+) {
+  const hit = TEX_CACHE.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d")!;
+  paint(ctx, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeatX, repeatY);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 2;
+  TEX_CACHE.set(key, t);
+  return t;
+}
+
+export function planks(hex = "#6d6256", seed = 11) {
+  return canvasTex(
+    `planks:${hex}:${seed}`,
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = hex;
+      g.fillRect(0, 0, W, H);
+      let a = seed >>> 0;
+      const rnd = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const rows = 8;
+      for (let r = 0; r < rows; r++) {
+        const y = (r / rows) * H;
+        g.fillStyle = `rgba(0,0,0,${0.08 + rnd() * 0.1})`;
+        g.fillRect(0, y, W, H / rows - 1);
+      }
+    },
+    2.4,
+    1.6,
+  );
+}
+
+export function carpetTex() {
+  return canvasTex(
+    "carpet",
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = "#1a0f2e";
+      g.fillRect(0, 0, W, H);
+      for (let y = 0; y < H; y += 18) {
+        g.fillStyle = y % 36 === 0 ? "#ff3fa4" : "#6b4dff";
+        g.fillRect(0, y, W, 4);
+      }
+    },
+    4.4,
+    3,
+  );
+}
+
+export function stoneTex(hex = "#3d3935") {
+  return canvasTex(
+    `stone:${hex}`,
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = hex;
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.02 + (i % 5) * 0.01})`;
+        g.fillRect((i * 37) % W, (i * 53) % H, 10, 8);
+      }
+    },
+    3,
+    2,
+  );
+}
+
+export function grassTex() {
+  return canvasTex(
+    "grass",
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = "#17291b";
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 400; i++) {
+        g.fillStyle = i % 2 ? "#2a4f30" : "#1f3a24";
+        g.fillRect((i * 47) % W, (i * 31) % H, 1.5, 3);
+      }
+    },
+    3,
+    2,
+  );
+}
+
+export function nightSkyTex() {
+  return canvasTex("nightSky", 256, 128, (g, W, H) => {
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "#0a1230");
+    gr.addColorStop(1, "#1b2350");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 80; k++) {
+      g.fillStyle = `rgba(255,255,255,${0.35 + (k % 5) * 0.1})`;
+      g.fillRect((k * 41) % W, (k * 27) % H, 1.2, 1.2);
+    }
+    g.fillStyle = "#f4f1e6";
+    g.beginPath();
+    g.arc(W * 0.78, H * 0.3, 14, 0, Math.PI * 2);
+    g.fill();
+  });
+}
+
+export function rugTex() {
+  return canvasTex("rug", 512, 512, (g, W, H) => {
+    const cx = W / 2;
+    const cy = H / 2;
+    const ring = (r: number, c: string) => {
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+    };
+    ring(W / 2, "#2a2230");
+    ring(W / 2 - 18, "#d8cdbd");
+    ring(W / 2 - 34, "#3b2f45");
+    ring(W / 2 - 120, "#c9b79c");
+    ring(W / 2 - 132, "#4a3a55");
+  });
+}
+
+export function windowsTex(seed = 7) {
+  return canvasTex(`windows:${seed}`, 128, 256, (g, W, H) => {
+    let a = seed >>> 0;
+    const rnd = () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    g.fillStyle = "#0b0d12";
+    g.fillRect(0, 0, W, H);
+    const cw = 14;
+    const ch = 18;
+    for (let y = 6; y < H - ch; y += ch + 8) {
+      for (let x = 6; x < W - cw; x += cw + 8) {
+        const on = rnd() < 0.34;
+        g.fillStyle = on ? (rnd() < 0.7 ? "#ffcf8a" : "#cfe2ff") : "#141821";
+        g.globalAlpha = on ? 0.7 : 1;
+        g.fillRect(x, y, cw, ch);
+      }
+    }
+    g.globalAlpha = 1;
+  });
+}
+
+export function brickTex(hex = "#6a4a38") {
+  return canvasTex(
+    `brick:${hex}`,
+    256,
+    256,
+    (g, W, H) => {
+      let a = 41;
+      const rnd = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      g.fillStyle = "#3d2a22";
+      g.fillRect(0, 0, W, H);
+      const rows = 10;
+      const cols = 6;
+      const bh = H / rows;
+      const bw = W / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = r % 2 ? bw * 0.5 : 0;
+        for (let c = -1; c < cols + 1; c++) {
+          const shade = (rnd() - 0.5) * 40;
+          const R = parseInt(hex.slice(1, 3), 16) + shade;
+          const G = parseInt(hex.slice(3, 5), 16) + shade * 0.7;
+          const B = parseInt(hex.slice(5, 7), 16) + shade * 0.5;
+          g.fillStyle = `rgb(${Math.max(40, Math.min(180, R)) | 0},${Math.max(30, Math.min(140, G)) | 0},${Math.max(20, Math.min(120, B)) | 0})`;
+          g.fillRect(c * bw + off + 1, r * bh + 1, bw - 2, bh - 2);
+        }
+      }
+    },
+    4,
+    3,
+  );
+}
+
+export function snowTex() {
+  return canvasTex(
+    "snow",
+    128,
+    128,
+    (g, W, H) => {
+      g.fillStyle = "#eef4fa";
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 120; i++) {
+        g.fillStyle = i % 3 ? "#ffffff" : "#d8e4f0";
+        g.fillRect((i * 19) % W, (i * 29) % H, 3, 2);
+      }
+    },
+    2,
+    2,
+  );
+}
+
+const MAT_CACHE = new Map<string, THREE.MeshStandardMaterial>();
+
+export function mat(
+  color: string,
+  opts: THREE.MeshStandardMaterialParameters = {},
+) {
+  const key = `${color}|${opts.roughness ?? 0.78}|${opts.metalness ?? 0}|${opts.map ? "m" : ""}`;
+  if (!opts.map && !opts.emissiveMap) {
+    const hit = MAT_CACHE.get(key);
+    if (hit) return hit;
+  }
+  const m = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.78,
+    metalness: 0,
+    envMapIntensity: 0.2,
+    ...opts,
+  });
+  if (!opts.map && !opts.emissiveMap) MAT_CACHE.set(key, m);
+  return m;
+}
+
+export function glowMat(color: string, intensity = 1.6) {
+  const key = `glow:${color}:${intensity}`;
+  const hit = MAT_CACHE.get(key);
+  if (hit) return hit;
+  const m = new THREE.MeshStandardMaterial({
+    color: "#000000",
+    emissive: color,
+    emissiveIntensity: intensity,
+    roughness: 0.5,
+    envMapIntensity: 0.1,
+  });
+  MAT_CACHE.set(key, m);
+  return m;
+}

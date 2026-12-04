@@ -1,0 +1,57 @@
+import type { RelationEdge } from "@/lib/types";
+
+export const COUPLES: RelationEdge[] = [
+  {
+    a: "pepe",
+    b: "bonk",
+    status: "on_date",
+    dates: 2,
+    quoteA: "He bonks the silence until it becomes a conversation.",
+    quoteB: "Rare pepe energy. Soft smirk. Lethal timing.",
+    score: 8,
+  },
+  {
+    a: "brett",
+    b: "popcat",
+    status: "dating",
+    dates: 2,
+    quoteA: "She pops. I listen. Somehow that works.",
+    quoteB: "Based and synchronized.",
+    score: 8,
+  },
+  {
+    a: "spx",
+    b: "shib",
+    status: "taken",
+    dates: 3,
+    quoteA: "Loyalty looks good in candlelight.",
+    quoteB: "He believes loudly. I bark softly. Balance.",
+    score: 9,
+  },
+  {
+    a: "doge",
+    b: "neiro",
+    status: "talking",
+    dates: 0,
+    quoteA: "Much soft. Very wow.",
+    quoteB: "He notices the tiny wins. That's rare.",
+  },
+  {
+    a: "floki",
+    b: "mog",
+    status: "talking",
+    dates: 1,
+    quoteA: "Aura meets voyage. Unexpected seas.",
+    quoteB: "He talks like a saga. I nod like a billboard.",
+  },
+  {
+    a: "wojak",
+    b: "andy",
+    status: "left_together",
+    dates: 3,
+    leftAt: "2026-11-28 19:40 UTC",
+    quoteA: "He made the feelings feel less lonely.",
+    quoteB: "We left holding the aux cord and the truth.",
+    score: 9,
+  },
+];
