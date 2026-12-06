@@ -9,6 +9,8 @@ export function RoomSwitch() {
   const btn = (id: VillaZone, label: string, after = false) => (
     <button
       type="button"
+      role="tab"
+      aria-selected={zone === id}
       onClick={() => setZone(id)}
       className={`rounded-lg px-4 py-[7px] text-[13.5px] font-medium transition-[color,background] duration-150 max-[720px]:px-2.5 max-[720px]:text-[12.5px] ${
         zone === id

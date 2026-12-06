@@ -160,9 +160,11 @@ let seq = 100;
 export function nextMockFeedEvent(nowLabel: string): FeedEvent {
   const template = LINES[seq % LINES.length];
   seq += 1;
+  // Include seq + random so persisted feed drip never collides after reload
+  const nonce = Math.random().toString(36).slice(2, 8);
   return {
     ...template,
-    id: `gen-${seq}`,
+    id: `gen-${seq}-${nonce}`,
     at: nowLabel,
   };
 }

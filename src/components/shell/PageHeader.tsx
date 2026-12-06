@@ -18,6 +18,8 @@ export function PageHeader({
     <button
       key={id}
       type="button"
+      role="tab"
+      aria-selected={zone === id}
       onClick={() => setZone(id)}
       className={`rounded-lg px-3 py-[7px] text-[13px] font-medium transition-colors ${
         zone === id ? "bg-panel2 text-text" : "text-dim hover:text-text"
@@ -28,12 +30,16 @@ export function PageHeader({
   );
 
   return (
-    <div className="mx-auto mb-7 max-w-[1180px]">
-      <h2 className="mb-1.5 text-[30px] font-medium tracking-[-0.025em]">
+    <div className="page-max mb-7">
+      <h1 className="mb-1.5 text-[30px] font-medium tracking-[-0.025em]">
         {title}
-      </h2>
+      </h1>
       {showRooms && (
-        <div className="mb-2.5 inline-flex gap-0.5 rounded-[10px] border border-line2 bg-panel p-[3px]">
+        <div
+          className="mb-2.5 inline-flex gap-0.5 rounded-[10px] border border-line2 bg-panel p-[3px]"
+          role="tablist"
+          aria-label="Zone"
+        >
           {tab("villa", "The Villa")}
           {tab("afterglow", "Afterglow")}
           <span className="mx-2 my-1 w-px bg-line2" aria-hidden />

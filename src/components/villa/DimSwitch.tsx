@@ -10,11 +10,16 @@ export function DimSwitch() {
   const { dim, setDim } = useWorld();
 
   return (
-    <div className="pointer-events-auto absolute top-3.5 left-4 z-[3] flex gap-0.5 rounded-[10px] border border-line2 bg-[rgba(12,12,14,0.82)] p-[3px] backdrop-blur-[6px] max-[900px]:top-2.5 max-[900px]:left-2.5">
+    <div
+      className="pointer-events-auto absolute top-3.5 left-4 z-[3] flex gap-0.5 rounded-[10px] border border-line2 bg-[rgba(12,12,14,0.82)] p-[3px] backdrop-blur-[6px] max-[900px]:top-2.5 max-[900px]:left-2.5"
+      role="group"
+      aria-label="Villa dimension"
+    >
       {(["2d", "3d"] as const).map((d) => (
         <button
           key={d}
           type="button"
+          aria-pressed={dim === d}
           onClick={() => setDim(d)}
           onMouseEnter={d === "3d" ? prefetch3D : undefined}
           onFocus={d === "3d" ? prefetch3D : undefined}

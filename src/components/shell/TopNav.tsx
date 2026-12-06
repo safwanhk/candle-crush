@@ -2,28 +2,36 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useWorld } from "@/context/WorldContext";
 
-const LINKS = [
-  { href: "/", label: "The Villa" },
-  { href: "/characters", label: "Characters" },
-  { href: "/couples", label: "Couples" },
-  { href: "/dates", label: "Date scenes" },
-  { href: "/rules", label: "House Rules" },
-];
-
-const EXTRA = [
-  { href: "/news", label: "Breaking" },
-  { href: "/community", label: "Polls & Events" },
-];
+function useHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
 
 export function TopNav({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
-  const { stats } = useWorld();
-  const [ready, setReady] = useState(false);
+  const { stats, world } = useWorld();
+  const s = world.site;
+  const ready = useHydrated();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => setReady(true), []);
+  const links = [
+    { href: "/building", label: s.navBuilding ?? "Building" },
+    { href: "/", label: s.navVilla },
+    { href: "/characters", label: s.navCharacters },
+    { href: "/couples", label: s.navCouples },
+    { href: "/clash", label: s.navClash ?? s.navDates },
+  ];
+  const extra = [
+    { href: "/rules", label: s.navRules },
+    { href: "/news", label: s.navNews },
+    { href: "/community", label: s.navCommunity },
+  ];
 
   const on = (href: string) => {
     if (!ready) return false;
@@ -34,25 +42,33 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
   return (
     <header
-      className="relative z-5 flex h-[56px] items-center gap-7 border-b border-line bg-bg px-5 max-[980px]:gap-3.5 max-[980px]:overflow-x-auto max-[980px]:px-4"
+      className="relative z-5 flex h-[56px] items-center gap-7 border-b border-line bg-bg px-5 max-[980px]:gap-3.5 max-[980px]:px-4"
       style={{ height: "var(--top)" }}
     >
-      <Link href="/" className="flex shrink-0 items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] max-[560px]:text-[15px]">
+      <Link
+        href="/"
+        className="flex shrink-0 items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] max-[560px]:text-[15px]"
+        onClick={() => setMenuOpen(false)}
+      >
         <BrandMark />
-        candle crush
+        {s.siteName}
       </Link>
 
-      <nav className="flex shrink-0 items-center gap-0.5">
+      <nav
+        className="flex shrink-0 items-center gap-0.5 max-[980px]:overflow-x-auto"
+        aria-label="Primary"
+      >
         {(compact
           ? [
-              { href: "/", label: "The Villa" },
-              { href: "/enter", label: "Enter the Villa" },
+              { href: "/", label: s.navVilla },
+              { href: "/enter", label: s.navEnter },
             ]
-          : LINKS
+          : links
         ).map((l) => (
           <Link
             key={l.href}
             href={l.href}
+            onClick={() => setMenuOpen(false)}
             className={`rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-dim transition-[color,background] duration-150 hover:text-text max-[560px]:px-2 max-[560px]:text-[13px] ${
               on(l.href) ? "bg-panel2 text-text" : ""
             }`}
@@ -63,9 +79,10 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
         {!compact && (
           <Link
             href="/enter"
+            onClick={() => setMenuOpen(false)}
             className="rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-accent transition-colors duration-150 hover:text-[#ff7a5c] max-[560px]:px-2 max-[560px]:text-[13px]"
           >
-            Enter the Villa
+            {s.navEnter}
           </Link>
         )}
       </nav>
@@ -77,17 +94,18 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
               <b className="font-medium text-text">{stats.residents}</b> residents
             </span>
             <span>
-              <b className="font-medium text-text">{stats.dates}</b> dates
+              <b className="font-medium text-text">{stats.dates}</b> clashes
             </span>
             <span>
-              <b className="font-medium text-accent">{stats.couples}</b> couples
+              <b className="font-medium text-accent">{stats.couples}</b> alliances
             </span>
           </div>
           <div className="ml-auto flex items-center gap-2 min-[981px]:ml-4">
-            {EXTRA.map((l) => (
+            {extra.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
+                onClick={() => setMenuOpen(false)}
                 className={`hidden rounded-[9px] border border-line2 bg-panel px-3 py-1.5 text-[12px] text-dim transition-colors hover:border-faint hover:text-text sm:inline-flex ${
                   on(l.href) ? "text-text" : ""
                 }`}
@@ -95,13 +113,50 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
                 {l.label}
               </Link>
             ))}
+            <button
+              type="button"
+              className="grid h-8 w-8 place-items-center rounded-full border border-line2 bg-panel text-faint hover:text-dim sm:hidden"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? "✕" : "☰"}
+            </button>
             <span className="hidden items-center rounded-[9px] border border-line2 bg-panel px-3 py-1.5 font-mono text-[11px] text-faint min-[981px]:inline-flex">
-              MOCK DATA · NOT ADVICE
+              {s.disclaimer}
             </span>
+            <Link
+              href="/admin"
+              title="Admin"
+              aria-label="Admin control room"
+              className="grid h-8 w-8 place-items-center rounded-full border border-line2 bg-panel font-mono text-[12px] text-faint hover:text-dim"
+              onClick={() => setMenuOpen(false)}
+            >
+              ?
+            </Link>
           </div>
         </>
       )}
       {compact && <div className="ml-auto" />}
+
+      {menuOpen && !compact ? (
+        <div className="absolute top-full right-0 left-0 z-20 border-b border-line bg-panel p-3 shadow-[var(--shadow-md)] sm:hidden anim-pop">
+          <nav className="grid gap-1" aria-label="More">
+            {[...extra, { href: "/rules", label: s.navRules }].map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuOpen(false)}
+                className={`rounded-[10px] px-3 py-2.5 text-[14px] ${
+                  on(l.href) ? "bg-panel2 text-text" : "text-dim"
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      ) : null}
     </header>
   );
 }

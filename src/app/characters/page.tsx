@@ -1,39 +1,44 @@
 "use client";
 
-import { BeanSprite } from "@/components/characters/Avatar";
+import Link from "next/link";
+import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import { EmptyState } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useWorld } from "@/context/WorldContext";
-import { MOCK_MARKET, moodFromMarket, MOOD_LABEL } from "@/data/market";
+import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import { statusLabel } from "@/lib/format";
 
 export default function CharactersPage() {
-  const { characters, zone, openCharacter } = useWorld();
-  const list =
-    zone === "open-floor"
-      ? []
-      : zone === "afterglow"
-        ? characters.filter((c) => c.status === "taken" || c.id === "wojak" || c.id === "andy")
-        : characters;
+  const { zoneCharacters, zone, openCharacter, world } = useWorld();
+  const list = zoneCharacters;
 
   return (
-    <div className="h-full overflow-y-auto px-8 pt-10 pb-20 max-[980px]:px-4 max-[980px]:pt-7">
+    <div className="page-shell">
       <PageHeader
         title="Characters"
-        blurb="Each legend was asked to write its own dating profile. This is what they typed with their whole chest."
+        blurb="Every meme coin becomes a fictional legend — logo, archetype, personality, and storyline."
         showRooms
       />
 
       {list.length === 0 ? (
-        <p className="mx-auto max-w-[1180px] py-10 text-faint">
-          No agents on the Open Floor yet.{" "}
-          <a href="/enter" className="text-accent">
-            Enter the Villa
-          </a>
-        </p>
+        <EmptyState
+          title={
+            zone === "open-floor"
+              ? world.site.emptyOpenFloor
+              : zone === "afterglow"
+                ? world.site.emptyAfterglow
+                : "No residents here"
+          }
+          body="Pitch a community character when you’re ready."
+          action={{ href: "/enter", label: world.site.navEnter }}
+        />
       ) : (
-        <div className="mx-auto grid max-w-[1180px] grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3.5">
+        <div className="page-max grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5">
           {list.map((c) => {
-            const mood = moodFromMarket(MOCK_MARKET[c.id]);
+            const reading = readPersonality(MOCK_MARKET[c.id], {
+              asOf: MARKET_AS_OF,
+              source: "mock",
+            });
             return (
               <button
                 key={c.id}
@@ -42,27 +47,32 @@ export default function CharactersPage() {
                 className="overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-line2"
               >
                 <div
-                  className="relative grid aspect-[4/4.4] place-items-center"
+                  className="relative grid aspect-[4/4.2] place-items-center"
                   style={{
                     background: `radial-gradient(circle at 50% 30%, ${c.color}33, transparent 55%), #100e0c`,
                   }}
                 >
-                  <span className="absolute top-3 left-3 rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10.5px] tracking-[0.05em] text-dim uppercase">
+                  <span className="absolute top-3 right-3 rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10px] tracking-[0.05em] text-dim uppercase">
                     {statusLabel(c.status)}
                   </span>
-                  <span className="absolute top-3 right-3 rounded-full border border-line2 bg-black/60 px-2 py-1 font-mono text-[10px] text-gold uppercase">
-                    {MOOD_LABEL[mood]}
+                  <CharacterLogo character={c} size={112} rounded="full" />
+                  <span
+                    className="absolute bottom-3 left-3 rounded-full border border-white/10 bg-black/60 px-2 py-1 font-mono text-[10px] uppercase backdrop-blur-sm"
+                    style={{ color: c.color }}
+                  >
+                    {reading.behavior}
                   </span>
-                  <BeanSprite character={c} size={96} />
                 </div>
                 <div className="px-3.5 pt-3 pb-3.5">
                   <div className="flex items-center gap-2 text-[16px] font-medium tracking-[-0.01em]">
                     {c.name}
                     <span className="rounded-[5px] border border-[rgba(110,217,160,0.4)] px-1.5 py-0.5 font-mono text-[10px] text-good">
-                      Gen {c.gen}
+                      {c.ticker}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[12px] text-dim">{c.ageLine}</div>
+                  <div className="mt-0.5 text-[12px] text-gold">
+                    {c.archetype}
+                  </div>
                   <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-dim">
                     {c.tagline}
                   </div>
@@ -72,6 +82,15 @@ export default function CharactersPage() {
           })}
         </div>
       )}
+
+      {zone === "open-floor" && list.length > 0 ? (
+        <p className="page-max mt-8 text-[13px] text-faint">
+          Want in?{" "}
+          <Link href="/enter" className="text-accent hover:underline">
+            Enter the Villa
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

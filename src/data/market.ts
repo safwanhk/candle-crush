@@ -1,9 +1,18 @@
 /**
  * MOCK MARKET DATA — fictional entertainment only.
- * Numbers never drive relationship outcomes. Mood is a visual garnish.
- * Not financial advice. CANDLE CRUSH is a dating sim parody.
+ * Numbers feed the personality engine as vibe garnish — never advice.
  */
-import type { CharacterId, MarketSnap, Mood } from "@/lib/types";
+import type { CharacterId, MarketSnap } from "@/lib/types";
+
+export {
+  moodFromMarket,
+  MOOD_LABEL,
+  readPersonality,
+  type PersonalityReading,
+  type BehaviorLabel,
+} from "@/lib/personality";
+
+export const MARKET_AS_OF = "2026-05-04T14:00:00.000Z";
 
 export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
   doge: {
@@ -90,23 +99,4 @@ export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
     volume24h: 310_000_000,
     volatility: 0.77,
   },
-};
-
-/** Mood is derived for UI flair only — never used for matchmaking. */
-export function moodFromMarket(snap: MarketSnap): Mood {
-  if (snap.change24h >= 8) return "euphoric";
-  if (snap.change24h >= 2) return "pumped";
-  if (snap.change24h <= -8) return "rekt";
-  if (snap.change24h <= -3) return "copium";
-  if (snap.volatility >= 0.65) return "volatile";
-  return "chill";
-}
-
-export const MOOD_LABEL: Record<Mood, string> = {
-  euphoric: "euphoric",
-  pumped: "pumped",
-  chill: "chill",
-  volatile: "volatile",
-  rekt: "rekt",
-  copium: "copium",
 };

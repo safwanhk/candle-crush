@@ -21,9 +21,29 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CANDLE CRUSH",
+  title: {
+    default: "CANDLE CRUSH",
+    template: "%s · CANDLE CRUSH",
+  },
   description:
-    "A chaotic dating villa for meme legends. Fictional entertainment — never financial advice.",
+    "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
+  applicationName: "CANDLE CRUSH",
+  openGraph: {
+    title: "CANDLE CRUSH",
+    description:
+      "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "CANDLE CRUSH",
+    description:
+      "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

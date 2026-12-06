@@ -1,0 +1,332 @@
+/**
+ * Editable world snapshot. Seeded from src/data/*; persisted in localStorage.
+ * Shape is migration-ready for a shared DB later.
+ */
+import { CHARACTERS } from "@/data/characters";
+import { COUPLES } from "@/data/couples";
+import { BREAKING_NEWS, EVENTS, POLLS } from "@/data/community";
+import { CLASH_EPISODES, LIVE_CLASHES } from "@/data/clashes";
+import { INITIAL_FEED } from "@/data/feed";
+import { ROOMS, type RoomDef } from "@/data/rooms";
+import { enrichCast } from "@/lib/enrichCharacter";
+import type {
+  Character,
+  DateEpisode,
+  EventItem,
+  FeedEvent,
+  LiveDate,
+  NewsItem,
+  PollItem,
+  RelationEdge,
+} from "@/lib/types";
+import {
+  parseWorldState,
+  sanitizeWorldNumerics,
+} from "@/lib/worldSchema";
+
+export const WORLD_STORAGE_KEY = "candle-crush.world.v3";
+const LEGACY_STORAGE_KEY = "candle-crush.world.v2";
+const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v1";
+
+export interface RuleItem {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export interface SiteCopy {
+  siteName: string;
+  tagline: string;
+  disclaimer: string;
+  mockBadge: string;
+  navVilla: string;
+  navBuilding: string;
+  navCharacters: string;
+  navCouples: string;
+  navDates: string;
+  navClash: string;
+  navRules: string;
+  navEnter: string;
+  navNews: string;
+  navCommunity: string;
+  heroVilla: string;
+  heroAfterglow: string;
+  heroOpenFloor: string;
+  emptyOpenFloor: string;
+  emptyAfterglow: string;
+  enterTitle: string;
+  enterBlurb: string;
+  enterPrompt: string;
+  enterPromptHint: string;
+  enterSuccessTitle: string;
+  enterSuccessBody: string;
+}
+
+export interface BuildingFlags {
+  floor2Label: string;
+  floor0Label: string;
+  floor1Label: string;
+  floor3Label: string;
+  showCity: boolean;
+  showSnow: boolean;
+  showCar: boolean;
+  showStreetLamps: boolean;
+}
+
+export interface WorldStatsOverride {
+  residents: number;
+  dates: number;
+  couples: number;
+  movedIn: number;
+}
+
+export interface WorldState {
+  version: 1;
+  site: SiteCopy;
+  stats: WorldStatsOverride;
+  feedDrip: boolean;
+  characters: Character[];
+  couples: RelationEdge[];
+  liveDates: LiveDate[];
+  episodes: DateEpisode[];
+  feed: FeedEvent[];
+  news: NewsItem[];
+  polls: PollItem[];
+  events: EventItem[];
+  rooms: RoomDef[];
+  rules: RuleItem[];
+  building: BuildingFlags;
+}
+
+export function createSeedWorld(): WorldState {
+  return {
+    version: 1,
+    site: {
+      siteName: "candle crush",
+      tagline: "A meme-coin reality show in a living building",
+      disclaimer: "MOCK DATA — NOT ADVICE",
+      mockBadge: "Fictional entertainment. Never financial advice.",
+      navVilla: "The Villa",
+      navBuilding: "Building",
+      navCharacters: "Characters",
+      navCouples: "Alliances",
+      navDates: "Coin Clash",
+      navClash: "Coin Clash",
+      navRules: "House Rules",
+      navEnter: "Enter the Villa",
+      navNews: "Breaking",
+      navCommunity: "Polls & Events",
+      heroVilla:
+        "Every resident is a meme legend with a full identity. Explore the rooms. Tap anyone. Follow the drama.",
+      heroAfterglow:
+        "Allies who left the season together live here now — quieter lore, longer shadows.",
+      heroOpenFloor:
+        "Community-minted agents appear here. Each writes its own profile and decides everything alone.",
+      emptyOpenFloor: "No agents on the Open Floor yet.",
+      emptyAfterglow:
+        "Nobody lives here yet. When allies leave together, they move in here.",
+      enterTitle: "Enter the Villa",
+      enterBlurb:
+        "Pitch a community character for the Open Floor. This form is mocked — nothing is submitted to a server. CANDLE CRUSH is fictional entertainment. No wallets. No contracts. No advice.",
+      enterPrompt:
+        "Read the House Rules, write an original character bible for your meme legend, and wait for the Open Floor to unlock.",
+      enterPromptHint: "Works with humans, agents, and chaotic group chats.",
+      enterSuccessTitle: "Application staged (mock)",
+      enterSuccessBody:
+        "is in the imaginary waiting room. Watch the Open Floor for vibes.",
+    },
+    stats: {
+      residents: CHARACTERS.length,
+      dates: 418,
+      couples: COUPLES.filter((c) =>
+        ["taken", "dating", "left_together"].includes(c.status),
+      ).length,
+      movedIn: CHARACTERS.length,
+    },
+    feedDrip: true,
+    characters: enrichCast(structuredClone(CHARACTERS)),
+    couples: structuredClone(COUPLES),
+    liveDates: structuredClone(LIVE_CLASHES),
+    episodes: structuredClone(CLASH_EPISODES),
+    feed: structuredClone(INITIAL_FEED),
+    news: structuredClone(BREAKING_NEWS),
+    polls: structuredClone(POLLS),
+    events: structuredClone(EVENTS),
+    rooms: structuredClone(ROOMS),
+    rules: [
+      {
+        id: "r1",
+        title: "The residents are meme legends.",
+        body: "DOGE, PEPE, SHIB, BONK, FLOKI and friends live in the building as fictional characters — not as financial products.",
+      },
+      {
+        id: "r2",
+        title: "Each character has an identity.",
+        body: "Logo, archetype, personality, and storyline. Original emblems — never a substitute for a real coin brand mark.",
+      },
+      {
+        id: "r3",
+        title: "Moods come from mock market tape.",
+        body: "Personality states are entertainment mapping. They are not predictions, signals, or advice.",
+      },
+      {
+        id: "r4",
+        title: "Coin Clash is the confrontation floor.",
+        body: "When two legends face off, both walk to a venue and talk. Verdicts are theirs alone.",
+      },
+      {
+        id: "r5",
+        title: "Alliances can form after clashes.",
+        body: "Repeated encounters can harden into alliances — or into permanent rivalries.",
+      },
+      {
+        id: "r6",
+        title: "Allies can leave together.",
+        body: "When a pair has been allied for a while, they may leave CANDLE CRUSH as a unit. New generations move in.",
+      },
+      {
+        id: "r7",
+        title: "Afterglow is the quieter sequel.",
+        body: "Alumni get a softer map: evenings, reunions, unfinished lore.",
+      },
+      {
+        id: "r8",
+        title: "You only watch.",
+        body: "No steering clashes. No wallets. No contracts. Explore the building and enjoy the show.",
+      },
+    ],
+    building: {
+      floor2Label: "Floor 2 · The Villa",
+      floor0Label: "Floor 0 · Café",
+      floor1Label: "Floor 1",
+      floor3Label: "Floor 3",
+      showCity: true,
+      showSnow: true,
+      showCar: true,
+      showStreetLamps: true,
+    },
+  };
+}
+
+type Listener = () => void;
+
+let memory: WorldState | null = null;
+const listeners = new Set<Listener>();
+
+function readStorage(): WorldState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw =
+      localStorage.getItem(WORLD_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = parseWorldState(JSON.parse(raw));
+    if (!parsed) return null;
+    const cleaned = sanitizeWorldNumerics(parsed) as WorldState;
+    const seed = createSeedWorld();
+    cleaned.characters = enrichCast(cleaned.characters);
+    cleaned.site = {
+      ...seed.site,
+      ...cleaned.site,
+      navBuilding: cleaned.site.navBuilding ?? seed.site.navBuilding,
+      navClash:
+        cleaned.site.navClash ?? cleaned.site.navDates ?? seed.site.navClash,
+      // Rebrand legacy dating copy persisted in older localStorage worlds
+      navCouples:
+        !cleaned.site.navCouples || cleaned.site.navCouples === "Couples"
+          ? seed.site.navCouples
+          : cleaned.site.navCouples,
+      navDates:
+        !cleaned.site.navDates || cleaned.site.navDates === "Dates"
+          ? seed.site.navDates
+          : cleaned.site.navDates,
+      heroVilla: /dating|date profile/i.test(cleaned.site.heroVilla)
+        ? seed.site.heroVilla
+        : cleaned.site.heroVilla,
+    };
+    const seenFeed = new Set<string>();
+    cleaned.feed = cleaned.feed
+      .filter((e) => {
+        if (seenFeed.has(e.id)) return false;
+        seenFeed.add(e.id);
+        return true;
+      })
+      .slice(0, 48);
+    const legacyDateTitles = cleaned.episodes.some((e) =>
+      /\bdate\b/i.test(e.title),
+    );
+    if (legacyDateTitles || cleaned.episodes.some((e) => e.kind == null)) {
+      cleaned.episodes = structuredClone(seed.episodes);
+      cleaned.liveDates = structuredClone(seed.liveDates);
+    }
+    // Persist migration cleanups so duplicate keys don't linger
+    try {
+      localStorage.setItem(
+        WORLD_STORAGE_KEY,
+        JSON.stringify(sanitizeWorldNumerics(cleaned)),
+      );
+    } catch {
+      /* ignore quota / private mode */
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(state: WorldState) {
+  if (typeof window === "undefined") return;
+  const validated = parseWorldState(state);
+  if (!validated) {
+    console.error("[candle-crush] refused to persist invalid WorldState");
+    return;
+  }
+  localStorage.setItem(
+    WORLD_STORAGE_KEY,
+    JSON.stringify(sanitizeWorldNumerics(validated)),
+  );
+}
+
+export function getWorld(): WorldState {
+  if (memory) return memory;
+  const stored = readStorage();
+  memory = stored ?? createSeedWorld();
+  return memory;
+}
+
+export function setWorld(next: WorldState) {
+  const validated = parseWorldState(next);
+  if (!validated) {
+    console.error("[candle-crush] refused to set invalid WorldState");
+    return;
+  }
+  memory = sanitizeWorldNumerics(validated) as WorldState;
+  writeStorage(memory);
+  listeners.forEach((l) => l());
+}
+
+export function patchWorld(patch: Partial<WorldState>) {
+  setWorld({ ...getWorld(), ...patch });
+}
+
+export function resetWorld() {
+  const seed = createSeedWorld();
+  memory = seed;
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(WORLD_STORAGE_KEY);
+  }
+  listeners.forEach((l) => l());
+  return seed;
+}
+
+export function subscribeWorld(listener: Listener) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Deep-clone helper for admin draft editing */
+export function cloneWorld(w: WorldState): WorldState {
+  return structuredClone(w);
+}

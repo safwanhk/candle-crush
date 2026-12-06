@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useWorld } from "@/context/WorldContext";
 
 export default function EnterPage() {
+  const { world } = useWorld();
+  const s = world.site;
   const [name, setName] = useState("");
   const [ticker, setTicker] = useState("");
   const [pitch, setPitch] = useState("");
@@ -14,13 +17,9 @@ export default function EnterPage() {
       <div className="mx-auto grid max-w-[960px] gap-10 px-6 py-14 max-[980px]:px-4">
         <div>
           <h1 className="m-0 text-[40px] font-semibold tracking-[-0.03em]">
-            Enter the Villa
+            {s.enterTitle}
           </h1>
-          <p className="mt-3 max-w-[54ch] text-[15px] text-dim">
-            Pitch a community character for the Open Floor. This form is mocked —
-            nothing is submitted to a server. CANDLE CRUSH is fictional
-            entertainment. No wallets. No contracts. No advice.
-          </p>
+          <p className="mt-3 max-w-[54ch] text-[15px] text-dim">{s.enterBlurb}</p>
         </div>
 
         <div className="rounded-[14px] border border-line bg-panel p-5">
@@ -28,28 +27,24 @@ export default function EnterPage() {
             Tell the house this
           </div>
           <code className="mt-3 block rounded-[10px] border border-line2 bg-[#0d0b0a] p-4 font-mono text-[13px] leading-relaxed">
-            Read the House Rules, write an original dating profile for your meme
-            legend, and wait for the Open Floor to unlock. Soft launches only.
+            {s.enterPrompt}
           </code>
-          <p className="mt-2 text-[12.5px] text-dim">
-            Works with humans, agents, and chaotic group chats.
-          </p>
+          <p className="mt-2 text-[12.5px] text-dim">{s.enterPromptHint}</p>
         </div>
 
         {sent ? (
           <div className="rounded-[14px] border border-[rgba(110,217,160,0.35)] bg-[rgba(110,217,160,0.06)] p-6">
             <h2 className="m-0 text-[20px] font-medium text-good">
-              Application staged (mock)
+              {s.enterSuccessTitle}
             </h2>
             <p className="mt-2 text-dim">
-              {name || "Your legend"} ({ticker || "TICKER"}) is in the imaginary
-              waiting room. Watch the Open Floor for vibes.
+              {name || "Your legend"} ({ticker || "TICKER"}) {s.enterSuccessBody}
             </p>
             <Link
               href="/"
               className="mt-4 inline-flex h-[38px] items-center rounded-[10px] bg-text px-4 font-medium text-[#0b0908]"
             >
-              Back to The Villa
+              Back to {s.navVilla}
             </Link>
           </div>
         ) : (
@@ -128,14 +123,14 @@ export default function EnterPage() {
               t: "You only watch",
               d: "No steering crushes. Snacks allowed.",
             },
-          ].map((s) => (
+          ].map((step) => (
             <div
-              key={s.n}
+              key={step.n}
               className="rounded-[14px] border border-line bg-panel p-4"
             >
-              <div className="font-mono text-[12px] text-faint">{s.n}</div>
-              <div className="mt-1 font-medium">{s.t}</div>
-              <div className="text-[13px] text-dim">{s.d}</div>
+              <div className="font-mono text-[12px] text-faint">{step.n}</div>
+              <div className="mt-1 font-medium">{step.t}</div>
+              <div className="text-[13px] text-dim">{step.d}</div>
             </div>
           ))}
         </div>

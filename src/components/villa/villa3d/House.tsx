@@ -1,8 +1,10 @@
 "use client";
 
+/* InstancedMesh matrix updates are intentional in the villa scene. */
+/* eslint-disable react-hooks/immutability */
+
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { COMMONS_WORLD, VENUES, wx, wz } from "@/data/venues";
 import {
@@ -18,6 +20,7 @@ import {
 } from "@/components/villa/villa3d/textures";
 import { CharacterMarkers } from "@/components/villa/villa3d/CharacterMarkers";
 import { Building } from "@/components/villa/villa3d/Building";
+import { useWorld } from "@/context/WorldContext";
 
 function B({
   args,
@@ -190,12 +193,6 @@ function RoomShell({
         </>
       )}
       {children}
-      <Html position={[0, 3.05, -D / 2]} center distanceFactor={12} style={{ pointerEvents: "none" }}>
-        <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[rgba(8,8,10,0.72)] px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-white/85 uppercase backdrop-blur-[4px]">
-          <span className="h-1.5 w-1.5 rounded-full bg-white/35" />
-          {venue.name}
-        </div>
-      </Html>
     </group>
   );
 }
@@ -443,8 +440,7 @@ function DanceRoom() {
         </group>
       ))}
       <DiscoBall />
-      <pointLight position={[-1.5, 2.3, -2.5]} intensity={14} distance={8} color="#ff4fa8" />
-      <pointLight position={[1.5, 2.3, -2.5]} intensity={14} distance={8} color="#4f8bff" />
+      <pointLight position={[0, 2.3, -2.5]} intensity={18} distance={9} color="#c46dff" />
     </RoomShell>
   );
 }
@@ -800,18 +796,7 @@ function Commons() {
         );
       })}
 
-      <pointLight position={[0, 3.3, cz]} intensity={28} distance={18} color="#ffd7a8" />
-
-      <Html
-        position={[x0 + 7.5, 0.05, cz - 3.7]}
-        center
-        distanceFactor={14}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="font-mono text-[11px] tracking-[0.12em] text-white/40 uppercase">
-          The Commons
-        </div>
-      </Html>
+      <pointLight position={[0, 3.3, cz]} intensity={22} distance={16} color="#ffd7a8" />
     </group>
   );
 }
@@ -907,15 +892,18 @@ function Lounge() {
       <DanceRoom />
       <LibraryRoom />
       <ParkRoom />
-      <CharacterMarkers />
+      <Suspense fallback={null}>
+        <CharacterMarkers />
+      </Suspense>
     </group>
   );
 }
 
 export function House() {
+  const { world } = useWorld();
   return (
     <group>
-      <CityGrounds />
+      {world.building.showCity && <CityGrounds />}
       <Building>
         <Lounge />
       </Building>

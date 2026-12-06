@@ -3,6 +3,7 @@
 import { Html } from "@react-three/drei";
 import { useMemo, type ReactNode } from "react";
 import * as THREE from "three";
+import { useWorld } from "@/context/WorldContext";
 import { BUILDING } from "@/data/venues";
 import {
   brickTex,
@@ -10,6 +11,7 @@ import {
   mat,
   snowTex,
 } from "@/components/villa/villa3d/textures";
+import type { BuildingFlags } from "@/lib/worldState";
 
 const { floorH, loungeFloor, floors, x0, x1, z0, z1, cx, cz, width, depth } =
   BUILDING;
@@ -50,6 +52,51 @@ function Box({
     >
       <boxGeometry args={args} />
     </mesh>
+  );
+}
+
+function FloorBadge({
+  y,
+  floor,
+  label,
+  accent,
+  emphasize,
+}: {
+  y: number;
+  floor: 0 | 1 | 2 | 3;
+  label: string;
+  accent: string;
+  emphasize?: boolean;
+}) {
+  return (
+    <Html
+      position={[x1 + 1.2, y, cz]}
+      center
+      distanceFactor={emphasize ? 16 : 18}
+      style={{ pointerEvents: "auto" }}
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          window.dispatchEvent(
+            new CustomEvent("cc-enter-building-floor", {
+              detail: { floor },
+            }),
+          );
+        }}
+        className={`rounded-full border bg-black/75 px-3 py-1 font-mono tracking-[0.12em] text-white uppercase backdrop-blur-sm transition-[transform,box-shadow] hover:scale-[1.04] ${
+          emphasize ? "text-[10px]" : "text-[9px] text-white/80"
+        }`}
+        style={{
+          borderColor: emphasize ? `${accent}88` : "rgba(255,255,255,0.18)",
+          boxShadow: `0 0 0 1px ${accent}22`,
+        }}
+        title={`Walk into ${label}`}
+      >
+        {label}
+      </button>
+    </Html>
   );
 }
 
@@ -411,19 +458,19 @@ function Roof() {
   );
 }
 
-function StreetExtras() {
+function StreetExtras({ flags }: { flags: BuildingFlags }) {
   const snow = useMemo(() => mat("#fff", { map: snowTex(), roughness: 1 }), []);
   const iron = useMemo(() => mat("#1a1a1c", { metalness: 0.55, roughness: 0.4 }), []);
   return (
     <group>
-      {/* snow plot around building */}
-      <Box
-        args={[width + 10, 0.12, depth + 10]}
-        position={[cx, -0.18, cz]}
-        material={snow}
-        castShadow={false}
-      />
-      {/* fence bits */}
+      {flags.showSnow && (
+        <Box
+          args={[width + 10, 0.12, depth + 10]}
+          position={[cx, -0.18, cz]}
+          material={snow}
+          castShadow={false}
+        />
+      )}
       {[-1, 1].map((s) => (
         <Box
           key={s}
@@ -432,47 +479,52 @@ function StreetExtras() {
           material={iron}
         />
       ))}
-      {/* street lamps */}
-      {[
-        [x0 - 3, z1 + 3],
-        [x1 + 3, z1 + 3],
-      ].map(([x, z], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <Box args={[0.12, 3.2, 0.12]} position={[0, 1.6, 0]} material={iron} />
-          <mesh position={[0, 3.3, 0]} material={glowMat("#ffe2a8", 2.6)}>
-            <sphereGeometry args={[0.18, 10, 10]} />
-          </mesh>
-        </group>
-      ))}
+      {flags.showStreetLamps &&
+        [
+          [x0 - 3, z1 + 3],
+          [x1 + 3, z1 + 3],
+        ].map(([x, z], i) => (
+          <group key={i} position={[x, 0, z]}>
+            <Box args={[0.12, 3.2, 0.12]} position={[0, 1.6, 0]} material={iron} />
+            <mesh position={[0, 3.3, 0]} material={glowMat("#ffe2a8", 2.6)}>
+              <sphereGeometry args={[0.18, 10, 10]} />
+            </mesh>
+          </group>
+        ))}
       <pointLight position={[cx, 3.2, z1 + 2]} intensity={20} distance={18} color="#ffd89a" />
-      {/* little car silhouette */}
-      <group position={[x0 - 5.5, 0, cz - 2]}>
-        <Box args={[3.4, 0.7, 1.5]} position={[0, 0.55, 0]} material={mat("#8b1520", { roughness: 0.45, metalness: 0.3 })} />
-        <Box args={[2.0, 0.55, 1.4]} position={[-0.2, 1.15, 0]} material={mat("#6e1018", { roughness: 0.45 })} />
-        <mesh position={[-1.1, 0.28, 0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
-          <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
-        </mesh>
-        <mesh position={[1.0, 0.28, 0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
-          <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
-        </mesh>
-        <mesh position={[-1.1, 0.28, -0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
-          <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
-        </mesh>
-        <mesh position={[1.0, 0.28, -0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
-          <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
-        </mesh>
-        <Box args={[3.5, 0.08, 1.6]} position={[0, 0.95, 0]} material={snow} castShadow={false} />
-      </group>
+      {flags.showCar && (
+        <group position={[x0 - 5.5, 0, cz - 2]}>
+          <Box args={[3.4, 0.7, 1.5]} position={[0, 0.55, 0]} material={mat("#8b1520", { roughness: 0.45, metalness: 0.3 })} />
+          <Box args={[2.0, 0.55, 1.4]} position={[-0.2, 1.15, 0]} material={mat("#6e1018", { roughness: 0.45 })} />
+          <mesh position={[-1.1, 0.28, 0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
+            <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
+          </mesh>
+          <mesh position={[1.0, 0.28, 0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
+            <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
+          </mesh>
+          <mesh position={[-1.1, 0.28, -0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
+            <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
+          </mesh>
+          <mesh position={[1.0, 0.28, -0.7]} rotation={[Math.PI / 2, 0, 0]} material={mat("#111")}>
+            <cylinderGeometry args={[0.28, 0.28, 0.2, 12]} />
+          </mesh>
+          {flags.showSnow && (
+            <Box args={[3.5, 0.08, 1.6]} position={[0, 0.95, 0]} material={snow} castShadow={false} />
+          )}
+        </group>
+      )}
     </group>
   );
 }
 
 export function Building({ children }: { children: ReactNode }) {
+  const { world } = useWorld();
+  const flags = world.building;
   const loungeY = loungeFloor * floorH;
 
   return (
     <group>
-      <StreetExtras />
+      <StreetExtras flags={flags} />
 
       {/* Ground floor 0 — cafe */}
       <FloorSlab y={0} />
@@ -488,46 +540,31 @@ export function Building({ children }: { children: ReactNode }) {
       {/* Floor 2 — open dollhouse lounge (cutaway) */}
       <FloorSlab y={loungeY} open />
       <ExteriorWalls floorIndex={loungeFloor} cutaway />
-      <Html
-        position={[x1 + 1.2, floorH * 0.5, cz]}
-        center
-        distanceFactor={18}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-white/70 uppercase">
-          Floor 0 · Café
-        </div>
-      </Html>
-      <Html
-        position={[x1 + 1.2, floorH * 1.5, cz]}
-        center
-        distanceFactor={18}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-white/70 uppercase">
-          Floor 1
-        </div>
-      </Html>
-      <Html
-        position={[x1 + 1.2, loungeY + 1.6, cz]}
-        center
-        distanceFactor={16}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="rounded-full border border-[rgba(255,92,57,0.45)] bg-black/75 px-3 py-1 font-mono text-[10px] tracking-[0.14em] text-white uppercase backdrop-blur-sm">
-          Floor 2 · The Villa
-        </div>
-      </Html>
-      <Html
-        position={[x1 + 1.2, floorH * 3.5, cz]}
-        center
-        distanceFactor={18}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-white/70 uppercase">
-          Floor 3
-        </div>
-      </Html>
+      <FloorBadge
+        y={floorH * 0.5}
+        floor={0}
+        label={flags.floor0Label}
+        accent="#f0b45a"
+      />
+      <FloorBadge
+        y={floorH * 1.5}
+        floor={1}
+        label={flags.floor1Label}
+        accent="#7ec8e3"
+      />
+      <FloorBadge
+        y={loungeY + 1.6}
+        floor={2}
+        label={flags.floor2Label}
+        accent="#ff5c39"
+        emphasize
+      />
+      <FloorBadge
+        y={floorH * 3.5}
+        floor={3}
+        label={flags.floor3Label}
+        accent="#d6a3ff"
+      />
       <group position={[0, loungeY, 0]}>{children}</group>
 
       {/* Floor 3 — closed residences on the back half (ring + walls) */}

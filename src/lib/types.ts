@@ -1,16 +1,5 @@
-export type CharacterId =
-  | "doge"
-  | "pepe"
-  | "shib"
-  | "bonk"
-  | "floki"
-  | "wojak"
-  | "mog"
-  | "popcat"
-  | "neiro"
-  | "brett"
-  | "andy"
-  | "spx";
+/** Built-in cast ids plus admin-created legends */
+export type CharacterId = string;
 
 export type RelationshipStatus =
   | "single"
@@ -42,7 +31,22 @@ export type VillaRoom =
 
 export type VillaZone = "villa" | "afterglow" | "open-floor";
 
-export type FeedKind = "talk" | "dates" | "couples" | "thoughts" | "life" | "system";
+export type FeedKind =
+  | "talk"
+  | "dates"
+  | "clash"
+  | "couples"
+  | "thoughts"
+  | "life"
+  | "system";
+
+export type ClashKind =
+  | "rivalry"
+  | "alliance"
+  | "competition"
+  | "confrontation"
+  | "season"
+  | "special";
 
 export interface MarketSnap {
   /** MOCK ONLY — fictional entertainment numbers, not advice */
@@ -74,6 +78,10 @@ export interface Character {
   y: number;
   madeBy: string;
   zone: VillaZone;
+  /** Identity system */
+  archetype?: string;
+  personality?: string;
+  storyline?: string;
 }
 
 export interface RelationEdge {
@@ -97,7 +105,7 @@ export interface FeedEvent {
   where?: string;
 }
 
-export interface LiveDate {
+export interface LiveClash {
   id: string;
   a: CharacterId;
   b: CharacterId;
@@ -105,18 +113,30 @@ export interface LiveDate {
   progress: number;
   latestLine: string;
   speaker: CharacterId;
+  kind?: ClashKind;
+  status?: "live" | "upcoming" | "ended";
 }
 
-export interface DateEpisode {
+/** @deprecated prefer LiveClash — kept for WorldState field name liveDates */
+export type LiveDate = LiveClash;
+
+export interface ClashEpisode {
   id: string;
   a: CharacterId;
   b: CharacterId;
   where: VillaRoom;
   title: string;
+  kind?: ClashKind;
+  rivalry?: string;
+  reason?: string;
+  narrative?: string;
   lines: { who: CharacterId; text: string }[];
   verdictA: { score: number; text: string; again: boolean };
   verdictB: { score: number; text: string; again: boolean };
 }
+
+/** @deprecated prefer ClashEpisode */
+export type DateEpisode = ClashEpisode;
 
 export interface NewsItem {
   id: string;

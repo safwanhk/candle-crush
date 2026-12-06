@@ -1,41 +1,45 @@
 "use client";
 
-import { useEffect } from "react";
-import { Avatar, BeanSprite } from "@/components/characters/Avatar";
+import { Avatar } from "@/components/characters/Avatar";
+import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import { ModalFrame } from "@/components/ui/primitives";
 import { useWorld } from "@/context/WorldContext";
-import { getCharacter } from "@/data/characters";
-import { COUPLES } from "@/data/couples";
-import { MOCK_MARKET, moodFromMarket, MOOD_LABEL } from "@/data/market";
+import {
+  MARKET_AS_OF,
+  MOCK_MARKET,
+  MOOD_LABEL,
+  readPersonality,
+} from "@/data/market";
 import { statusLabel } from "@/lib/format";
 
-export function CharacterModal() {
-  const { selectedId, closeCharacter, openCharacter } = useWorld();
-  const c = selectedId ? getCharacter(selectedId) : null;
+/** Optional profile media by character id */
+const PROFILE_VIDEO: Record<string, string> = {
+  pepe: "/media/pepe.mp4",
+};
 
-  useEffect(() => {
-    if (!selectedId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeCharacter();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedId, closeCharacter]);
+export function CharacterModal() {
+  const { selectedId, closeCharacter, openCharacter, findCharacter, couples } =
+    useWorld();
+  const c = selectedId ? findCharacter(selectedId) : null;
 
   if (!c) return null;
 
   const market = MOCK_MARKET[c.id];
-  const mood = moodFromMarket(market);
-  const rels = COUPLES.filter((e) => e.a === c.id || e.b === c.id);
+  const reading = readPersonality(market, {
+    asOf: MARKET_AS_OF,
+    source: "mock",
+  });
+  const mood = reading.mood;
+  const rels = couples.filter((e) => e.a === c.id || e.b === c.id);
+  const videoSrc = PROFILE_VIDEO[c.id];
 
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center p-5 anim-fade">
-      <button
-        type="button"
-        className="absolute inset-0 bg-black/72 backdrop-blur-[3px]"
-        aria-label="Close"
-        onClick={closeCharacter}
-      />
-      <div className="anim-pop relative grid max-h-[min(860px,100%)] w-[min(920px,100%)] overflow-hidden rounded-[18px] border border-line2 bg-panel max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[360px_1fr]">
+    <ModalFrame
+      open
+      onClose={closeCharacter}
+      labelledBy="character-modal-title"
+      className="grid max-h-[min(860px,100%)] w-[min(920px,100%)] overflow-hidden rounded-[18px] border border-line2 bg-panel max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[360px_1fr]"
+    >
         <button
           type="button"
           className="absolute top-3 right-3 z-[2] grid h-8 w-8 place-items-center rounded-full border border-line2 bg-[rgba(10,10,10,0.7)] text-dim hover:text-text"
@@ -45,19 +49,42 @@ export function CharacterModal() {
           ✕
         </button>
 
-        <div className="relative grid min-h-[280px] place-items-center bg-[#0d0b0a] max-[980px]:h-[min(78vw,460px)]">
-          <div className="absolute top-3.5 left-1/2 -translate-x-1/2 rounded-full border border-line2 bg-black/40 px-2.5 py-1 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
-            Tap for profile lore
-          </div>
-          <BeanSprite character={c} size={160} />
-          <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent p-5 pt-16">
-            <div className="text-[30px] font-semibold tracking-[-0.03em] leading-[1.05]">
+        <div className="relative grid min-h-[280px] place-items-center overflow-hidden bg-[#0d0b0a] max-[980px]:h-[min(78vw,460px)]">
+          {videoSrc ? (
+            <video
+              key={videoSrc}
+              className="absolute inset-0 h-full w-full object-cover"
+              src={videoSrc}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-label={`${c.name} profile video`}
+            />
+          ) : (
+            <>
+              <div className="absolute top-3.5 left-1/2 z-[1] -translate-x-1/2 rounded-full border border-line2 bg-black/40 px-2.5 py-1 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
+                Tap for profile lore
+              </div>
+              <CharacterLogo character={c} size={180} rounded="full" />
+            </>
+          )}
+          <div className="absolute right-0 bottom-0 left-0 z-[1] bg-gradient-to-t from-black/80 to-transparent p-5 pt-16">
+            <div className="mb-3">
+              <CharacterLogo character={c} size={48} rounded="full" />
+            </div>
+            <div
+              id="character-modal-title"
+              className="text-[30px] font-semibold tracking-[-0.03em] leading-[1.05]"
+            >
               {c.name}
             </div>
-            <div className="text-dim">{c.madeBy}&apos;s chaos gremlin</div>
+            <div className="text-dim">
+              {c.archetype ?? `${c.madeBy}'s chaos gremlin`}
+            </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className="rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10.5px] tracking-[0.05em] text-dim uppercase">
-                Made by {c.madeBy}
+                {c.ticker}
               </span>
               <span className="rounded-[5px] border border-[rgba(110,217,160,0.4)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.04em] text-good">
                 Gen {c.gen}
@@ -75,17 +102,45 @@ export function CharacterModal() {
             {c.tagline}
           </div>
 
+          {c.personality ? (
+            <section>
+              <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
+                Personality
+              </h4>
+              <p className="m-0">{c.personality}</p>
+            </section>
+          ) : null}
+
+          {c.storyline ? (
+            <section>
+              <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
+                Current storyline
+              </h4>
+              <p className="m-0">{c.storyline}</p>
+            </section>
+          ) : null}
+
           <section>
             <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
-              Mood from mock market
+              Live vibe · mock tape
             </h4>
-            <p className="text-[13px] text-dim">
-              <span className="text-text">{MOOD_LABEL[mood]}</span> · {market.symbol}{" "}
-              {market.change24h >= 0 ? "+" : ""}
-              {market.change24h.toFixed(1)}% (24h) ·{" "}
-              <span className="text-faint">
-                MOCK ONLY — never affects relationships · not advice
-              </span>
+            <p className="m-0 text-[13px] text-dim">
+              <span className="text-text">{reading.behavior}</span>
+              {" · "}
+              <span className="uppercase">{MOOD_LABEL[mood]}</span>
+              {market ? (
+                <>
+                  {" · "}
+                  {market.symbol} {market.change24h >= 0 ? "+" : ""}
+                  {market.change24h.toFixed(1)}% (24h)
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 mb-0 text-[12px] text-faint">{reading.blurb}</p>
+            <p className="mt-1 mb-0 font-mono text-[10px] text-faint">
+              {reading.source.toUpperCase()} · as of{" "}
+              {new Date(reading.asOf).toUTCString()}
+              {reading.stale ? " · stale" : ""} · never advice
             </p>
           </section>
 
@@ -150,19 +205,19 @@ export function CharacterModal() {
 
           <section>
             <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
-              Perfect first date
+              Perfect stage
             </h4>
             <p>{c.perfectDate}</p>
           </section>
 
           <section>
             <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
-              Love life
+              Alliances & rivalries
             </h4>
             <div className="grid gap-2">
               {rels.map((r) => {
                 const otherId = r.a === c.id ? r.b : r.a;
-                const other = getCharacter(otherId);
+                const other = findCharacter(otherId);
                 if (!other) return null;
                 return (
                   <div
@@ -190,7 +245,7 @@ export function CharacterModal() {
                       />
                     </span>
                     <span className="font-mono text-[11px] text-dim">
-                      {r.dates} dates
+                      {r.dates} encounters
                     </span>
                   </div>
                 );
@@ -201,7 +256,6 @@ export function CharacterModal() {
             </div>
           </section>
         </div>
-      </div>
-    </div>
+    </ModalFrame>
   );
 }

@@ -1,15 +1,13 @@
 # CANDLE CRUSH
 
-Fictional entertainment: a dating-villa sim for meme legends (DOGE, PEPE, SHIB, BONK, FLOKI…).
-
-Structural / interaction homage to live “AI lounge” products — **original branding, copy, characters, and artwork**. No third-party assets, APIs, or token UI.
+Fictional entertainment: a **meme-coin reality show** inside a living building. Every meme coin is a character with a logo, archetype, personality, and storyline. Market tape maps to fictional vibes only — never advice.
 
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS v4
-- Framer-ready motion via CSS keyframes (+ `prefers-reduced-motion`)
-- Lucide icons
-- Three.js / React Three Fiber for lazy-loaded Villa 3D
+- Three.js / React Three Fiber (Villa 3D)
+- Zod-validated `WorldState` in localStorage
+- Server-verified admin PIN (`ADMIN_PIN`)
 
 ## Scripts
 
@@ -19,19 +17,25 @@ npm run build
 npm start
 ```
 
-## Data
+## Environment
 
-Mock modules live under `src/data/`. Market numbers in `market.ts` are clearly labeled **MOCK ONLY** and only influence on-screen **mood** — never relationship outcomes.
+```bash
+ADMIN_PIN=your-secret-pin
+ADMIN_SESSION_SECRET=long-random-string
+```
 
 ## Routes
 
-| Path | Page |
+| Path | Experience |
 |---|---|
-| `/` | The Villa (2D/3D + Confessionals) |
-| `/characters` | Character profiles |
-| `/couples` | Couples |
-| `/dates` | Date scenes / episodes |
-| `/rules` | House Rules |
-| `/enter` | Enter the Villa (mocked form) |
-| `/news` | Breaking News |
-| `/community` | Polls & Events |
+| `/building` | Lobby / directory |
+| `/` | Floor 01 · The Villa |
+| `/building/confessional` | Floor 02 · Confessionals |
+| `/clash` | Floor 03 · Coin Clash Arena |
+| `/building/observatory` | Floor 04 · Personality tape |
+| `/building/rooftop` | Rooftop · Reunion |
+| `/characters` | Character identities |
+| `/couples` | Alliances |
+| `/admin` | Control room |
+
+`/dates` redirects to `/clash`.

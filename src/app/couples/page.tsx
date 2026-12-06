@@ -1,31 +1,33 @@
 "use client";
 
 import { Avatar } from "@/components/characters/Avatar";
+import { EmptyState } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { useWorld } from "@/context/WorldContext";
-import { getCharacter } from "@/data/characters";
 import { statusLabel } from "@/lib/format";
+import type { Character, RelationEdge } from "@/lib/types";
 
-export default function CouplesPage() {
-  const { couples, openCharacter } = useWorld();
-  const alumni = couples.filter((c) => c.status === "left_together");
-  const current = couples.filter((c) => c.status !== "left_together");
-
-  const Section = ({
-    title,
-    rows,
-  }: {
-    title: string;
-    rows: typeof couples;
-  }) => (
-    <div className="mx-auto max-w-[1180px]">
-      <h3 className="mt-[18px] mb-1.5 font-mono text-[11px] font-medium tracking-[0.07em] text-faint uppercase first:mt-0">
+function CouplesSection({
+  title,
+  sectionRows,
+  openCharacter,
+  findCharacter,
+}: {
+  title: string;
+  sectionRows: RelationEdge[];
+  openCharacter: (id: string) => void;
+  findCharacter: (id: string) => Character | undefined;
+}) {
+  if (sectionRows.length === 0) return null;
+  return (
+    <div className="page-max">
+      <h2 className="mt-[18px] mb-1.5 font-mono text-[11px] font-medium tracking-[0.07em] text-faint uppercase first:mt-0">
         {title}
-      </h3>
+      </h2>
       <div className="grid gap-3">
-        {rows.map((r) => {
-          const a = getCharacter(r.a);
-          const b = getCharacter(r.b);
+        {sectionRows.map((r) => {
+          const a = findCharacter(r.a);
+          const b = findCharacter(r.b);
           if (!a || !b) return null;
           return (
             <div
@@ -33,13 +35,18 @@ export default function CouplesPage() {
               className="grid grid-cols-[96px_1fr_auto] items-center gap-[18px] rounded-[14px] border border-line bg-panel px-[18px] py-4 max-[980px]:grid-cols-[80px_1fr]"
             >
               <div className="flex">
-                <button type="button" onClick={() => openCharacter(a.id)}>
+                <button
+                  type="button"
+                  onClick={() => openCharacter(a.id)}
+                  aria-label={a.name}
+                >
                   <Avatar character={a} size={44} />
                 </button>
                 <button
                   type="button"
                   className="-ml-3"
                   onClick={() => openCharacter(b.id)}
+                  aria-label={b.name}
                 >
                   <Avatar character={b} size={44} />
                 </button>
@@ -99,16 +106,58 @@ export default function CouplesPage() {
       </div>
     </div>
   );
+}
+
+export default function CouplesPage() {
+  const { couples, openCharacter, findCharacter, zone } = useWorld();
+
+  const alumni = couples.filter((c) => c.status === "left_together");
+  const current = couples.filter((c) => c.status !== "left_together");
 
   return (
-    <div className="h-full overflow-y-auto px-8 pt-10 pb-20 max-[980px]:px-4">
+    <div className="page-shell">
       <PageHeader
-        title="Couples"
-        blurb="Who is together, who is talking, and who will never speak again."
+        title="Alliances"
+        blurb="Who is allied, who is talking, and who will never share a season again."
         showRooms
       />
-      <Section title="Left CANDLE CRUSH together" rows={alumni} />
-      <Section title="Still in The Villa" rows={current} />
+      {zone === "villa" ? (
+        <>
+          <CouplesSection
+            title="Still in The Villa"
+            sectionRows={current}
+            openCharacter={openCharacter}
+            findCharacter={findCharacter}
+          />
+          {current.length === 0 ? (
+            <EmptyState
+              title="No active alliances"
+              body="When clashes harden into loyalty, they show up here."
+            />
+          ) : null}
+        </>
+      ) : zone === "afterglow" ? (
+        <>
+          <CouplesSection
+            title="Left CANDLE CRUSH together"
+            sectionRows={alumni}
+            openCharacter={openCharacter}
+            findCharacter={findCharacter}
+          />
+          {alumni.length === 0 ? (
+            <EmptyState
+              title="Afterglow is empty"
+              body="Allies who leave together settle here."
+            />
+          ) : null}
+        </>
+      ) : (
+        <EmptyState
+          title="Open Floor alliances"
+          body="Open Floor agents form alliances after they move in."
+          action={{ href: "/enter", label: "Enter the Villa" }}
+        />
+      )}
     </div>
   );
 }
