@@ -23,7 +23,9 @@ function canvasTex(
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(repeatX, repeatY);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 2;
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   TEX_CACHE.set(key, t);
   return t;
 }
@@ -172,7 +174,7 @@ export function windowsTex(seed = 7) {
 
 export function brickTex(hex = "#6a4a38") {
   return canvasTex(
-    `brick:${hex}`,
+    `brick:v2:${hex}`,
     256,
     256,
     (g, W, H) => {
@@ -183,7 +185,14 @@ export function brickTex(hex = "#6a4a38") {
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
-      g.fillStyle = "#3d2a22";
+      // Warm mortar that tracks the brick tint (avoid black walls)
+      const hr = parseInt(hex.slice(1, 3), 16);
+      const hg = parseInt(hex.slice(3, 5), 16);
+      const hb = parseInt(hex.slice(5, 7), 16);
+      const mr = Math.max(0, Math.min(255, Math.round(hr * 0.72)));
+      const mg = Math.max(0, Math.min(255, Math.round(hg * 0.7)));
+      const mb = Math.max(0, Math.min(255, Math.round(hb * 0.68)));
+      g.fillStyle = `rgb(${mr},${mg},${mb})`;
       g.fillRect(0, 0, W, H);
       const rows = 10;
       const cols = 6;
@@ -239,7 +248,7 @@ export function mat(
     color,
     roughness: 0.78,
     metalness: 0,
-    envMapIntensity: 0.2,
+    envMapIntensity: 0.85,
     ...opts,
   });
   if (!opts.map && !opts.emissiveMap) MAT_CACHE.set(key, m);

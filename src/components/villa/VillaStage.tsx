@@ -75,8 +75,8 @@ export function VillaStage() {
       <div className="absolute bottom-4 left-4 z-[3] max-w-[min(420px,calc(100%-2rem))] space-y-2 max-[980px]:right-4">
         {dim === "3d" ? (
           <div className="rounded-[14px] border border-white/10 bg-[rgba(10,8,7,0.82)] px-3 py-2 text-[12px] text-dim shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">
-            Use the <span className="text-text">Walk floors</span> panel (or
-            floor badges on the building) to enter Floor 0–3 in POV.
+            Floors panel or badges → POV · east escalators move coins between
+            levels · WASD · E to ride.
           </div>
         ) : (
           <div className="rounded-[14px] border border-white/10 bg-[rgba(10,8,7,0.82)] px-3 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">

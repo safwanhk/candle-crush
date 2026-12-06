@@ -6,10 +6,15 @@ import type { CharacterId, MarketSnap } from "@/lib/types";
 
 export {
   moodFromMarket,
+  feelingFromMarket,
+  FEELING_META,
   MOOD_LABEL,
+  pickMoodLine,
   readPersonality,
   type PersonalityReading,
   type BehaviorLabel,
+  type ChartFeeling,
+  type FeelingMeta,
 } from "@/lib/personality";
 
 export const MARKET_AS_OF = "2026-05-04T14:00:00.000Z";
@@ -24,10 +29,10 @@ export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
   },
   pepe: {
     symbol: "PEPE",
-    price: 0.0000091,
-    change24h: -2.8,
-    volume24h: 410_000_000,
-    volatility: 0.61,
+    price: 0.0000084,
+    change24h: -7.4,
+    volume24h: 510_000_000,
+    volatility: 0.68,
   },
   shib: {
     symbol: "SHIB",

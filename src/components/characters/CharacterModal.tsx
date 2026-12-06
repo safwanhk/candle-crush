@@ -28,6 +28,8 @@ export function CharacterModal() {
   const reading = readPersonality(market, {
     asOf: MARKET_AS_OF,
     source: "mock",
+    characterId: c.id,
+    characterName: c.name,
   });
   const mood = reading.mood;
   const rels = couples.filter((e) => e.a === c.id || e.b === c.id);
@@ -120,11 +122,29 @@ export function CharacterModal() {
             </section>
           ) : null}
 
-          <section>
+          <section
+            className="rounded-[14px] border px-3.5 py-3"
+            style={{
+              borderColor: `${reading.feelingColor}55`,
+              background: `${reading.feelingColor}12`,
+            }}
+          >
             <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
-              Live vibe · mock tape
+              Chart personality · mock tape
             </h4>
-            <p className="m-0 text-[13px] text-dim">
+            <p className="m-0 text-[22px] leading-none">
+              {reading.emoji}{" "}
+              <span
+                className="text-[16px] font-semibold tracking-[-0.02em] capitalize"
+                style={{ color: reading.feelingColor }}
+              >
+                {reading.feelingLabel}
+              </span>
+            </p>
+            <p className="mt-2 mb-0 text-[14px] leading-snug text-text">
+              “{reading.line}”
+            </p>
+            <p className="mt-2 mb-0 text-[13px] text-dim">
               <span className="text-text">{reading.behavior}</span>
               {" · "}
               <span className="uppercase">{MOOD_LABEL[mood]}</span>

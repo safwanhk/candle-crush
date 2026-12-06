@@ -4,7 +4,9 @@
 /* eslint-disable react-hooks/immutability */
 
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
+import { Environment } from "@react-three/drei";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -21,6 +23,11 @@ import {
   getBuildingFloor,
   type BuildingFloorIndex,
 } from "@/components/villa/villa3d/floorWalk";
+import {
+  nearLanding,
+  ridePoint,
+  type EscalatorLink,
+} from "@/components/villa/villa3d/escalators";
 import { useClock, useWorld } from "@/context/WorldContext";
 import { BUILDING } from "@/data/venues";
 
@@ -33,12 +40,21 @@ type CamState = {
   tz: number;
 };
 
+type RideState = {
+  link: EscalatorLink;
+  from: BuildingFloorIndex;
+  to: BuildingFloorIndex;
+  t: number;
+};
+
 type WalkState = {
   floor: BuildingFloorIndex;
   x: number;
   z: number;
   yaw: number;
   pitch: number;
+  ride: RideState | null;
+  eyeY: number;
 };
 
 type Mode = "orbit" | "entering" | "walk";
@@ -46,6 +62,7 @@ type Mode = "orbit" | "entering" | "walk";
 const LOUNGE_Y = BUILDING.loungeY;
 const WALK_SPEED = 13;
 const LOOK = 0.0024;
+const RIDE_SEC = 1.85;
 
 type Api = {
   reset: () => void;
@@ -130,7 +147,21 @@ function CameraRig({
     const cam = camera as THREE.PerspectiveCamera;
     if (mode === "walk" && walk.current) {
       const w = walk.current;
-      cam.position.set(w.x, floorEyeY(w.floor), w.z);
+      if (w.ride) {
+        w.ride.t = Math.min(1, w.ride.t + dt / RIDE_SEC);
+        const p = ridePoint(w.ride.link, w.ride.from, w.ride.t);
+        w.x = p.x;
+        w.z = p.z;
+        w.eyeY = p.y + 1.65;
+        if (w.ride.t >= 1) {
+          w.floor = w.ride.to;
+          w.ride = null;
+          w.eyeY = floorEyeY(w.floor);
+        }
+      } else {
+        w.eyeY += (floorEyeY(w.floor) - w.eyeY) * Math.min(1, dt * 8);
+      }
+      cam.position.set(w.x, w.eyeY, w.z);
       cam.rotation.order = "YXZ";
       cam.rotation.y = w.yaw;
       cam.rotation.x = w.pitch;
@@ -169,12 +200,16 @@ function DragControls({
   walk,
   fitDist,
   moveInput,
+  onFloorChange,
+  onEscalatorHint,
 }: {
   mode: Mode;
   state: MutableRefObject<CamState>;
   walk: MutableRefObject<WalkState | null>;
   fitDist: MutableRefObject<number>;
   moveInput: MutableRefObject<{ x: number; y: number }>;
+  onFloorChange: (floor: BuildingFloorIndex) => void;
+  onEscalatorHint: (hint: string | null) => void;
 }) {
   const { gl } = useThree();
 
@@ -185,8 +220,26 @@ function DragControls({
     let lx = 0;
     let ly = 0;
     let touchId: number | null = null;
+    let landingHold = 0;
+    let lastHint: string | null = null;
 
     el.style.touchAction = "none";
+
+    const setHint = (hint: string | null) => {
+      if (hint === lastHint) return;
+      lastHint = hint;
+      onEscalatorHint(hint);
+    };
+
+    const startRide = (
+      w: WalkState,
+      link: EscalatorLink,
+      to: BuildingFloorIndex,
+    ) => {
+      if (w.ride) return;
+      w.ride = { link, from: w.floor, to, t: 0 };
+      setHint(`Riding escalator → Floor ${to}`);
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       keys[e.code] = true;
@@ -200,9 +253,18 @@ function DragControls({
           "ArrowDown",
           "ArrowLeft",
           "ArrowRight",
+          "KeyE",
         ].includes(e.code)
       ) {
         e.preventDefault();
+      }
+      if (e.code === "KeyE" && walk.current && !walk.current.ride) {
+        const hit = nearLanding(
+          walk.current.floor,
+          walk.current.x,
+          walk.current.z,
+        );
+        if (hit) startRide(walk.current, hit.link, hit.target);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -290,9 +352,42 @@ function DragControls({
     };
 
     let raf = 0;
+    let lastFloor: BuildingFloorIndex | null = null;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       if (mode !== "walk" || !walk.current) return;
+      const w = walk.current;
+
+      if (w.ride) {
+        // CameraRig advances ride.t — sync floor badge when finished
+        if (lastFloor !== w.floor) {
+          lastFloor = w.floor;
+          onFloorChange(w.floor);
+          setHint(null);
+        }
+        return;
+      }
+
+      if (lastFloor !== w.floor) {
+        lastFloor = w.floor;
+        onFloorChange(w.floor);
+      }
+
+      const hit = nearLanding(w.floor, w.x, w.z);
+      if (hit) {
+        setHint(
+          `Escalator · press E or hold to ride → Floor ${hit.target}`,
+        );
+        landingHold += 0.016;
+        if (landingHold > 0.55) {
+          startRide(w, hit.link, hit.target);
+          landingHold = 0;
+        }
+      } else {
+        landingHold = 0;
+        setHint(null);
+      }
+
       let mx = moveInput.current.x;
       let mz = moveInput.current.y;
       if (keys.KeyW || keys.ArrowUp) mz -= 1;
@@ -305,7 +400,6 @@ function DragControls({
         mz /= len;
       }
       if (mx === 0 && mz === 0) return;
-      const w = walk.current;
       const sin = Math.sin(w.yaw);
       const cos = Math.cos(w.yaw);
       const forwardX = -sin;
@@ -358,8 +452,18 @@ function DragControls({
       if (document.pointerLockElement === el) document.exitPointerLock?.();
       el.style.cursor = "";
       el.style.touchAction = "";
+      onEscalatorHint(null);
     };
-  }, [gl, mode, state, walk, fitDist, moveInput]);
+  }, [
+    gl,
+    mode,
+    state,
+    walk,
+    fitDist,
+    moveInput,
+    onFloorChange,
+    onEscalatorHint,
+  ]);
 
   return null;
 }
@@ -388,6 +492,7 @@ export function Villa3D() {
   const [activeFloor, setActiveFloor] = useState<BuildingFloorIndex | null>(
     null,
   );
+  const [escalatorHint, setEscalatorHint] = useState<string | null>(null);
   const [frameloop, setFrameloop] = useState<"always" | "never">("always");
   const [dpr, setDpr] = useState<number | [number, number]>([1, 1.15]);
 
@@ -400,7 +505,8 @@ export function Villa3D() {
   useEffect(() => {
     const apply = () => {
       const w = window.innerWidth;
-      setDpr(w < 900 ? 1 : [1, 1.15]);
+      // Sharper on desktop, keep mobile light
+      setDpr(w < 900 ? [1, 1.25] : [1, 1.75]);
     };
     apply();
     window.addEventListener("resize", apply);
@@ -468,6 +574,8 @@ export function Villa3D() {
           z: meta.spawn.z,
           yaw: meta.spawn.yaw,
           pitch: -0.05,
+          ride: null,
+          eyeY: floorEyeY(floor),
         };
         setMode("walk");
         enterTarget.current = null;
@@ -523,30 +631,39 @@ export function Villa3D() {
       <Canvas
         dpr={dpr}
         frameloop={frameloop}
-        performance={{ min: 0.5 }}
+        performance={{ min: 0.45, debounce: 200 }}
         gl={{
-          antialias: false,
+          antialias: true,
           powerPreference: "high-performance",
           stencil: false,
           depth: true,
           alpha: false,
         }}
-        camera={{ fov: 26, near: 0.08, far: 400, position: [40, 40, 40] }}
+        camera={{ fov: 26, near: 0.08, far: 320, position: [40, 40, 40] }}
         onCreated={({ gl, scene }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.15;
+          gl.toneMappingExposure = 1.05;
           gl.shadowMap.enabled = false;
-          scene.fog = new THREE.Fog("#07080b", 55, 120);
+          scene.fog = new THREE.Fog("#121826", 110, 260);
         }}
       >
-        <color attach="background" args={["#07080b"]} />
-        <hemisphereLight args={["#5a6690", "#241a12", 1.15]} />
+        <color attach="background" args={["#121826"]} />
+        {/* Few real lights + one env bake — materials read real without 40 pointLights */}
+        <hemisphereLight args={["#a8b8d8", "#2c2418", 0.85]} />
         <directionalLight
-          intensity={1.05}
-          color="#a9b9ff"
-          position={[-22, 40, -14]}
+          intensity={1.55}
+          color="#e8eef8"
+          position={[-22, 48, 12]}
         />
-        <ambientLight intensity={0.22} />
+        <directionalLight
+          intensity={0.55}
+          color="#ffc9a0"
+          position={[30, 22, 28]}
+        />
+        <ambientLight intensity={0.28} />
+        <Suspense fallback={null}>
+          <Environment preset="city" environmentIntensity={0.32} />
+        </Suspense>
         <House />
         <CameraRig
           mode={mode}
@@ -561,6 +678,8 @@ export function Villa3D() {
           walk={walk}
           fitDist={fitDist}
           moveInput={moveInput}
+          onFloorChange={setActiveFloor}
+          onEscalatorHint={setEscalatorHint}
         />
         <FloorClickBridge onEnter={enterFloor} />
       </Canvas>
@@ -568,7 +687,7 @@ export function Villa3D() {
       {/* Building floor elevator */}
       <div className="absolute top-12 left-3 z-[4] flex flex-col gap-1.5 max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
         <div className="mb-1 rounded-[10px] border border-white/10 bg-black/55 px-2 py-1 font-mono text-[9px] tracking-[0.12em] text-faint uppercase backdrop-blur-sm">
-          Walk floors
+          Floors · escalator east
         </div>
         {BUILDING_FLOORS.map((f) => {
           const on = activeFloor === f.index && inWalk;
@@ -690,7 +809,19 @@ export function Villa3D() {
             <div className="mt-0.5 text-[12px] text-dim">{floorMeta.blurb}</div>
             {mode === "walk" ? (
               <div className="mt-1 font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-                Click to look · WASD move · Esc / door to exit
+                Click to look · WASD move · E escalator · Esc exit
+              </div>
+            ) : null}
+            {escalatorHint ? (
+              <div
+                className="mt-1.5 rounded-[8px] border px-2 py-1 font-mono text-[10px] tracking-[0.08em] uppercase"
+                style={{
+                  color: floorMeta.accent,
+                  borderColor: `${floorMeta.accent}55`,
+                  background: `${floorMeta.accent}14`,
+                }}
+              >
+                {escalatorHint}
               </div>
             ) : null}
           </div>
@@ -744,7 +875,7 @@ export function Villa3D() {
       <VillaClockBadge liveCount={liveDates.length} />
       {!inWalk ? (
         <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded-full border border-line2 bg-black/40 px-3 py-1 font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-          Pick a floor to walk inside · Drag pan · Shift-drag orbit
+          Pick a floor · east escalators link F0–F3 · drag pan · shift orbit
         </div>
       ) : null}
     </div>

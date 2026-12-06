@@ -19,23 +19,24 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     index: 0,
     labelKey: "floor0Label",
     name: "Ground · Café",
-    blurb: "Street café, patio lights, and the entrance hall.",
+    blurb: "Café lobby — bar ahead, patio south, escalator east.",
     accent: "#f0b45a",
-    spawn: { x: cx, z: z1 - 4.2, yaw: Math.PI },
+    // Enter from south cutaway looking north at the bar
+    spawn: { x: cx, z: cz + 3.2, yaw: 0 },
   },
   {
     index: 1,
     labelKey: "floor1Label",
     name: "Floor 1 · Residences",
-    blurb: "Closed residences — quieter hallways above the café.",
+    blurb: "Open suites — beds north, lounge east, escalator east.",
     accent: "#7ec8e3",
-    spawn: { x: cx - 2, z: cz + 1.5, yaw: -0.35 },
+    spawn: { x: cx, z: cz + 3.2, yaw: 0 },
   },
   {
     index: 2,
     labelKey: "floor2Label",
     name: "Floor 2 · The Villa",
-    blurb: "The open lounge — rooms, residents, live drama.",
+    blurb: "Main lounge — commons, rooms, live drama.",
     accent: "#ff5c39",
     spawn: { x: 0, z: 5.2, yaw: Math.PI },
   },
@@ -43,9 +44,9 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     index: 3,
     labelKey: "floor3Label",
     name: "Floor 3 · Upper",
-    blurb: "Upper residences with a cutaway view over the villa.",
+    blurb: "Upper lounge — sky bar north, sofas, escalator east.",
     accent: "#d6a3ff",
-    spawn: { x: cx - 3.5, z: cz - 1.5, yaw: 0.55 },
+    spawn: { x: cx, z: cz + 3.2, yaw: 0 },
   },
 ];
 
@@ -57,31 +58,13 @@ export function floorEyeY(index: BuildingFloorIndex) {
   return floorY(index) + 1.65;
 }
 
-export function floorBounds(index: BuildingFloorIndex) {
-  // Floors 2–3 are cutaway — keep player on the open / NW side
-  if (index === 2) {
-    return {
-      minX: x0 + 1.2,
-      maxX: x1 - 1.2,
-      minZ: z0 + 1.2,
-      maxZ: z1 - 1.2,
-    };
-  }
-  if (index === 3) {
-    const w = (x1 - x0) * 0.55;
-    const d = (z1 - z0) * 0.55;
-    return {
-      minX: x0 + 1.0,
-      maxX: x0 + w - 0.6,
-      minZ: z0 + 1.0,
-      maxZ: z0 + d - 0.6,
-    };
-  }
+export function floorBounds(_index: BuildingFloorIndex) {
+  // All floors are open cutaways — full pad walkable like Floor 2
   return {
-    minX: x0 + 1.4,
-    maxX: x1 - 1.4,
-    minZ: z0 + 1.4,
-    maxZ: z1 - 1.4,
+    minX: x0 + 1.2,
+    maxX: x1 - 1.2,
+    minZ: z0 + 1.2,
+    maxZ: z1 - 1.2,
   };
 }
 

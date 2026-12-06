@@ -151,16 +151,20 @@ function RoomShell({
   );
   const glass = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
-        color: "#bcd4ff",
-        roughness: 0.05,
-        metalness: 0,
-        transparent: true,
-        opacity: 0.18,
-        depthWrite: false,
-      }),
-    [],
+      outdoor === "rail"
+        ? new THREE.MeshStandardMaterial({
+            color: "#c5d8f0",
+            roughness: 0.12,
+            metalness: 0.15,
+            transparent: true,
+            opacity: 0.2,
+            depthWrite: false,
+            envMapIntensity: 1.1,
+          })
+        : null,
+    [outdoor],
   );
+  const wash = useMemo(() => glowMat("#ffd8b0", 0.7), []);
 
   return (
     <group position={[cx, 0, top ? z1 : z0]} rotation={[0, top ? 0 : Math.PI, 0]}>
@@ -182,14 +186,27 @@ function RoomShell({
           {/* door wall with gap */}
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[-(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
+          {/* baked ceiling wash replaces per-room pointLights */}
+          <B
+            args={[w * 0.7, 0.05, D * 0.55]}
+            position={[0, 2.55, -D / 2]}
+            material={wash}
+            castShadow={false}
+          />
         </>
       )}
-      {outdoor === "rail" && (
+      {outdoor === "rail" && glass && (
         <>
           <B args={[w, 1.0, 0.03]} position={[0, 0.5, -D]} material={glass} castShadow={false} />
           <B args={[w, 0.04, 0.06]} position={[0, 1.0, -D]} material={post} />
           <B args={[0.03, 1.0, D]} position={[-hw, 0.5, -D / 2]} material={glass} castShadow={false} />
           <B args={[0.03, 1.0, D]} position={[hw, 0.5, -D / 2]} material={glass} castShadow={false} />
+          <B
+            args={[w * 0.55, 0.04, 0.04]}
+            position={[0, 2.4, -D / 2]}
+            material={glowMat("#ffd48a", 1.4)}
+            castShadow={false}
+          />
         </>
       )}
       {children}
@@ -215,7 +232,6 @@ function CandleDeckRoom() {
       <mesh ref={fireRef} position={[0, 0.5, -4.3]} material={glowMat("#ff6a2a", 2.8)}>
         <coneGeometry args={[0.12, 0.28, 8]} />
       </mesh>
-      <pointLight position={[0, 2.3, -2.5]} intensity={16} distance={9} color="#ffc27a" />
       {/* string lights on four corner poles */}
       {(
         [
@@ -290,7 +306,6 @@ function CafeRoom() {
       )}
       <Plant position={[-3.2, 0, -0.45]} />
       <Plant position={[3.2, 0, -0.45]} />
-      <pointLight position={[0, 2.5, -2.5]} intensity={22} distance={10} color="#ffc98a" />
     </RoomShell>
   );
 }
@@ -343,7 +358,6 @@ function ArcadeRoom() {
           </group>
         )),
       )}
-      <pointLight position={[0, 2.4, -2.5]} intensity={20} distance={9} color="#b04dff" />
     </RoomShell>
   );
 }
@@ -363,7 +377,6 @@ function ObservatoryRoom() {
         <CY args={[0.15, 0.15, 0.06, 16]} position={[0, 1.18, 0]} material={mat("#1c1f27", { metalness: 0.4 })} />
       </group>
       <Sofa position={[2.6, 0, -2.2]} rotationY={-Math.PI / 2} width={0.95} color="#3d4a6b" />
-      <pointLight position={[0.5, 2.4, -2.5]} intensity={16} distance={9} color="#8aa8ff" />
     </RoomShell>
   );
 }
@@ -394,7 +407,6 @@ function ServerRoom() {
         )),
       )}
       <B args={[2.4, 0.74, 0.7]} position={[0, 0.37, -4.3]} material={mat("#1e2328")} />
-      <pointLight position={[0, 2.5, -2.5]} intensity={16} distance={9} color="#58d8ff" />
     </RoomShell>
   );
 }
@@ -440,7 +452,6 @@ function DanceRoom() {
         </group>
       ))}
       <DiscoBall />
-      <pointLight position={[0, 2.3, -2.5]} intensity={18} distance={9} color="#c46dff" />
     </RoomShell>
   );
 }
@@ -518,7 +529,6 @@ function LibraryRoom() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, -2.4]} receiveShadow material={mat("#6b2a2a", { roughness: 1 })}>
         <planeGeometry args={[3.6, 2.2]} />
       </mesh>
-      <pointLight position={[0.6, 2.2, -2.5]} intensity={16} distance={9} color="#ffb27a" />
     </RoomShell>
   );
 }
@@ -567,7 +577,6 @@ function ParkRoom() {
           <sphereGeometry args={[0.06, 8, 6]} />
         </mesh>
       ))}
-      <pointLight position={[-3.0, 2.4, -2.6]} intensity={12} distance={7} color="#ffd89a" />
     </RoomShell>
   );
 }
@@ -674,17 +683,24 @@ function Commons() {
         receiveShadow
         material={rug}
       >
-        <circleGeometry args={[3.4, 64]} />
+        <circleGeometry args={[3.4, 32]} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, cz]}>
-        <ringGeometry args={[3.15, 3.35, 64]} />
+        <ringGeometry args={[3.15, 3.35, 32]} />
         <meshBasicMaterial color="#c9b4ff" transparent opacity={0.22} depthWrite={false} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, cz]}>
-        <ringGeometry args={[2.35, 2.5, 64]} />
+        <ringGeometry args={[2.35, 2.5, 32]} />
         <meshBasicMaterial color="#9b6dff" transparent opacity={0.18} depthWrite={false} />
       </mesh>
-      <pointLight position={[0, 2.8, cz]} intensity={6} distance={7} color="#b794ff" />
+
+      {/* commons ceiling wash (no pointLights) */}
+      <B
+        args={[hallW * 0.55, 0.06, hallD * 0.5]}
+        position={[cx, 3.05, cz]}
+        material={glowMat("#ffd7a8", 0.85)}
+        castShadow={false}
+      />
 
       {/* west end wall + bottle shelves */}
       <B args={[0.18, 2.7, hallD]} position={[x0 + 0.09, 1.35, cz]} material={wallM} />
@@ -749,7 +765,6 @@ function Commons() {
           />
         ))}
       </group>
-      <pointLight position={[x0 + 2.2, 2.6, cz]} intensity={22} distance={10} color="#ffb070" />
 
       {/* east fireplace wall + sofas */}
       <B args={[0.18, 2.7, hallD]} position={[x1 - 0.09, 1.35, cz]} material={wallM} />
@@ -771,7 +786,6 @@ function Commons() {
       <Sofa position={[x1 - 2.0, 0, cz + 1.9]} rotationY={Math.PI} width={2.2} color="#4a4f5a" />
       <B args={[1.2, 0.36, 0.7]} position={[x1 - 2.0, 0.18, cz]} material={mat("#2a2420", { roughness: 0.4 })} />
       <CY args={[0.08, 0.06, 0.14, 16]} position={[x1 - 1.9, 0.43, cz]} material={mat("#e9e3d8", { roughness: 0.3 })} />
-      <pointLight position={[x1 - 2.0, 2.6, cz]} intensity={18} distance={10} color="#ffcc90" />
       <CY args={[0.04, 0.05, 1.6, 10]} position={[x1 - 0.5, 0.8, cz - 3.4]} material={mat("#1d1d1f", { metalness: 0.5 })} />
       <mesh position={[x1 - 0.5, 1.75, cz - 3.4]} material={glowMat("#ffe2a8", 2)}>
         <sphereGeometry args={[0.09, 10, 10]} />
@@ -795,8 +809,6 @@ function Commons() {
           </group>
         );
       })}
-
-      <pointLight position={[0, 3.3, cz]} intensity={22} distance={16} color="#ffd7a8" />
     </group>
   );
 }
@@ -831,11 +843,23 @@ function LoungeGardens() {
 
 function CityGrounds() {
   const win = useMemo(() => windowsTex(3), []);
+  const cityMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#1a2030",
+        emissive: "#ffffff",
+        emissiveMap: win,
+        emissiveIntensity: 0.75,
+        roughness: 0.88,
+      }),
+    [win],
+  );
   const city = useMemo(() => {
     const out: { x: number; z: number; w: number; h: number; a: number }[] = [];
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2 + (k % 5) * 0.04;
-      const r = 64 + (k % 5) * 5;
+    // Fewer towers = faster load; still reads as a skyline
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 + (k % 5) * 0.04;
+      const r = 68 + (k % 4) * 6;
       out.push({
         x: Math.cos(a) * r,
         z: Math.sin(a) * r,
@@ -853,9 +877,9 @@ function CityGrounds() {
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.28, 0]}
         receiveShadow
-        material={mat("#07080b", { roughness: 1 })}
+        material={mat("#1c2233", { roughness: 1 })}
       >
-        <planeGeometry args={[400, 400]} />
+        <planeGeometry args={[320, 320]} />
       </mesh>
       {city.map((b, i) => (
         <mesh
@@ -864,15 +888,9 @@ function CityGrounds() {
           rotation={[0, b.a, 0]}
           castShadow={false}
           receiveShadow={false}
+          material={cityMat}
         >
           <boxGeometry args={[b.w, b.h, b.w]} />
-          <meshStandardMaterial
-            color="#0b0d12"
-            emissive="#ffffff"
-            emissiveMap={win}
-            emissiveIntensity={0.55}
-            roughness={0.9}
-          />
         </mesh>
       ))}
     </group>

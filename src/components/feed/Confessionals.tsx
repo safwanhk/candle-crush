@@ -2,6 +2,7 @@
 
 import { Avatar } from "@/components/characters/Avatar";
 import { useWorld } from "@/context/WorldContext";
+import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import type { FeedKind, LiveDate } from "@/lib/types";
 
 const FILTERS_VILLA: { id: FeedKind | "all"; label: string }[] = [
@@ -141,6 +142,12 @@ export function Confessionals() {
               const from = findCharacter(ev.from);
               const to = ev.to ? findCharacter(ev.to) : null;
               if (!from) return null;
+              const vibe = readPersonality(MOCK_MARKET[from.id], {
+                asOf: MARKET_AS_OF,
+                source: "mock",
+                characterId: from.id,
+                characterName: from.name,
+              });
               const chip =
                 ev.kind === "thoughts"
                   ? "think"
@@ -184,6 +191,17 @@ export function Confessionals() {
                           </button>
                         </>
                       )}
+                      <span
+                        className="rounded-[5px] border px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] uppercase"
+                        style={{
+                          color: vibe.feelingColor,
+                          borderColor: `${vibe.feelingColor}55`,
+                          background: `${vibe.feelingColor}14`,
+                        }}
+                        title={`Chart mood · mock ${MOCK_MARKET[from.id]?.change24h?.toFixed(1) ?? "—"}%`}
+                      >
+                        {vibe.emoji} {vibe.feelingLabel}
+                      </span>
                       <span
                         className={`rounded-[5px] border border-line2 bg-panel2 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] text-dim uppercase ${
                           chip === "hot"

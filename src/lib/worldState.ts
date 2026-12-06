@@ -9,6 +9,7 @@ import { CLASH_EPISODES, LIVE_CLASHES } from "@/data/clashes";
 import { INITIAL_FEED } from "@/data/feed";
 import { ROOMS, type RoomDef } from "@/data/rooms";
 import { enrichCast } from "@/lib/enrichCharacter";
+import { buildMoodSeedFeed } from "@/lib/moodFeed";
 import type {
   Character,
   DateEpisode,
@@ -24,8 +25,9 @@ import {
   sanitizeWorldNumerics,
 } from "@/lib/worldSchema";
 
-export const WORLD_STORAGE_KEY = "candle-crush.world.v3";
-const LEGACY_STORAGE_KEY = "candle-crush.world.v2";
+export const WORLD_STORAGE_KEY = "candle-crush.world.v4";
+const LEGACY_STORAGE_KEY = "candle-crush.world.v3";
+const LEGACY_STORAGE_KEY_V2 = "candle-crush.world.v2";
 const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v1";
 
 export interface RuleItem {
@@ -148,7 +150,10 @@ export function createSeedWorld(): WorldState {
     couples: structuredClone(COUPLES),
     liveDates: structuredClone(LIVE_CLASHES),
     episodes: structuredClone(CLASH_EPISODES),
-    feed: structuredClone(INITIAL_FEED),
+    feed: [
+      ...buildMoodSeedFeed(enrichCast(structuredClone(CHARACTERS)), "LIVE"),
+      ...structuredClone(INITIAL_FEED),
+    ].slice(0, 80),
     news: structuredClone(BREAKING_NEWS),
     polls: structuredClone(POLLS),
     events: structuredClone(EVENTS),
@@ -166,8 +171,8 @@ export function createSeedWorld(): WorldState {
       },
       {
         id: "r3",
-        title: "Moods come from mock market tape.",
-        body: "Personality states are entertainment mapping. They are not predictions, signals, or advice.",
+        title: "Moods come from each coin's chart.",
+        body: "If PEPE dumps, Pepe gets angry in chat. If BONK pumps, Bonk gets hyped. Mock tape only — never financial advice.",
       },
       {
         id: "r4",
@@ -218,7 +223,8 @@ function readStorage(): WorldState | null {
   try {
     const raw =
       localStorage.getItem(WORLD_STORAGE_KEY) ??
-      localStorage.getItem(LEGACY_STORAGE_KEY);
+      localStorage.getItem(LEGACY_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_STORAGE_KEY_V2);
     if (!raw) return null;
     const parsed = parseWorldState(JSON.parse(raw));
     if (!parsed) return null;
@@ -244,14 +250,17 @@ function readStorage(): WorldState | null {
         ? seed.site.heroVilla
         : cleaned.site.heroVilla,
     };
-    const seenFeed = new Set<string>();
-    cleaned.feed = cleaned.feed
-      .filter((e) => {
+    // Chart-mood confessionals always lead the feed
+    const moodLead = buildMoodSeedFeed(cleaned.characters, "LIVE");
+    const seenFeed = new Set<string>(moodLead.map((e) => e.id));
+    cleaned.feed = [
+      ...moodLead,
+      ...cleaned.feed.filter((e) => {
         if (seenFeed.has(e.id)) return false;
         seenFeed.add(e.id);
         return true;
-      })
-      .slice(0, 48);
+      }),
+    ].slice(0, 80);
     const legacyDateTitles = cleaned.episodes.some((e) =>
       /\bdate\b/i.test(e.title),
     );

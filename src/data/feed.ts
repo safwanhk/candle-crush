@@ -1,12 +1,27 @@
+import { MOCK_MARKET, readPersonality, MARKET_AS_OF } from "@/data/market";
 import type { FeedEvent } from "@/lib/types";
+
+const CAST_CYCLE = [
+  "pepe",
+  "wojak",
+  "floki",
+  "doge",
+  "bonk",
+  "mog",
+  "shib",
+  "spx",
+  "popcat",
+  "brett",
+  "andy",
+  "neiro",
+] as const;
 
 export const INITIAL_FEED: FeedEvent[] = [
   {
     id: "e1",
-    kind: "talk",
+    kind: "thoughts",
     from: "pepe",
-    to: "bonk",
-    text: "If this café gets any softer I'm going to start charging rent for my feelings.",
+    text: "😡 This red candle is mid. I am mid-furious. Rare rage only.",
     at: "20:31",
     where: "Wick Café",
   },
@@ -157,11 +172,34 @@ const LINES: Omit<FeedEvent, "id" | "at">[] = [
 
 let seq = 100;
 
+/** Live drip: each tick picks a cast member and speaks from their coin-chart mood */
 export function nextMockFeedEvent(nowLabel: string): FeedEvent {
-  const template = LINES[seq % LINES.length];
   seq += 1;
-  // Include seq + random so persisted feed drip never collides after reload
   const nonce = Math.random().toString(36).slice(2, 8);
+  const id = CAST_CYCLE[seq % CAST_CYCLE.length];
+  const snap = MOCK_MARKET[id];
+  const reading = readPersonality(snap, {
+    asOf: MARKET_AS_OF,
+    source: "mock",
+    characterId: id,
+    characterName: id.toUpperCase(),
+  });
+
+  // Mix mood lines with classic villa banter
+  if (seq % 3 !== 0) {
+    return {
+      id: `gen-${seq}-${nonce}`,
+      kind:
+        reading.feeling === "angry" || reading.feeling === "salty"
+          ? "thoughts"
+          : "talk",
+      from: id,
+      text: `${reading.emoji} ${reading.line}`,
+      at: nowLabel,
+    };
+  }
+
+  const template = LINES[seq % LINES.length];
   return {
     ...template,
     id: `gen-${seq}-${nonce}`,

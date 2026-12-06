@@ -38,7 +38,10 @@ export default function CharactersPage() {
             const reading = readPersonality(MOCK_MARKET[c.id], {
               asOf: MARKET_AS_OF,
               source: "mock",
+              characterId: c.id,
+              characterName: c.name,
             });
+            const change = MOCK_MARKET[c.id]?.change24h;
             return (
               <button
                 key={c.id}
@@ -49,7 +52,7 @@ export default function CharactersPage() {
                 <div
                   className="relative grid aspect-[4/4.2] place-items-center"
                   style={{
-                    background: `radial-gradient(circle at 50% 30%, ${c.color}33, transparent 55%), #100e0c`,
+                    background: `radial-gradient(circle at 50% 30%, ${reading.feelingColor}33, transparent 55%), #100e0c`,
                   }}
                 >
                   <span className="absolute top-3 right-3 rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10px] tracking-[0.05em] text-dim uppercase">
@@ -57,10 +60,16 @@ export default function CharactersPage() {
                   </span>
                   <CharacterLogo character={c} size={112} rounded="full" />
                   <span
-                    className="absolute bottom-3 left-3 rounded-full border border-white/10 bg-black/60 px-2 py-1 font-mono text-[10px] uppercase backdrop-blur-sm"
-                    style={{ color: c.color }}
+                    className="absolute bottom-3 left-3 rounded-full border bg-black/70 px-2 py-1 font-mono text-[10px] uppercase backdrop-blur-sm"
+                    style={{
+                      color: reading.feelingColor,
+                      borderColor: `${reading.feelingColor}66`,
+                    }}
                   >
-                    {reading.behavior}
+                    {reading.emoji} {reading.feelingLabel}
+                    {typeof change === "number"
+                      ? ` · ${change >= 0 ? "+" : ""}${change.toFixed(1)}%`
+                      : ""}
                   </span>
                 </div>
                 <div className="px-3.5 pt-3 pb-3.5">
@@ -74,7 +83,7 @@ export default function CharactersPage() {
                     {c.archetype}
                   </div>
                   <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-dim">
-                    {c.tagline}
+                    {reading.line}
                   </div>
                 </div>
               </button>

@@ -47,7 +47,7 @@ export const COMMONS_WORLD = {
 export const BUILDING = {
   floorH: 3.45,
   loungeFloor: 2,
-  floors: 5, // 0 ground cafe … 4 attic
+  floors: 4, // 0 café · 1 residences · 2 villa · 3 upper
   x0: -19.35,
   x1: 19.45,
   z0: -11.85,
