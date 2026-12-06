@@ -1,5 +1,6 @@
 "use client";
 
+import { startTransition } from "react";
 import { useWorld } from "@/context/WorldContext";
 
 function prefetch3D() {
@@ -11,7 +12,7 @@ export function DimSwitch() {
 
   return (
     <div
-      className="pointer-events-auto absolute top-3.5 left-4 z-[3] flex gap-0.5 rounded-[10px] border border-line2 bg-[rgba(12,12,14,0.82)] p-[3px] backdrop-blur-[6px] max-[900px]:top-2.5 max-[900px]:left-2.5"
+      className="cc-pill pointer-events-auto absolute top-3.5 left-4 z-[3] max-[900px]:top-2.5 max-[900px]:left-2.5"
       role="group"
       aria-label="Villa dimension"
     >
@@ -20,11 +21,13 @@ export function DimSwitch() {
           key={d}
           type="button"
           aria-pressed={dim === d}
-          onClick={() => setDim(d)}
+          onClick={() => startTransition(() => setDim(d))}
           onMouseEnter={d === "3d" ? prefetch3D : undefined}
           onFocus={d === "3d" ? prefetch3D : undefined}
-          className={`mono h-7 min-w-[38px] rounded-[7px] px-2.5 text-[12px] font-medium transition-[color,background] duration-150 ${
-            dim === d ? "bg-text text-[#0b0908]" : "text-dim hover:text-text"
+          className={`mono h-7 min-w-[40px] rounded-[8px] px-2.5 text-[12px] font-medium tracking-[0.04em] transition-[color,background,box-shadow] duration-150 ${
+            dim === d
+              ? "bg-text text-[#0b0908] shadow-[0_2px_10px_rgba(244,239,232,0.18)]"
+              : "text-dim hover:bg-white/[0.04] hover:text-text"
           }`}
         >
           {d.toUpperCase()}

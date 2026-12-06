@@ -3,24 +3,23 @@
 /* InstancedMesh matrix updates are intentional in the villa scene. */
 /* eslint-disable react-hooks/immutability */
 
+import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { COMMONS_WORLD, VENUES, wx, wz } from "@/data/venues";
 import {
-  carpetTex,
+  arcadeFloorTex,
+  checkerTex,
   glowMat,
   grassTex,
   mat,
   nightSkyTex,
   planks,
-  rugTex,
   stoneTex,
-  windowsTex,
 } from "@/components/villa/villa3d/textures";
 import { CharacterMarkers } from "@/components/villa/villa3d/CharacterMarkers";
 import { Building } from "@/components/villa/villa3d/Building";
-import { useWorld } from "@/context/WorldContext";
 
 function B({
   args,
@@ -75,26 +74,50 @@ function Tree({
   position: [number, number, number];
   scale?: number;
 }) {
-  const leaf = useMemo(() => mat("#2c5a33", { roughness: 0.8 }), []);
-  const trunk = useMemo(() => mat("#4a3322", { roughness: 0.95 }), []);
+  const leaf = useMemo(() => mat("#3d8a48", { roughness: 0.78 }), []);
+  const trunk = useMemo(() => mat("#5a3d28", { roughness: 0.95 }), []);
+  // Cloud-cluster canopy — Singularity stylized trees
+  const blobs = [
+    [0, 1.55, 0, 0.42],
+    [0.28, 1.7, 0.1, 0.32],
+    [-0.26, 1.68, -0.08, 0.3],
+    [0.08, 1.95, -0.18, 0.28],
+    [-0.12, 1.9, 0.22, 0.26],
+    [0.22, 1.45, -0.22, 0.24],
+  ] as const;
   return (
     <group position={position} scale={scale}>
-      <CY args={[0.08, 0.11, 1.5, 8]} position={[0, 0.75, 0]} material={trunk} />
-      {Array.from({ length: 11 }).map((_, k) => {
-        const a = (k / 11) * Math.PI * 2;
-        const r = 0.15 + (k % 3) * 0.12;
-        return (
-          <mesh
-            key={k}
-            position={[Math.cos(a) * r, 1.7 + (k % 4) * 0.12, Math.sin(a) * r]}
-            castShadow
-            material={leaf}
-          >
-            <icosahedronGeometry args={[0.35 + (k % 3) * 0.06, 1]} />
-          </mesh>
-        );
-      })}
+      <CY args={[0.07, 0.1, 1.15, 8]} position={[0, 0.58, 0]} material={trunk} />
+      {blobs.map(([x, y, z, r], k) => (
+        <mesh key={k} position={[x, y, z]} castShadow material={leaf}>
+          <sphereGeometry args={[r, 14, 14]} />
+        </mesh>
+      ))}
     </group>
+  );
+}
+
+function ZoneLabel({
+  position,
+  label,
+}: {
+  position: [number, number, number];
+  label: string;
+}) {
+  return (
+    <Html
+      position={position}
+      center
+      distanceFactor={18}
+      style={{ pointerEvents: "none" }}
+      zIndexRange={[40, 0]}
+      sprite
+    >
+      <div className="whitespace-nowrap rounded-full bg-[rgba(8,8,10,0.88)] px-2.5 py-1 font-mono text-[9px] tracking-[0.14em] text-white/90 uppercase">
+        <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white/70 align-middle" />
+        {label}
+      </div>
+    </Html>
   );
 }
 
@@ -312,7 +335,10 @@ function CafeRoom() {
 
 function ArcadeRoom() {
   const venue = VENUES[2];
-  const floor = useMemo(() => mat("#fff", { map: carpetTex(), roughness: 1 }), []);
+  const floor = useMemo(
+    () => mat("#fff", { map: arcadeFloorTex(), roughness: 0.85 }),
+    [],
+  );
   const body = useMemo(() => mat("#1b1330", { roughness: 0.5 }), []);
   const colors = ["#ff3fa4", "#2ee6ff", "#ffe14a", "#9b5bff", "#4dff8f"];
   const screens = useRef<THREE.Mesh[]>([]);
@@ -325,6 +351,14 @@ function ArcadeRoom() {
   });
   return (
     <RoomShell venue={venue} floorMat={floor} wallColor="#2a1746">
+      <ZoneLabel position={[0, 2.85, -2.2]} label="Pump Arcade" />
+      {/* Neon wall wash */}
+      <B
+        args={[6.8, 0.08, 0.08]}
+        position={[0, 2.35, -4.7]}
+        material={glowMat("#ff3fa4", 2.8)}
+        castShadow={false}
+      />
       {colors.map((c, k) => {
         const x = -1.9 + k * 0.95;
         const gz = -4.4;
@@ -345,7 +379,6 @@ function ArcadeRoom() {
           </group>
         );
       })}
-      {/* claw + photo booth */}
       <B args={[0.8, 0.8, 0.8]} position={[2.9, 0.4, -4.4]} material={mat("#e8e8ee", { roughness: 0.3 })} />
       <B args={[0.82, 0.2, 0.82]} position={[2.9, 1.65, -4.4]} material={glowMat("#ff3fa4", 1.8)} castShadow={false} />
       <B args={[0.9, 2.0, 0.9]} position={[-2.9, 1.0, -4.35]} material={mat("#141019")} />
@@ -371,7 +404,14 @@ function ObservatoryRoom() {
   const sky = useMemo(() => mat("#fff", { map: nightSkyTex() }), []);
   return (
     <RoomShell venue={venue} floorMat={floor} wallColor="#18203a">
+      <ZoneLabel position={[0, 2.85, -2.2]} label="Observatory" />
       <B args={[5.0, 1.55, 0.06]} position={[0, 1.5, -4.85]} material={sky} castShadow={false} />
+      <B
+        args={[5.0, 0.06, 0.06]}
+        position={[0, 2.35, -4.82]}
+        material={glowMat("#8ec8ff", 1.8)}
+        castShadow={false}
+      />
       <group position={[0.3, 0, -4.2]}>
         <CY args={[0.1, 0.14, 1.5, 28]} position={[0, 1.35, 0.1]} rotation={[-1, 0, 0]} material={mat("#b8913f", { metalness: 0.85, roughness: 0.3 })} />
         <CY args={[0.15, 0.15, 0.06, 16]} position={[0, 1.18, 0]} material={mat("#1c1f27", { metalness: 0.4 })} />
@@ -508,6 +548,7 @@ function LibraryRoom() {
   const books = ["#8c3b2e", "#2f4d7a", "#c79a3c", "#3f6b48", "#5b3f78", "#cfc6b4"];
   return (
     <RoomShell venue={venue} floorMat={floor} wallColor="#1e3a2d">
+      <ZoneLabel position={[0, 2.85, -2.2]} label="The Library" />
       {[-2.45, 2.45].map((x) => (
         <group key={x} position={[x, 0, -0.3]} rotation={[0, Math.PI, 0]}>
           <B args={[2.0, 2.3, 0.04]} position={[0, 1.15, -0.17]} material={wood} />
@@ -542,10 +583,11 @@ function ParkRoom() {
   const flowers = ["#ff6b8a", "#ffd166", "#f4f1ea", "#b57bff", "#ff8c42"];
   return (
     <RoomShell venue={venue} floorMat={floor} wallColor="#1a2a1a" outdoor="hedge">
+      <ZoneLabel position={[0, 2.4, -2.0]} label="Park Bench" />
       <B args={[7.2, 0.72, 0.42]} position={[0, 0.36, -4.8]} material={hedge} />
       <B args={[0.42, 0.72, 4.8]} position={[-3.5, 0.36, -2.5]} material={hedge} />
       <B args={[0.42, 0.72, 4.8]} position={[3.5, 0.36, -2.5]} material={hedge} />
-      <B args={[1.4, 0.015, 4.6]} position={[0, 0.02, -2.5]} material={mat("#8b8173", { roughness: 1 })} castShadow={false} />
+      <B args={[1.4, 0.015, 4.6]} position={[0, 0.02, -2.5]} material={mat("#e8e4dc", { roughness: 1 })} castShadow={false} />
       <group position={[-2.0, 0, -0.85]} rotation={[0, Math.PI, 0]}>
         {[0, 1, 2, 3].map((k) => (
           <B key={k} args={[1.7, 0.035, 0.09]} position={[0, 0.44, -0.16 + k * 0.11]} material={wood} />
@@ -588,32 +630,43 @@ function Plant({
   position: [number, number, number];
   scale?: number;
 }) {
-  const pot = useMemo(() => mat("#3a3530", { roughness: 0.9 }), []);
-  const leaf = useMemo(() => mat("#2f6b3a", { roughness: 0.75 }), []);
+  const pot = useMemo(() => mat("#f2f0ec", { roughness: 0.55 }), []);
+  const leaf = useMemo(() => mat("#3d8a48", { roughness: 0.72 }), []);
   return (
     <group position={position} scale={scale}>
-      <CY args={[0.14, 0.18, 0.28, 12]} position={[0, 0.14, 0]} material={pot} />
-      <mesh position={[0, 0.55, 0]} castShadow material={leaf}>
-        <icosahedronGeometry args={[0.28, 1]} />
+      <CY args={[0.13, 0.16, 0.26, 12]} position={[0, 0.13, 0]} material={pot} />
+      <mesh position={[0, 0.48, 0]} castShadow material={leaf}>
+        <sphereGeometry args={[0.22, 12, 12]} />
       </mesh>
-      <mesh position={[0.12, 0.7, -0.05]} castShadow material={leaf}>
-        <icosahedronGeometry args={[0.18, 1]} />
+      <mesh position={[0.1, 0.62, -0.04]} castShadow material={leaf}>
+        <sphereGeometry args={[0.14, 10, 10]} />
+      </mesh>
+      <mesh position={[-0.08, 0.58, 0.06]} castShadow material={leaf}>
+        <sphereGeometry args={[0.12, 10, 10]} />
       </mesh>
     </group>
   );
 }
 
 function Commons() {
-  const stone = useMemo(
+  const check = useMemo(
     () =>
       mat("#fff", {
-        map: stoneTex("#3d3935"),
-        roughness: 0.38,
-        metalness: 0.05,
+        map: checkerTex("#7a7a82", "#4e4e56"),
+        roughness: 0.28,
+        metalness: 0.12,
       }),
     [],
   );
-  const rug = useMemo(() => mat("#fff", { map: rugTex(), roughness: 1 }), []);
+  const corridor = useMemo(
+    () =>
+      mat("#fff", {
+        map: checkerTex("#6e6e76", "#484850"),
+        roughness: 0.3,
+        metalness: 0.1,
+      }),
+    [],
+  );
   const wallM = useMemo(() => mat("#2c2a2e", { roughness: 0.9 }), []);
   const { x0, x1, z0, z1 } = COMMONS_WORLD;
   const cz = (z0 + z1) / 2;
@@ -639,11 +692,12 @@ function Commons() {
 
   return (
     <group>
+      <ZoneLabel position={[cx, 2.9, cz]} label="Central Lounge" />
       <mesh
         position={[cx, 0.005, cz]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
-        material={stone}
+        material={check}
       >
         <planeGeometry args={[hallW, hallD]} />
       </mesh>
@@ -659,7 +713,7 @@ function Commons() {
             position={[vcx, 0.006, (za + zb) / 2]}
             rotation={[-Math.PI / 2, 0, 0]}
             receiveShadow
-            material={stone}
+            material={corridor}
           >
             <planeGeometry args={[1.9, Math.abs(zb - za) + 0.02]} />
           </mesh>
@@ -676,29 +730,33 @@ function Commons() {
         <planeGeometry args={[2.4, 9]} />
       </mesh>
 
-      {/* concentric lounge rug */}
-      <mesh
-        position={[0, 0.01, cz]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        receiveShadow
-        material={rug}
-      >
-        <circleGeometry args={[3.4, 32]} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.014, cz]}>
-        <ringGeometry args={[3.15, 3.35, 32]} />
-        <meshBasicMaterial color="#c9b4ff" transparent opacity={0.22} depthWrite={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, cz]}>
-        <ringGeometry args={[2.35, 2.5, 32]} />
-        <meshBasicMaterial color="#9b6dff" transparent opacity={0.18} depthWrite={false} />
-      </mesh>
+      {/* Soft floor glow discs — Singularity light pools */}
+      {[
+        [-3.5, cz - 1.2],
+        [2.2, cz + 0.8],
+        [x1 - 3.5, cz],
+        [0, cz + 2.2],
+      ].map(([px, pz], i) => (
+        <mesh
+          key={`pool-${i}`}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[px, 0.012, pz]}
+        >
+          <circleGeometry args={[1.35 + (i % 2) * 0.25, 28]} />
+          <meshBasicMaterial
+            color="#ffd4a0"
+            transparent
+            opacity={0.09}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
 
-      {/* commons ceiling wash (no pointLights) */}
+      {/* commons ceiling wash */}
       <B
         args={[hallW * 0.55, 0.06, hallD * 0.5]}
         position={[cx, 3.05, cz]}
-        material={glowMat("#ffd7a8", 0.85)}
+        material={glowMat("#ffd7a8", 0.7)}
         castShadow={false}
       />
 
@@ -782,8 +840,8 @@ function Commons() {
       <mesh ref={fireRef} position={[x1 - 0.58, 0.42, cz]} material={glowMat("#ff7a2a", 2.6)}>
         <boxGeometry args={[0.05, 0.28, 1.0]} />
       </mesh>
-      <Sofa position={[x1 - 2.0, 0, cz - 1.9]} rotationY={0} width={2.2} color="#4a4f5a" />
-      <Sofa position={[x1 - 2.0, 0, cz + 1.9]} rotationY={Math.PI} width={2.2} color="#4a4f5a" />
+      <Sofa position={[x1 - 2.0, 0, cz - 1.9]} rotationY={0} width={2.2} color="#5a5f6a" />
+      <Sofa position={[x1 - 2.0, 0, cz + 1.9]} rotationY={Math.PI} width={2.2} color="#5a5f6a" />
       <B args={[1.2, 0.36, 0.7]} position={[x1 - 2.0, 0.18, cz]} material={mat("#2a2420", { roughness: 0.4 })} />
       <CY args={[0.08, 0.06, 0.14, 16]} position={[x1 - 1.9, 0.43, cz]} material={mat("#e9e3d8", { roughness: 0.3 })} />
       <CY args={[0.04, 0.05, 1.6, 10]} position={[x1 - 0.5, 0.8, cz - 3.4]} material={mat("#1d1d1f", { metalness: 0.5 })} />
@@ -800,8 +858,8 @@ function Commons() {
         const mid = (mx + topCxs[k + 1]) / 2;
         return (
           <group key={`bn-${k}`}>
-            <Sofa position={[mid, 0, z0 + 0.5]} rotationY={0} width={2.2} color="#3a3530" />
-            <Sofa position={[mid, 0, z1 - 0.5]} rotationY={Math.PI} width={2.2} color="#3a3530" />
+            <Sofa position={[mid, 0, z0 + 0.5]} rotationY={0} width={2.2} color="#555a66" />
+            <Sofa position={[mid, 0, z1 - 0.5]} rotationY={Math.PI} width={2.2} color="#555a66" />
             <Plant position={[mid - 1.75, 0, z0 + 0.5]} scale={1.15} />
             <Plant position={[mid + 1.75, 0, z0 + 0.5]} scale={1.15} />
             <Plant position={[mid - 1.75, 0, z1 - 0.5]} scale={1.15} />
@@ -841,62 +899,6 @@ function LoungeGardens() {
   );
 }
 
-function CityGrounds() {
-  const win = useMemo(() => windowsTex(3), []);
-  const cityMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#1a2030",
-        emissive: "#ffffff",
-        emissiveMap: win,
-        emissiveIntensity: 0.75,
-        roughness: 0.88,
-      }),
-    [win],
-  );
-  const city = useMemo(() => {
-    const out: { x: number; z: number; w: number; h: number; a: number }[] = [];
-    // Fewer towers = faster load; still reads as a skyline
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * Math.PI * 2 + (k % 5) * 0.04;
-      const r = 68 + (k % 4) * 6;
-      out.push({
-        x: Math.cos(a) * r,
-        z: Math.sin(a) * r,
-        w: 7 + (k % 4) * 1.2,
-        h: 16 + (k % 6) * 3.2,
-        a: -a,
-      });
-    }
-    return out;
-  }, []);
-
-  return (
-    <group>
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.28, 0]}
-        receiveShadow
-        material={mat("#1c2233", { roughness: 1 })}
-      >
-        <planeGeometry args={[320, 320]} />
-      </mesh>
-      {city.map((b, i) => (
-        <mesh
-          key={i}
-          position={[b.x, b.h / 2 - 0.14, b.z]}
-          rotation={[0, b.a, 0]}
-          castShadow={false}
-          receiveShadow={false}
-          material={cityMat}
-        >
-          <boxGeometry args={[b.w, b.h, b.w]} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function Lounge() {
   return (
     <group>
@@ -918,10 +920,17 @@ function Lounge() {
 }
 
 export function House() {
-  const { world } = useWorld();
   return (
     <group>
-      {world.building.showCity && <CityGrounds />}
+      {/* Void backdrop — Singularity has no city skyline */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.4, 0]}
+        receiveShadow
+        material={mat("#0a0b10", { roughness: 1 })}
+      >
+        <planeGeometry args={[220, 220]} />
+      </mesh>
       <Building>
         <Lounge />
       </Building>

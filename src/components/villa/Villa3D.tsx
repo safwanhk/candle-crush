@@ -4,7 +4,7 @@
 /* eslint-disable react-hooks/immutability */
 
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import { Environment } from "@react-three/drei";
+import { ContactShadows, Environment } from "@react-three/drei";
 import {
   Suspense,
   useCallback,
@@ -96,26 +96,25 @@ function CameraRig({
     const cam = camera as THREE.PerspectiveCamera;
     cam.near = 0.08;
     cam.far = 400;
-    cam.fov = mode === "walk" || mode === "entering" ? 68 : 26;
+    cam.fov = mode === "walk" || mode === "entering" ? 68 : 22;
     cam.updateProjectionMatrix();
   }, [camera, mode]);
 
   useEffect(() => {
     if (mode !== "orbit") return;
     const cam = camera as THREE.PerspectiveCamera;
-    const topY = BUILDING.floors * BUILDING.floorH + 3.5;
+    // Frame only the Singularity lounge deck
     const corners = [
-      [-20.5, -13.2],
-      [20.6, -13.2],
-      [-20.5, 13.4],
-      [20.6, 13.4],
+      [-19.2, -11.6],
+      [19.3, -11.6],
+      [-19.2, 11.7],
+      [19.3, 11.7],
     ].flatMap(([x, z]) => [
-      new THREE.Vector3(x, 0, z),
-      new THREE.Vector3(x, LOUNGE_Y + 2.8, z),
-      new THREE.Vector3(x, topY, z),
+      new THREE.Vector3(x, LOUNGE_Y, z),
+      new THREE.Vector3(x, LOUNGE_Y + 2.6, z),
     ]);
     let lo = 10;
-    let hi = 280;
+    let hi = 220;
     const place = (dist: number) => {
       const ce = Math.cos(state.current.el);
       cam.position.set(
@@ -131,16 +130,19 @@ function CameraRig({
       place(mid);
       const ok = corners.every((v) => {
         const q = v.clone().project(cam);
-        return Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.9;
+        return Math.abs(q.x) < 0.92 && Math.abs(q.y) < 0.88;
       });
       if (ok) hi = mid;
       else lo = mid;
     }
     fitDist.current = hi;
     const small = size.width < 700;
-    state.current.ty = LOUNGE_Y - 1.8;
-    state.current.dist = small ? hi * 0.85 : hi * 1.05;
-    state.current.tz = small ? 1 : 2;
+    state.current.az = 0.82;
+    state.current.el = 0.92;
+    state.current.ty = LOUNGE_Y + 0.35;
+    state.current.tx = 0.4;
+    state.current.tz = 0.6;
+    state.current.dist = small ? hi * 0.92 : hi * 1.02;
   }, [camera, size.width, size.height, state, fitDist, mode]);
 
   useFrame((_, dt) => {
@@ -487,17 +489,21 @@ function FloorClickBridge({
 }
 
 export function Villa3D() {
-  const { liveDates, world } = useWorld();
+  const { liveDates, world, dim, zone } = useWorld();
+  const sceneActive = dim === "3d" && zone !== "afterglow";
   const [mode, setMode] = useState<Mode>("orbit");
   const [activeFloor, setActiveFloor] = useState<BuildingFloorIndex | null>(
     null,
   );
   const [escalatorHint, setEscalatorHint] = useState<string | null>(null);
-  const [frameloop, setFrameloop] = useState<"always" | "never">("always");
+  const [pageVisible, setPageVisible] = useState(true);
   const [dpr, setDpr] = useState<number | [number, number]>([1, 1.15]);
+  const frameloop =
+    sceneActive && pageVisible ? ("always" as const) : ("never" as const);
 
   useEffect(() => {
-    const onVis = () => setFrameloop(document.hidden ? "never" : "always");
+    const onVis = () => setPageVisible(!document.hidden);
+    onVis();
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
@@ -513,12 +519,12 @@ export function Villa3D() {
     return () => window.removeEventListener("resize", apply);
   }, []);
   const cam = useRef<CamState>({
-    az: 0.95,
-    el: 0.55,
-    dist: 85,
-    tx: 1,
-    ty: LOUNGE_Y - 1.8,
-    tz: 2,
+    az: 0.82,
+    el: 0.92,
+    dist: 55,
+    tx: 0.4,
+    ty: LOUNGE_Y + 0.35,
+    tz: 0.6,
   });
   const walk = useRef<WalkState | null>(null);
   const fitDist = useRef(90);
@@ -537,12 +543,12 @@ export function Villa3D() {
     enterTarget.current = null;
     setMode("orbit");
     setActiveFloor(null);
-    cam.current.az = 0.95;
-    cam.current.el = 0.55;
-    cam.current.tx = 1;
-    cam.current.ty = LOUNGE_Y - 1.8;
-    cam.current.tz = 2;
-    cam.current.dist = fitDist.current * 1.05;
+    cam.current.az = 0.82;
+    cam.current.el = 0.92;
+    cam.current.tx = 0.4;
+    cam.current.ty = LOUNGE_Y + 0.35;
+    cam.current.tz = 0.6;
+    cam.current.dist = fitDist.current * 1.02;
     if (document.pointerLockElement) document.exitPointerLock?.();
   }, []);
 
@@ -639,31 +645,74 @@ export function Villa3D() {
           depth: true,
           alpha: false,
         }}
-        camera={{ fov: 26, near: 0.08, far: 320, position: [40, 40, 40] }}
+        camera={{ fov: 22, near: 0.08, far: 320, position: [45, 55, 45] }}
         onCreated={({ gl, scene }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;
           gl.shadowMap.enabled = false;
-          scene.fog = new THREE.Fog("#121826", 110, 260);
+          scene.fog = new THREE.FogExp2("#0a0b10", 0.0065);
         }}
       >
-        <color attach="background" args={["#121826"]} />
-        {/* Few real lights + one env bake — materials read real without 40 pointLights */}
-        <hemisphereLight args={["#a8b8d8", "#2c2418", 0.85]} />
+        <color attach="background" args={["#0a0b10"]} />
+        {/* Singularity void + soft key wash */}
+        <hemisphereLight args={["#c8d0e0", "#12141c", 0.55]} />
         <directionalLight
-          intensity={1.55}
-          color="#e8eef8"
-          position={[-22, 48, 12]}
+          intensity={1.15}
+          color="#fff2e0"
+          position={[-18, LOUNGE_Y + 28, 12]}
         />
         <directionalLight
           intensity={0.55}
-          color="#ffc9a0"
-          position={[30, 22, 28]}
+          color="#ffc8a0"
+          position={[22, LOUNGE_Y + 14, 18]}
         />
-        <ambientLight intensity={0.28} />
+        <directionalLight
+          intensity={0.35}
+          color="#8aa4d0"
+          position={[4, LOUNGE_Y + 10, -28]}
+        />
+        <ambientLight intensity={0.22} />
+        {/* Warm lounge pools */}
+        <pointLight
+          position={[-4, LOUNGE_Y + 2.4, 0]}
+          intensity={3.8}
+          distance={14}
+          decay={2}
+          color="#ffd4a0"
+        />
+        <pointLight
+          position={[6, LOUNGE_Y + 2.2, 1.5]}
+          intensity={3.2}
+          distance={12}
+          decay={2}
+          color="#ffc090"
+        />
+        <pointLight
+          position={[8, LOUNGE_Y + 2.0, -7]}
+          intensity={3.4}
+          distance={10}
+          decay={2}
+          color="#ff5ec8"
+        />
+        <pointLight
+          position={[14, LOUNGE_Y + 2.1, -7]}
+          intensity={2.8}
+          distance={9}
+          decay={2}
+          color="#6ec8ff"
+        />
         <Suspense fallback={null}>
-          <Environment preset="city" environmentIntensity={0.32} />
+          <Environment preset="night" environmentIntensity={0.22} />
         </Suspense>
+        <ContactShadows
+          position={[0, LOUNGE_Y - 0.01, 0]}
+          opacity={0.48}
+          scale={58}
+          blur={2.8}
+          far={18}
+          resolution={512}
+          color="#050508"
+        />
         <House />
         <CameraRig
           mode={mode}
@@ -686,7 +735,7 @@ export function Villa3D() {
 
       {/* Building floor elevator */}
       <div className="absolute top-12 left-3 z-[4] flex flex-col gap-1.5 max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
-        <div className="mb-1 rounded-[10px] border border-white/10 bg-black/55 px-2 py-1 font-mono text-[9px] tracking-[0.12em] text-faint uppercase backdrop-blur-sm">
+        <div className="cc-glass-tight mb-1 rounded-[10px] px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-faint uppercase">
           Floors · escalator east
         </div>
         {BUILDING_FLOORS.map((f) => {
@@ -699,8 +748,8 @@ export function Villa3D() {
               onClick={() => enterFloor(f.index)}
               className={`rounded-[11px] border px-2.5 py-2 text-left backdrop-blur-md transition-colors ${
                 on
-                  ? "border-white/25 bg-panel2 text-text"
-                  : "border-line2 bg-[rgba(12,12,14,0.82)] text-dim hover:border-faint hover:text-text"
+                  ? "border-white/25 bg-panel2 text-text shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  : "border-white/10 bg-[rgba(12,10,8,0.82)] text-dim hover:border-faint hover:text-text"
               }`}
               style={on ? { boxShadow: `inset 3px 0 0 ${f.accent}` } : undefined}
             >

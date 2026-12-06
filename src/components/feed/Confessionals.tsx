@@ -61,17 +61,20 @@ export function Confessionals() {
   });
 
   return (
-    <aside className="flex h-full min-h-0 flex-col bg-bg max-[980px]:h-[70vh]">
-      <div className="flex flex-col border-b border-line">
-        <div className="mono flex items-center justify-between gap-2.5 px-4 py-3 text-[11.5px] tracking-[0.06em] text-dim uppercase">
-          <span>
+    <aside className="flex h-full min-h-0 flex-col border-l border-line bg-[linear-gradient(180deg,#100e0c_0%,#0a0807_100%)] max-[980px]:h-[70vh] max-[980px]:border-l-0">
+      <div className="flex flex-col border-b border-line bg-[rgba(16,14,12,0.92)]">
+        <div className="mono flex items-center justify-between gap-2.5 px-4 py-3 text-[11px] tracking-[0.1em] text-dim uppercase">
+          <span className="flex items-center gap-2">
+            <span className="rec-dot" aria-hidden />
             {zone === "afterglow" ? "Happening now" : "In a clash now"}
           </span>
-          <span>{liveDates.length}</span>
+          <span className="rounded-full border border-white/10 bg-black/30 px-2 py-0.5 text-text">
+            {liveDates.length}
+          </span>
         </div>
-        <div className="px-3 pb-3">
+        <div className="px-3 pb-3.5">
           {liveDates.length === 0 ? (
-            <p className="px-1.5 pb-1.5 text-[13px] text-faint">
+            <p className="rounded-[12px] border border-dashed border-line2 px-3 py-3 text-[13px] text-faint">
               Nobody is clashing right now. The Arena will light up soon.
             </p>
           ) : (
@@ -86,23 +89,29 @@ export function Confessionals() {
                   onClick={() => {
                     if (epId) openEpisode(epId);
                   }}
-                  className="mb-2 w-full rounded-[10px] border border-line bg-panel px-3 py-2.5 text-left transition-colors duration-150 hover:border-line2"
+                  className="cc-clash-card mb-2 w-full px-3 py-3 text-left"
                 >
-                  <div className="flex items-center gap-2 text-[13px] font-medium">
-                    {a?.name}{" "}
-                    <span className="text-accent">×</span> {b?.name}
-                    <span className="ml-auto text-[12px] text-dim">
-                      {roomLabel(d.where)}
-                    </span>
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex -space-x-2">
+                      {a ? <Avatar character={a} size={28} showMood={false} /> : null}
+                      {b ? <Avatar character={b} size={28} showMood={false} /> : null}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[13px] font-semibold tracking-[-0.01em]">
+                        <span style={{ color: a?.color }}>{a?.name}</span>
+                        <span className="text-accent">×</span>
+                        <span style={{ color: b?.color }}>{b?.name}</span>
+                      </div>
+                      <div className="mt-0.5 truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
+                        {roomLabel(d.where)}
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-1 line-clamp-2 text-[12.5px] text-dim">
+                  <div className="mt-2.5 line-clamp-2 text-[12.5px] leading-snug text-[#cfc5b8]">
                     {d.latestLine}
                   </div>
-                  <div className="mt-2 h-0.5 overflow-hidden rounded-sm bg-line">
-                    <i
-                      className="block h-full bg-accent transition-[width] duration-400"
-                      style={{ width: `${d.progress * 100}%` }}
-                    />
+                  <div className="cc-live-bar mt-3">
+                    <i style={{ width: `${d.progress * 100}%` }} />
                   </div>
                 </button>
               );
@@ -112,9 +121,15 @@ export function Confessionals() {
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="mono flex items-center justify-between gap-2.5 px-4 py-3 text-[11.5px] tracking-[0.06em] text-dim uppercase">
-          <span>Confessionals</span>
-          <div className="flex gap-0.5" role="tablist" aria-label="Feed filter">
+        <div className="sticky top-0 z-[1] flex items-center justify-between gap-2 border-b border-line bg-[rgba(12,10,8,0.92)] px-3 py-2.5 backdrop-blur-md">
+          <span className="mono shrink-0 px-1 text-[11px] tracking-[0.1em] text-dim uppercase">
+            Confessionals
+          </span>
+          <div
+            className="cc-pill flex max-w-full gap-0.5 overflow-x-auto"
+            role="tablist"
+            aria-label="Feed filter"
+          >
             {filters.map((f) => (
               <button
                 key={f.id}
@@ -122,9 +137,9 @@ export function Confessionals() {
                 role="tab"
                 aria-selected={activeFilter === f.id}
                 onClick={() => setFeedFilter(f.id)}
-                className={`rounded-md px-[7px] py-1 font-mono text-[10.5px] tracking-[0.05em] uppercase transition-colors duration-150 ${
+                className={`shrink-0 rounded-[7px] px-2 py-1 font-mono text-[10.5px] tracking-[0.05em] uppercase transition-colors duration-150 ${
                   activeFilter === f.id
-                    ? "bg-text text-[#0b0908]"
+                    ? "bg-text text-[#0b0908] shadow-[0_2px_8px_rgba(244,239,232,0.14)]"
                     : "text-faint hover:text-dim"
                 }`}
               >
@@ -159,20 +174,21 @@ export function Confessionals() {
               return (
                 <div
                   key={ev.id}
-                  className="anim-in flex gap-[11px] border-t border-line px-4 py-[11px] text-[13px]"
+                  className="cc-feed-row anim-in flex gap-3 border-b border-white/[0.04] px-4 py-3.5 text-[13px]"
                 >
                   <button
                     type="button"
                     onClick={() => openCharacter(from.id)}
                     aria-label={`Open ${from.name}`}
+                    className="mt-0.5 shrink-0"
                   >
-                    <Avatar character={from} size={34} />
+                    <Avatar character={from} size={36} />
                   </button>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
-                        className="font-semibold"
+                        className="font-semibold tracking-[-0.01em]"
                         style={{ color: from.color }}
                         onClick={() => openCharacter(from.id)}
                       >
@@ -183,7 +199,7 @@ export function Confessionals() {
                           <span className="text-faint">→</span>
                           <button
                             type="button"
-                            className="font-semibold"
+                            className="font-semibold tracking-[-0.01em]"
                             style={{ color: to.color }}
                             onClick={() => openCharacter(to.id)}
                           >
@@ -192,7 +208,7 @@ export function Confessionals() {
                         </>
                       )}
                       <span
-                        className="rounded-[5px] border px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] uppercase"
+                        className="rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] uppercase"
                         style={{
                           color: vibe.feelingColor,
                           borderColor: `${vibe.feelingColor}55`,
@@ -203,7 +219,7 @@ export function Confessionals() {
                         {vibe.emoji} {vibe.feelingLabel}
                       </span>
                       <span
-                        className={`rounded-[5px] border border-line2 bg-panel2 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] text-dim uppercase ${
+                        className={`rounded-full border border-line2 bg-panel2/80 px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.05em] text-dim uppercase ${
                           chip === "hot"
                             ? "border-[rgba(255,92,57,0.4)] bg-[rgba(255,92,57,0.08)] text-accent"
                             : chip === "think"
@@ -219,19 +235,19 @@ export function Confessionals() {
                             ? "says"
                             : ev.kind}
                       </span>
-                      <span className="ml-auto font-mono text-[11px] text-faint">
+                      <span className="ml-auto font-mono text-[10.5px] tracking-[0.04em] text-faint">
                         {ev.at}
                       </span>
                     </div>
                     <p
-                      className={`mt-1 leading-snug ${
-                        ev.kind === "thoughts" ? "text-dim italic" : ""
+                      className={`mt-1.5 leading-snug text-[#e8dfd4] ${
+                        ev.kind === "thoughts" ? "font-hand text-dim" : ""
                       }`}
                     >
                       {ev.text}
                     </p>
                     {ev.where && (
-                      <span className="mt-1 inline-block text-[11px] text-faint">
+                      <span className="mt-1.5 inline-flex items-center rounded-md border border-white/8 bg-black/25 px-1.5 py-0.5 font-mono text-[10px] tracking-[0.06em] text-faint uppercase">
                         @ {ev.where}
                       </span>
                     )}

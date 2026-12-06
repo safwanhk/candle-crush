@@ -117,7 +117,7 @@ export function ClashModal() {
             <b style={{ color: a.color }}>{a.name}</b>{" "}
             {selectedEpisode.verdictA.again ? "wants a rematch" : "walks away"} ·{" "}
             {selectedEpisode.verdictA.score}/10
-            <div className="mt-1 text-dim">
+            <div className="mt-1 font-hand text-dim">
               “{selectedEpisode.verdictA.text}”
             </div>
           </div>
@@ -125,7 +125,7 @@ export function ClashModal() {
             <b style={{ color: b.color }}>{b.name}</b>{" "}
             {selectedEpisode.verdictB.again ? "wants a rematch" : "walks away"} ·{" "}
             {selectedEpisode.verdictB.score}/10
-            <div className="mt-1 text-dim">
+            <div className="mt-1 font-hand text-dim">
               “{selectedEpisode.verdictB.text}”
             </div>
           </div>

@@ -141,7 +141,7 @@ export function CharacterModal() {
                 {reading.feelingLabel}
               </span>
             </p>
-            <p className="mt-2 mb-0 text-[14px] leading-snug text-text">
+            <p className="mt-2 mb-0 font-hand text-[14px] leading-snug text-text">
               “{reading.line}”
             </p>
             <p className="mt-2 mb-0 text-[13px] text-dim">
@@ -184,7 +184,7 @@ export function CharacterModal() {
                 className="rounded-xl border border-line bg-panel2 px-4 py-3.5"
               >
                 <div className="text-[12px] text-dim">{p.q}</div>
-                <div className="mt-1 text-[16px] font-medium tracking-[-0.01em] leading-snug">
+                <div className="mt-1 font-hand text-[16px] font-medium tracking-[-0.01em] leading-snug">
                   {p.a}
                 </div>
               </div>

@@ -42,12 +42,12 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
   return (
     <header
-      className="relative z-5 flex h-[56px] items-center gap-7 border-b border-line bg-bg px-5 max-[980px]:gap-3.5 max-[980px]:px-4"
+      className="relative z-5 flex h-[56px] items-center gap-7 border-b border-line bg-[rgba(10,8,7,0.92)] px-5 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-md max-[980px]:gap-3.5 max-[980px]:px-4"
       style={{ height: "var(--top)" }}
     >
       <Link
         href="/"
-        className="flex shrink-0 items-center gap-2.5 text-[16px] font-semibold tracking-[-0.02em] max-[560px]:text-[15px]"
+        className="flex shrink-0 items-center gap-2.5 text-[16px] font-semibold tracking-[-0.03em] max-[560px]:text-[15px]"
         onClick={() => setMenuOpen(false)}
       >
         <BrandMark />
@@ -69,8 +69,10 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
             key={l.href}
             href={l.href}
             onClick={() => setMenuOpen(false)}
-            className={`rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-dim transition-[color,background] duration-150 hover:text-text max-[560px]:px-2 max-[560px]:text-[13px] ${
-              on(l.href) ? "bg-panel2 text-text" : ""
+            className={`rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-dim transition-[color,background,box-shadow] duration-150 hover:text-text max-[560px]:px-2 max-[560px]:text-[13px] ${
+              on(l.href)
+                ? "bg-panel2 text-text shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
+                : ""
             }`}
           >
             {l.label}
@@ -89,13 +91,15 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
       {!compact && (
         <>
-          <div className="ml-auto hidden items-center gap-4 whitespace-nowrap font-mono text-[12px] text-dim min-[981px]:flex">
+          <div className="ml-auto hidden items-center gap-1 whitespace-nowrap rounded-full border border-white/8 bg-black/25 px-3 py-1.5 font-mono text-[11.5px] text-dim min-[981px]:flex">
             <span>
               <b className="font-medium text-text">{stats.residents}</b> residents
             </span>
+            <span className="mx-1.5 text-white/15">·</span>
             <span>
               <b className="font-medium text-text">{stats.dates}</b> clashes
             </span>
+            <span className="mx-1.5 text-white/15">·</span>
             <span>
               <b className="font-medium text-accent">{stats.couples}</b> alliances
             </span>
@@ -106,8 +110,10 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
                 key={l.href}
                 href={l.href}
                 onClick={() => setMenuOpen(false)}
-                className={`hidden rounded-[9px] border border-line2 bg-panel px-3 py-1.5 text-[12px] text-dim transition-colors hover:border-faint hover:text-text sm:inline-flex ${
-                  on(l.href) ? "text-text" : ""
+                className={`hidden rounded-[9px] border border-line2 bg-panel/90 px-3 py-1.5 text-[12px] text-dim transition-colors hover:border-faint hover:text-text sm:inline-flex ${
+                  on(l.href)
+                    ? "border-white/15 bg-panel2 text-text"
+                    : ""
                 }`}
               >
                 {l.label}
@@ -122,7 +128,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
             >
               {menuOpen ? "✕" : "☰"}
             </button>
-            <span className="hidden items-center rounded-[9px] border border-line2 bg-panel px-3 py-1.5 font-mono text-[11px] text-faint min-[981px]:inline-flex">
+            <span className="hidden items-center rounded-[9px] border border-line2 bg-panel/90 px-3 py-1.5 font-mono text-[11px] text-faint min-[981px]:inline-flex">
               {s.disclaimer}
             </span>
             <Link

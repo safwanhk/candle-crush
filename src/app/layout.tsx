@@ -1,21 +1,29 @@
 import type { Metadata } from "next";
-import { DM_Mono, Syne } from "next/font/google";
+import { Geist, Geist_Mono, Kalam } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { WorldProvider } from "@/context/WorldContext";
 import "./globals.css";
 
-const syne = Syne({
-  variable: "--font-syne",
+const geist = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
-  weight: ["500", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
   preload: true,
 });
 
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+  display: "swap",
+  preload: false,
+});
+
+const kalam = Kalam({
+  variable: "--font-kalam",
+  subsets: ["latin"],
+  weight: ["400", "700"],
   display: "swap",
   preload: false,
 });
@@ -50,9 +58,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${syne.variable} ${dmMono.variable} h-full antialiased`}
+      className={`${geist.variable} ${geistMono.variable} ${kalam.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-bg text-text">
+      <body className="min-h-full bg-bg font-sans text-text">
         <WorldProvider>
           <AppShell>{children}</AppShell>
         </WorldProvider>

@@ -93,6 +93,53 @@ export function stoneTex(hex = "#3d3935") {
   );
 }
 
+/** Soft grey checkered lounge floor — Singularity commons */
+export function checkerTex(a = "#6e6e74", b = "#4a4a50") {
+  return canvasTex(
+    `checker:${a}:${b}`,
+    64,
+    64,
+    (g, W, H) => {
+      const n = 4;
+      const s = W / n;
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          g.fillStyle = (x + y) % 2 === 0 ? a : b;
+          g.fillRect(x * s, y * s, s + 0.5, s + 0.5);
+        }
+      }
+    },
+    14,
+    8,
+  );
+}
+
+/** Speckled neon arcade carpet */
+export function arcadeFloorTex() {
+  return canvasTex(
+    "arcade-floor",
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = "#1a0f28";
+      g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 180; i++) {
+        const colors = ["#ff3fa4", "#9b5bff", "#2ee6ff", "#ffe14a", "#ff6bcb"];
+        g.fillStyle = colors[i % colors.length];
+        g.globalAlpha = 0.35 + (i % 5) * 0.08;
+        g.fillRect((i * 47) % W, (i * 91) % H, 2 + (i % 3), 2);
+      }
+      g.globalAlpha = 1;
+      for (let y = 0; y < H; y += 32) {
+        g.fillStyle = "rgba(255,63,164,0.15)";
+        g.fillRect(0, y, W, 2);
+      }
+    },
+    3.2,
+    2.4,
+  );
+}
+
 export function grassTex() {
   return canvasTex(
     "grass",

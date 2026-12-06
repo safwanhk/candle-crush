@@ -104,16 +104,20 @@ export function DateModal() {
           {selectedEpisode.verdictA.again
             ? "wants to see them again"
             : "is not sure"}{" "}
-          · {selectedEpisode.verdictA.score}/10 · “
-          {selectedEpisode.verdictA.text}”
+          · {selectedEpisode.verdictA.score}/10 ·{" "}
+          <span className="font-hand">
+            “{selectedEpisode.verdictA.text}”
+          </span>
         </div>
-        <div className="rounded-xl border border-line bg-panel2 px-4 py-3 text-[13px]">
+        <div className="mt-2 rounded-xl border border-line bg-panel2 px-4 py-3 text-[13px]">
           <b>{b.name}</b>{" "}
           {selectedEpisode.verdictB.again
             ? "wants to see them again"
             : "is not sure"}{" "}
-          · {selectedEpisode.verdictB.score}/10 · “
-          {selectedEpisode.verdictB.text}”
+          · {selectedEpisode.verdictB.score}/10 ·{" "}
+          <span className="font-hand">
+            “{selectedEpisode.verdictB.text}”
+          </span>
         </div>
       </div>
     </ModalFrame>

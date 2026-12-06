@@ -67,20 +67,20 @@ function CouplesSection({
                   {r.leftAt ? ` · left together ${r.leftAt}` : ""}
                 </div>
                 {(r.quoteA || r.quoteB) && (
-                  <div className="mt-2 grid gap-1 text-[13px] text-[#cfd3d8]">
+                  <div className="mt-2 grid gap-1 font-hand text-[13px] text-[#cfd3d8]">
                     {r.quoteA && (
                       <div>
-                        <b>{a.name}:</b> “{r.quoteA}”{" "}
+                        <b className="font-sans">{a.name}:</b> “{r.quoteA}”{" "}
                         {r.score != null && (
-                          <span className="text-dim">{r.score}/10</span>
+                          <span className="font-sans text-dim">{r.score}/10</span>
                         )}
                       </div>
                     )}
                     {r.quoteB && (
                       <div>
-                        <b>{b.name}:</b> “{r.quoteB}”{" "}
+                        <b className="font-sans">{b.name}:</b> “{r.quoteB}”{" "}
                         {r.score != null && (
-                          <span className="text-dim">{r.score}/10</span>
+                          <span className="font-sans text-dim">{r.score}/10</span>
                         )}
                       </div>
                     )}

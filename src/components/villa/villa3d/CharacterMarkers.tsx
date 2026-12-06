@@ -3,7 +3,7 @@
 /* Agent positions are mutated each frame on purpose. */
 /* eslint-disable react-hooks/immutability */
 
-import { Billboard, Html, useTexture } from "@react-three/drei";
+import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   startTransition,
@@ -13,7 +13,6 @@ import {
   type MutableRefObject,
 } from "react";
 import * as THREE from "three";
-import { CHARACTER_LOGOS } from "@/data/logos";
 import { useWorld } from "@/context/WorldContext";
 import {
   MARKET_AS_OF,
@@ -275,37 +274,54 @@ function interactionLine(
 }
 
 /** Real coin logo as a billboard disc — no illustrated bean mesh. */
-function LogoMesh({ character }: { character: Character }) {
-  const src = CHARACTER_LOGOS[character.id] ?? CHARACTER_LOGOS.doge;
-  const texture = useTexture(src);
-  texture.colorSpace = THREE.SRGBColorSpace;
+/** Singularity-style body: colored sphere + skinny legs */
+function SphereAvatar({ character }: { character: Character }) {
+  const body = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: character.color,
+        emissive: character.color,
+        emissiveIntensity: 0.22,
+        roughness: 0.38,
+        metalness: 0.12,
+        envMapIntensity: 0.55,
+      }),
+    [character.color],
+  );
+  const leg = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#1a1816",
+        roughness: 0.65,
+        metalness: 0.15,
+      }),
+    [],
+  );
 
   return (
     <group>
-      <Billboard follow>
-        <mesh position={[0, 0.55, 0]} castShadow>
-          <circleGeometry args={[0.38, 48]} />
-          <meshBasicMaterial
-            map={texture}
-            toneMapped={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-        <mesh position={[0, 0.55, -0.01]}>
-          <ringGeometry args={[0.38, 0.44, 48]} />
-          <meshBasicMaterial
-            color={character.color}
-            toneMapped={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      </Billboard>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <circleGeometry args={[0.28, 20]} />
+      <mesh position={[0, 0.72, 0]} castShadow material={body}>
+        <sphereGeometry args={[0.36, 28, 28]} />
+      </mesh>
+      {/* Accent ring at equator */}
+      <mesh position={[0, 0.72, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.37, 0.018, 8, 32]} />
+        <meshBasicMaterial color={character.accent} toneMapped={false} />
+      </mesh>
+      {/* Skinny legs */}
+      <mesh position={[-0.1, 0.22, 0.02]} material={leg} castShadow>
+        <cylinderGeometry args={[0.028, 0.035, 0.44, 8]} />
+      </mesh>
+      <mesh position={[0.1, 0.22, 0.02]} material={leg} castShadow>
+        <cylinderGeometry args={[0.028, 0.035, 0.44, 8]} />
+      </mesh>
+      {/* Soft contact blob */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
+        <circleGeometry args={[0.26, 20]} />
         <meshBasicMaterial
           color="#000"
           transparent
-          opacity={0.22}
+          opacity={0.28}
           depthWrite={false}
         />
       </mesh>
@@ -366,8 +382,7 @@ function CharacterAgent({
   const vibe = useMemo(() => chartReading(character), [character]);
   const group = useRef<THREE.Group>(null);
   const { openCharacter } = useWorld();
-  // Keep Html rare — frequent mount/unmount trips removeChild in drei portals
-  const show = focused || !!overlay;
+  const showBubble = focused || !!overlay;
 
   useFrame((state) => {
     const a = agents.current.get(character.id);
@@ -380,44 +395,25 @@ function CharacterAgent({
         ? 0
         : a.mode === "talk" || a.mode === "clash"
           ? Math.sin(state.clock.elapsedTime * 3 + a.pulse) * 0.015
-          : Math.sin(state.clock.elapsedTime * 6 + a.pulse) * 0.04;
+          : Math.sin(state.clock.elapsedTime * 6 + a.pulse) * 0.035;
     g.position.y = agentWorldY(a) + bob;
   });
 
   return (
     <group ref={group} position={spawn}>
-      <LogoMesh character={character} />
+      <SphereAvatar character={character} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[0.3, 0.36, 48]} />
+        <ringGeometry args={[0.28, 0.34, 40]} />
         <meshBasicMaterial
           color={dating ? character.color : vibe.feelingColor}
           transparent
-          opacity={dating ? 0.55 : 0.4}
+          opacity={dating ? 0.5 : 0.32}
           depthWrite={false}
         />
       </mesh>
-      {(overlay?.kind === "talk" ||
-        overlay?.kind === "clash" ||
-        vibe.feeling === "angry") && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
-          <ringGeometry args={[0.42, 0.5, 40]} />
-          <meshBasicMaterial
-            color={
-              overlay?.kind === "clash"
-                ? "#ff5c39"
-                : vibe.feeling === "angry"
-                  ? vibe.feelingColor
-                  : "#7ec8e3"
-            }
-            transparent
-            opacity={0.45}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
-      {/* Invisible click target — cheaper than always-on Html */}
+      {/* Invisible click target */}
       <mesh
-        position={[0, 0.55, 0]}
+        position={[0, 0.7, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onFocus(character.id);
@@ -432,28 +428,36 @@ function CharacterAgent({
           document.body.style.cursor = "";
         }}
       >
-        <sphereGeometry args={[0.55, 12, 12]} />
+        <sphereGeometry args={[0.5, 12, 12]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {show ? (
-        <Html
-          position={[0, 1.15, 0]}
-          center
-          distanceFactor={12}
-          style={{ pointerEvents: "auto" }}
-          zIndexRange={[100, 0]}
-          sprite
-        >
+      {/* Single stable Html portal — never remount (avoids drei unmount race) */}
+      <Html
+        position={[0, 1.45, 0]}
+        center
+        distanceFactor={14}
+        style={{ pointerEvents: showBubble ? "auto" : "none" }}
+        zIndexRange={[100, 0]}
+        sprite
+      >
+        <div className="flex flex-col items-center">
           <button
             type="button"
-            className="flex flex-col items-center border-0 bg-transparent p-0"
+            className="mb-1.5 flex flex-col items-center border-0 bg-transparent p-0 transition-opacity"
+            style={{
+              opacity: showBubble ? 1 : 0,
+              pointerEvents: showBubble ? "auto" : "none",
+              height: showBubble ? "auto" : 0,
+              overflow: "hidden",
+            }}
+            tabIndex={showBubble ? 0 : -1}
             onClick={() => {
               onFocus(character.id);
               openCharacter(character.id);
             }}
           >
             <div
-              className="mb-1.5 w-[200px] rounded-2xl border bg-[rgba(12,10,9,0.94)] px-3 py-2 text-left text-[11px] leading-snug text-[#f4efe8]"
+              className="w-[190px] rounded-2xl border bg-[rgba(12,10,9,0.94)] px-3 py-2 text-left text-[11px] leading-snug text-[#f4efe8]"
               style={{
                 borderColor:
                   overlay?.kind === "clash"
@@ -483,13 +487,16 @@ function CharacterAgent({
               </div>
               {overlay?.text ?? vibe.line}
             </div>
-            <div className="whitespace-nowrap text-[11.5px] font-semibold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.95)]">
-              {character.name}
-              {dating ? <span className="ml-1 text-[#ff4f7b]">♥</span> : null}
-            </div>
           </button>
-        </Html>
-      ) : null}
+          <div className="whitespace-nowrap text-[12px] font-semibold tracking-[-0.02em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.95)]">
+            {character.name}
+            {dating ? <span className="ml-1 text-[#ff4f7b]">♥</span> : null}
+          </div>
+          <div className="mt-0.5 font-mono text-[9px] tracking-[0.06em] text-[#a8a29a] uppercase">
+            {character.ticker}
+          </div>
+        </div>
+      </Html>
     </group>
   );
 }

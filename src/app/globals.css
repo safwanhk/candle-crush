@@ -2,17 +2,20 @@
 
 :root {
   /* Surfaces */
-  --bg: #0b0908;
-  --panel: #14110f;
-  --panel2: #1b1714;
-  --elevated: #100e0c;
-  --line: #2a2420;
-  --line2: #3a322c;
+  --bg: #0a0807;
+  --panel: #161210;
+  --panel2: #1e1915;
+  --elevated: #12100e;
+  --line: #2e2722;
+  --line2: #403730;
+  --glass: rgba(14, 11, 9, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 
   /* Text */
-  --text: #f4efe8;
-  --dim: #a89f94;
-  --faint: #6f675e;
+  --text: #f6f1ea;
+  --dim: #b0a69b;
+  --faint: #746b62;
 
   /* Brand */
   --accent: #ff5c39;
@@ -23,10 +26,10 @@
   --gold: #f0b45a;
 
   /* Depth */
-  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 18px 50px rgba(0, 0, 0, 0.22);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 18px 50px rgba(0, 0, 0, 0.32);
   --shadow-lg: 0 30px 100px rgba(0, 0, 0, 0.55);
-  --glow-accent: 0 8px 24px rgba(255, 92, 57, 0.25);
+  --glow-accent: 0 8px 28px rgba(255, 92, 57, 0.28);
 
   /* Radius */
   --radius-sm: 8px;
@@ -45,9 +48,13 @@
   --page-max: 1180px;
   --top: 56px;
 
-  /* Type */
-  --sans: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
-  --mono: var(--font-dm-mono), ui-monospace, Menlo, Consolas, monospace;
+  /* Type — public stacks (next/font injects --font-geist-*) */
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-hand: var(--font-kalam), cursive;
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+  --hand: var(--font-hand);
 
   color-scheme: dark;
 }
@@ -64,8 +71,9 @@
   --color-accent: var(--accent);
   --color-good: var(--good);
   --color-gold: var(--gold);
-  --font-sans: var(--sans);
-  --font-mono: var(--mono);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-hand: var(--font-kalam), cursive;
 }
 
 * {
@@ -79,9 +87,14 @@ body {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -18%, rgba(255, 92, 57, 0.07), transparent 52%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(240, 180, 90, 0.04), transparent 45%),
+    var(--bg);
   color: var(--text);
-  font: 14px/1.5 var(--sans);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -108,8 +121,20 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-.mono {
-  font-family: var(--mono);
+.mono,
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+.font-hand {
+  font-family: var(--font-hand), cursive;
 }
 
 .page-shell {
@@ -201,6 +226,9 @@ select:focus-visible {
     animation: none !important;
     transition: none !important;
   }
+  .cc-clash-card:hover {
+    transform: none;
+  }
 }
 
 @media (max-width: 980px) {
@@ -242,6 +270,73 @@ select:focus-visible {
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+/* —— Glass / overlay chrome —— */
+.cc-glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--shadow-md);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+}
+
+.cc-glass-tight {
+  background: rgba(12, 10, 8, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: var(--glass-highlight), 0 12px 36px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+
+.cc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(10, 8, 7, 0.86);
+  padding: 3px;
+  box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.cc-feed-row {
+  transition: background 0.18s ease;
+}
+.cc-feed-row:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.cc-clash-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 92, 57, 0.28);
+  background:
+    linear-gradient(145deg, rgba(255, 92, 57, 0.12), transparent 48%),
+    var(--panel);
+  box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.cc-clash-card:hover {
+  border-color: rgba(255, 92, 57, 0.45);
+  transform: translateY(-1px);
+}
+
+.cc-live-bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.cc-live-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), #ff9a6a);
+  box-shadow: 0 0 12px rgba(255, 92, 57, 0.45);
 }
 
 /* —— Villa 2D —— */

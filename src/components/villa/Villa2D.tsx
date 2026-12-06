@@ -69,9 +69,9 @@ export function Villa2D() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.55)_100%)]" />
 
       {/* Floor plate */}
-      <div className="absolute inset-[2.5%] overflow-hidden rounded-[22px] border border-[rgba(255,255,255,0.06)] bg-[linear-gradient(165deg,#12100e_0%,#0d0b0a_45%,#0a0908_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_40px_80px_rgba(0,0,0,0.45)]">
+      <div className="absolute inset-[2.5%] overflow-hidden rounded-[22px] border border-[rgba(255,255,255,0.08)] bg-[linear-gradient(165deg,#15120f_0%,#0f0c0a_42%,#0a0807_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.02),0_40px_90px_rgba(0,0,0,0.5)]">
         {/* Subtle parquet / board lines */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.09] mix-blend-overlay">
           <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern
@@ -82,7 +82,7 @@ export function Villa2D() {
               >
                 <path
                   d="M0 12 H48"
-                  stroke="rgba(255,230,200,0.35)"
+                  stroke="rgba(255,230,200,0.4)"
                   strokeWidth="0.6"
                 />
               </pattern>
@@ -93,10 +93,17 @@ export function Villa2D() {
 
         {/* Corridor glow spine */}
         <div
-          className="pointer-events-none absolute left-[28%] top-[34%] h-[18%] w-[44%] rounded-[40px] opacity-60 blur-2xl"
+          className="pointer-events-none absolute left-[26%] top-[32%] h-[22%] w-[48%] rounded-[40px] opacity-70 blur-2xl"
           style={{
             background:
-              "linear-gradient(90deg, transparent, rgba(255,200,140,0.12), transparent)",
+              "linear-gradient(90deg, transparent, rgba(255,200,140,0.16), transparent)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            background:
+              "radial-gradient(ellipse 60% 50% at 50% 45%, rgba(255,140,80,0.06), transparent 70%)",
           }}
         />
 
@@ -151,46 +158,46 @@ function RoomPlate({
 }) {
   return (
     <div
-      className="villa-room absolute overflow-hidden rounded-[14px] transition-[transform,box-shadow,border-color] duration-300"
+      className="villa-room absolute overflow-hidden rounded-[15px] transition-[transform,box-shadow,border-color] duration-300"
       style={{
         left: `${room.x * 100}%`,
         top: `${room.y * 100}%`,
         width: `${room.w * 100}%`,
         height: `${room.h * 100}%`,
-        border: `1px solid ${active || live ? `${room.color}66` : "rgba(255,255,255,0.08)"}`,
+        border: `1px solid ${active || live ? `${room.color}77` : "rgba(255,255,255,0.1)"}`,
         background: `
-          linear-gradient(160deg, ${room.color}18 0%, transparent 42%),
-          linear-gradient(20deg, rgba(255,255,255,0.03), transparent 40%),
-          rgba(16,14,12,0.92)
+          linear-gradient(160deg, ${room.color}22 0%, transparent 44%),
+          linear-gradient(20deg, rgba(255,255,255,0.045), transparent 42%),
+          rgba(18,15,13,0.94)
         `,
         boxShadow: live
-          ? `inset 0 0 0 1px ${room.color}40, 0 0 28px ${room.color}22, inset 0 18px 40px rgba(0,0,0,0.25)`
+          ? `inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px ${room.color}45, 0 0 34px ${room.color}28, inset 0 18px 40px rgba(0,0,0,0.28)`
           : active
-            ? `inset 0 0 0 1px ${room.color}33, 0 12px 32px rgba(0,0,0,0.35), inset 0 18px 40px rgba(0,0,0,0.2)`
-            : `inset 0 1px 0 rgba(255,255,255,0.05), inset 0 -20px 40px rgba(0,0,0,0.35)`,
-        transform: active ? "translateY(-1px)" : undefined,
+            ? `inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px ${room.color}38, 0 14px 36px rgba(0,0,0,0.4), inset 0 18px 40px rgba(0,0,0,0.22)`
+            : `inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -22px 44px rgba(0,0,0,0.4)`,
+        transform: active ? "translateY(-1px) scale(1.005)" : undefined,
       }}
       onMouseEnter={onEnter}
     >
       {/* Corner notches */}
       <span
-        className="pointer-events-none absolute top-2 left-2 h-2 w-2 border-t border-l opacity-50"
+        className="pointer-events-none absolute top-2 left-2 h-2.5 w-2.5 border-t border-l opacity-60"
         style={{ borderColor: room.color }}
       />
       <span
-        className="pointer-events-none absolute top-2 right-2 h-2 w-2 border-t border-r opacity-50"
+        className="pointer-events-none absolute top-2 right-2 h-2.5 w-2.5 border-t border-r opacity-60"
         style={{ borderColor: room.color }}
       />
       <span
-        className="pointer-events-none absolute bottom-2 left-2 h-2 w-2 border-b border-l opacity-40"
+        className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l opacity-45"
         style={{ borderColor: room.color }}
       />
       <span
-        className="pointer-events-none absolute right-2 bottom-2 h-2 w-2 border-r border-b opacity-40"
+        className="pointer-events-none absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b opacity-45"
         style={{ borderColor: room.color }}
       />
 
-      <div className="absolute top-2.5 left-2.5 z-[1] flex max-w-[calc(100%-12px)] items-center gap-1.5 rounded-full border border-white/10 bg-black/55 px-2.5 py-1 backdrop-blur-md">
+      <div className="absolute top-2.5 left-2.5 z-[1] flex max-w-[calc(100%-12px)] items-center gap-1.5 rounded-full border border-white/12 bg-black/60 px-2.5 py-1 shadow-[0_6px_16px_rgba(0,0,0,0.35)] backdrop-blur-md">
         <span
           className={`h-1.5 w-1.5 shrink-0 rounded-full ${
             live ? "hot-dot" : ""
@@ -198,10 +205,10 @@ function RoomPlate({
           style={
             live
               ? undefined
-              : { background: `${room.color}99`, boxShadow: `0 0 6px ${room.color}55` }
+              : { background: `${room.color}99`, boxShadow: `0 0 8px ${room.color}66` }
           }
         />
-        <span className="truncate font-mono text-[10px] tracking-[0.12em] text-white/85 uppercase">
+        <span className="truncate font-mono text-[10px] tracking-[0.12em] text-white/90 uppercase">
           {room.label}
         </span>
       </div>
@@ -210,10 +217,13 @@ function RoomPlate({
 
       {/* Floor sheen */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 opacity-40"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] opacity-50"
         style={{
-          background: `linear-gradient(to top, ${room.color}14, transparent)`,
+          background: `linear-gradient(to top, ${room.color}18, transparent)`,
         }}
+      />
+      <div className="pointer-events-none absolute inset-x-[12%] top-[18%] h-[28%] rounded-full opacity-30 blur-xl"
+        style={{ background: `radial-gradient(circle, ${room.color}33, transparent 70%)` }}
       />
     </div>
   );
@@ -252,10 +262,10 @@ function ResidentMarker({
     >
       {speaking && speechText ? (
         <div
-          className="anim-pop absolute bottom-[118%] left-1/2 z-10 w-[min(210px,52vw)] -translate-x-1/2 rounded-[16px] border bg-[rgba(10,8,7,0.94)] px-3.5 py-2.5 text-left text-[12px] leading-snug shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
+          className="anim-pop absolute bottom-[118%] left-1/2 z-10 w-[min(210px,52vw)] -translate-x-1/2 rounded-[16px] border bg-[rgba(10,8,7,0.96)] px-3.5 py-2.5 text-left text-[12px] leading-snug backdrop-blur-md"
           style={{
-            borderColor: `${character.color}66`,
-            boxShadow: `0 18px 40px rgba(0,0,0,0.45), 0 0 0 1px ${character.color}22`,
+            borderColor: `${character.color}77`,
+            boxShadow: `0 18px 44px rgba(0,0,0,0.5), 0 0 0 1px ${character.color}28, 0 0 24px ${character.color}18`,
           }}
         >
           <div
@@ -264,37 +274,37 @@ function ResidentMarker({
           >
             {character.name}
           </div>
-          <p className="m-0 text-[#e8e0d6]">{speechText}</p>
+          <p className="m-0 text-[#efe6dc]">{speechText}</p>
           <span
-            className="absolute top-full left-1/2 -mt-px h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-r border-b bg-[rgba(10,8,7,0.94)]"
-            style={{ borderColor: `${character.color}66` }}
+            className="absolute top-full left-1/2 -mt-px h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-r border-b bg-[rgba(10,8,7,0.96)]"
+            style={{ borderColor: `${character.color}77` }}
           />
         </div>
       ) : null}
 
       <div className="relative mx-auto inline-grid place-items-center">
         {/* Ground shadow */}
-        <span className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-9 -translate-x-1/2 rounded-[100%] bg-black/50 blur-[3px]" />
+        <span className="pointer-events-none absolute -bottom-1.5 left-1/2 h-2.5 w-10 -translate-x-1/2 rounded-[100%] bg-black/55 blur-[4px]" />
         {/* Aura */}
         <span
-          className="pointer-events-none absolute inset-[-10px] rounded-full opacity-70 blur-md transition-opacity"
+          className="pointer-events-none absolute inset-[-12px] rounded-full opacity-80 blur-md transition-opacity"
           style={{
-            background: `radial-gradient(circle, ${character.color}33 0%, transparent 68%)`,
+            background: `radial-gradient(circle, ${character.color}40 0%, transparent 70%)`,
           }}
         />
         <span
           className="relative rounded-[18px] p-0.5"
           style={{
             boxShadow: speaking
-              ? `0 0 0 1.5px ${character.color}88, 0 8px 24px ${character.color}33`
-              : `0 0 0 1px ${character.color}44`,
+              ? `0 0 0 2px ${character.color}99, 0 10px 28px ${character.color}40`
+              : `0 0 0 1.5px ${character.color}55, 0 6px 16px rgba(0,0,0,0.35)`,
           }}
         >
           <BeanSprite character={character} size={46} />
         </span>
         {onDate ? (
           <span
-            className="absolute -top-1 -right-1 grid h-5 w-5 place-items-center rounded-full border border-white/15 bg-[rgba(20,10,8,0.92)] text-[10px] shadow-md"
+            className="absolute -top-1 -right-1 grid h-5 w-5 place-items-center rounded-full border border-white/15 bg-[rgba(20,10,8,0.94)] text-[10px] shadow-[0_4px_12px_rgba(0,0,0,0.4)]"
             style={{ color: "var(--accent)" }}
             aria-hidden
           >
@@ -304,12 +314,12 @@ function ResidentMarker({
       </div>
 
       <div className="mt-1.5 flex flex-col items-center">
-        <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[11.5px] font-semibold leading-none tracking-[-0.01em] text-[#f4efe8] backdrop-blur-sm">
+        <span className="rounded-md border border-white/8 bg-black/60 px-1.5 py-0.5 text-[11.5px] font-semibold leading-none tracking-[-0.01em] text-[#f6f1ea] shadow-[0_4px_10px_rgba(0,0,0,0.3)] backdrop-blur-sm">
           {character.name}
         </span>
         <span
           className="mt-0.5 font-mono text-[9.5px] tracking-[0.08em] uppercase"
-          style={{ color: `${character.color}cc` }}
+          style={{ color: `${character.color}dd` }}
         >
           {character.ticker}
         </span>
@@ -321,7 +331,7 @@ function ResidentMarker({
 function RoomArt({ id, color }: { id: VillaRoom; color: string }) {
   return (
     <svg
-      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.55]"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.62]"
       viewBox="0 0 100 100"
       preserveAspectRatio="xMidYMid meet"
       aria-hidden
