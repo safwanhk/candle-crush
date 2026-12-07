@@ -5,10 +5,13 @@ import type { Material } from "three";
 import { BUILDING } from "@/data/venues";
 import { mat } from "@/components/villa/villa3d/textures";
 import { EscalatorBank } from "@/components/villa/villa3d/EscalatorBank";
+import { BoxingGym } from "@/components/villa/villa3d/BoxingGym";
+import { CoffeeShop } from "@/components/villa/villa3d/CoffeeShop";
+import { Floor3Open } from "@/components/villa/villa3d/OpenFloors";
 
 const { floorH, loungeFloor, x0, x1, z0, z1, cx, cz, width, depth } = BUILDING;
 
-const FLOOR_ACCENTS = ["#f0b45a", "#7ec8e3", "#ff5c39", "#d6a3ff"] as const;
+const FLOOR_ACCENTS = ["#f0b45a", "#ff3b3b", "#ff5c39", "#d6a3ff"] as const;
 
 function Box({
   args,
@@ -98,6 +101,11 @@ export function Building({ children }: { children: ReactNode }) {
       ))}
 
       <LoungePlatform y={loungeY} />
+
+      {/* Floor 0 café + Floor 1 boxing gym + Floor 3 upper */}
+      <CoffeeShop />
+      <BoxingGym />
+      <Floor3Open />
 
       {/* Floor 2 Singularity lounge */}
       <group position={[0, loungeY, 0]}>{children}</group>

@@ -3,7 +3,7 @@
 /* InstancedMesh matrix updates are intentional in the villa scene. */
 /* eslint-disable react-hooks/immutability */
 
-import { Html } from "@react-three/drei";
+import { Billboard, Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
@@ -97,6 +97,7 @@ function Tree({
   );
 }
 
+/** Mesh text zone chip — no Html portals (avoids unmount races) */
 function ZoneLabel({
   position,
   label,
@@ -105,19 +106,19 @@ function ZoneLabel({
   label: string;
 }) {
   return (
-    <Html
-      position={position}
-      center
-      distanceFactor={18}
-      style={{ pointerEvents: "none" }}
-      zIndexRange={[40, 0]}
-      sprite
-    >
-      <div className="whitespace-nowrap rounded-full bg-[rgba(8,8,10,0.88)] px-2.5 py-1 font-mono text-[9px] tracking-[0.14em] text-white/90 uppercase">
-        <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-white/70 align-middle" />
-        {label}
-      </div>
-    </Html>
+    <Billboard follow position={position}>
+      <Text
+        fontSize={0.22}
+        color="#f4efe8"
+        anchorX="center"
+        anchorY="middle"
+        outlineWidth={0.02}
+        outlineColor="#0a0a0c"
+        fillOpacity={0.95}
+      >
+        {`• ${label.toUpperCase()}`}
+      </Text>
+    </Billboard>
   );
 }
 
@@ -912,7 +913,14 @@ function Lounge() {
       <DanceRoom />
       <LibraryRoom />
       <ParkRoom />
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <mesh position={[0, 1, 0]}>
+            <sphereGeometry args={[0.3, 16, 16]} />
+            <meshBasicMaterial color="#ff4f7b" wireframe />
+          </mesh>
+        }
+      >
         <CharacterMarkers />
       </Suspense>
     </group>

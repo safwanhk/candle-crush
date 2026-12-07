@@ -202,8 +202,8 @@ export function createSeedWorld(): WorldState {
     ],
     building: {
       floor2Label: "Floor 2 · The Villa",
-      floor0Label: "Floor 0 · Café",
-      floor1Label: "Floor 1",
+      floor0Label: "Floor 0 · Candle Café",
+      floor1Label: "Floor 1 · Candle Gym",
       floor3Label: "Floor 3",
       showCity: true,
       showSnow: true,
@@ -249,6 +249,23 @@ function readStorage(): WorldState | null {
       heroVilla: /dating|date profile/i.test(cleaned.site.heroVilla)
         ? seed.site.heroVilla
         : cleaned.site.heroVilla,
+    };
+    cleaned.building = {
+      ...seed.building,
+      ...cleaned.building,
+      // Promote generic floor labels to Candle Café / Gym
+      floor0Label:
+        !cleaned.building?.floor0Label ||
+        cleaned.building.floor0Label === "Floor 0" ||
+        cleaned.building.floor0Label === "Floor 0 · Café"
+          ? seed.building.floor0Label
+          : cleaned.building.floor0Label,
+      floor1Label:
+        !cleaned.building?.floor1Label ||
+        cleaned.building.floor1Label === "Floor 1" ||
+        /residence/i.test(cleaned.building.floor1Label)
+          ? seed.building.floor1Label
+          : cleaned.building.floor1Label,
     };
     // Chart-mood confessionals always lead the feed
     const moodLead = buildMoodSeedFeed(cleaned.characters, "LIVE");

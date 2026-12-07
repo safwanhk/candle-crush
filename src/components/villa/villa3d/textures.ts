@@ -219,6 +219,67 @@ export function windowsTex(seed = 7) {
   });
 }
 
+/** Black / cream tribal-geometric café rug */
+export function tribalRugTex() {
+  return canvasTex(
+    "tribal-rug:v1",
+    256,
+    256,
+    (g, W, H) => {
+      g.fillStyle = "#f2eee6";
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = "#121214";
+      // Border bands
+      g.fillRect(0, 0, W, 18);
+      g.fillRect(0, H - 18, W, 18);
+      g.fillRect(0, 0, 18, H);
+      g.fillRect(W - 18, 0, 18, H);
+      // Diamond lattice
+      const step = 32;
+      for (let y = 24; y < H - 24; y += step) {
+        for (let x = 24; x < W - 24; x += step) {
+          const cx = x + step / 2;
+          const cy = y + step / 2;
+          const r = 10;
+          g.beginPath();
+          g.moveTo(cx, cy - r);
+          g.lineTo(cx + r, cy);
+          g.lineTo(cx, cy + r);
+          g.lineTo(cx - r, cy);
+          g.closePath();
+          g.fill();
+          // Inner cream diamond
+          g.fillStyle = "#f2eee6";
+          g.beginPath();
+          g.moveTo(cx, cy - r * 0.45);
+          g.lineTo(cx + r * 0.45, cy);
+          g.lineTo(cx, cy + r * 0.45);
+          g.lineTo(cx - r * 0.45, cy);
+          g.closePath();
+          g.fill();
+          g.fillStyle = "#121214";
+        }
+      }
+      // Corner chevrons
+      for (const [ox, oy, sx, sy] of [
+        [28, 28, 1, 1],
+        [W - 28, 28, -1, 1],
+        [28, H - 28, 1, -1],
+        [W - 28, H - 28, -1, -1],
+      ] as const) {
+        g.beginPath();
+        g.moveTo(ox, oy);
+        g.lineTo(ox + sx * 22, oy);
+        g.lineTo(ox, oy + sy * 22);
+        g.closePath();
+        g.fill();
+      }
+    },
+    1.6,
+    1.2,
+  );
+}
+
 export function brickTex(hex = "#6a4a38") {
   return canvasTex(
     `brick:v2:${hex}`,

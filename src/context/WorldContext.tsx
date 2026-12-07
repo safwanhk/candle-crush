@@ -99,7 +99,8 @@ export function WorldProvider({ children }: { children: ReactNode }) {
   );
 
   const [zone, setZone] = useState<VillaZone>("villa");
-  const [dim, setDim] = useState<Dim>("2d");
+  // Default to 3D so bean cast is visible without hunting for the toggle
+  const [dim, setDim] = useState<Dim>("3d");
   const [feedFilter, setFeedFilter] = useState<FeedKind | "all">("all");
   const [selectedId, setSelectedId] = useState<CharacterId | null>(null);
   const [selectedEpisode, setSelectedEpisode] = useState<DateEpisode | null>(

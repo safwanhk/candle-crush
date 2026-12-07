@@ -15,7 +15,7 @@ export const CHARACTER_LOGOS: Record<string, string> = {
 };
 
 /** Cache-bust so browsers pick up replaced logo files. */
-export const LOGO_VERSION = "2";
+export const LOGO_VERSION = "bean6";
 
 export function characterLogoSrc(id: string): string | undefined {
   const path = CHARACTER_LOGOS[id];

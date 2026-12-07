@@ -1,7 +1,7 @@
 import { BUILDING } from "@/data/venues";
 import type { BuildingFloorIndex } from "@/components/villa/villa3d/floorWalk";
 
-const { x1, cz, floorH, x0, z0, width, depth } = BUILDING;
+const { x1, cx, cz, floorH, x0, z0, width, depth } = BUILDING;
 
 function floorY(index: BuildingFloorIndex) {
   return index * floorH;
@@ -102,11 +102,38 @@ export function nearLanding(
   return null;
 }
 
-export function floorWanderSpot(_floor: BuildingFloorIndex, seed: number) {
+export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
   const h = Math.abs(seed);
   const u = (h % 97) / 97;
   const v = ((h >> 3) % 89) / 89;
-  // All floors are open — roam the full pad, leave room for escalator east
+  // Floor 0 café — bar stools / tables / entrance
+  if (floor === 0) {
+    const zones = [
+      { x: cx - 1.5, z: cz - 2.2, w: 8, d: 2.5 }, // along bar
+      { x: cx - 2, z: cz + 2, w: 7, d: 4 }, // dining rug
+      { x: cx - 7, z: cz + 1, w: 3, d: 4 }, // neon wall
+      { x: cx + 4, z: cz + 0.5, w: 4, d: 4 }, // east lounge
+    ];
+    const zone = zones[h % zones.length];
+    return {
+      x: zone.x - zone.w / 2 + u * zone.w,
+      z: zone.z - zone.d / 2 + v * zone.d,
+    };
+  }
+  // Floor 1 gym — roam bags / weights / apron, not just void
+  if (floor === 1) {
+    const zones = [
+      { x: cx - 6, z: cz - 3, w: 8, d: 4 }, // bag wall
+      { x: cx + 6, z: cz, w: 6, d: 6 }, // weights
+      { x: cx - 1, z: cz + 5.5, w: 8, d: 3 }, // entrance wood
+      { x: cx - 1.2, z: cz + 1.8, w: 4, d: 4 }, // near ring
+    ];
+    const zone = zones[h % zones.length];
+    return {
+      x: zone.x - zone.w / 2 + u * zone.w,
+      z: zone.z - zone.d / 2 + v * zone.d,
+    };
+  }
   return {
     x: x0 + 2.5 + u * (width - 8),
     z: z0 + 2.2 + v * (depth - 5),
