@@ -242,7 +242,7 @@ export function AdminShell() {
               Control room
             </div>
             <div className="text-[15px] font-semibold tracking-[-0.02em]">
-              candle crush
+              castoria
             </div>
           </div>
         </div>
@@ -264,7 +264,7 @@ export function AdminShell() {
                     onClick={() => selectSection(item.id)}
                     className={`relative w-full rounded-[11px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors sm:py-2 ${
                       on
-                        ? "bg-panel2 text-text shadow-[inset_0_0_0_1px_rgba(255,92,57,0.22)]"
+                        ? "bg-panel2 text-text shadow-[inset_0_0_0_1px_rgba(60, 60, 250,0.22)]"
                         : "text-dim hover:bg-panel hover:text-text"
                     }`}
                   >
@@ -317,7 +317,7 @@ export function AdminShell() {
           className="pointer-events-none absolute inset-0 opacity-70"
           style={{
             background:
-              "radial-gradient(ellipse 70% 50% at 50% 20%, rgba(255,92,57,0.16), transparent 60%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(240,180,90,0.08), transparent 55%)",
+              "radial-gradient(ellipse 70% 50% at 50% 20%, rgba(60, 60, 250,0.16), transparent 60%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(65, 88, 255,0.08), transparent 55%)",
           }}
         />
         <div className="candle-grid pointer-events-none absolute inset-0 opacity-40" />
@@ -332,7 +332,7 @@ export function AdminShell() {
             </div>
             <div>
               <div className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
-                candle crush
+                castoria
               </div>
               <div className="text-[13px] text-dim">Control room</div>
             </div>
@@ -349,7 +349,7 @@ export function AdminShell() {
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder="PIN"
-            className="mt-5 w-full rounded-[12px] border border-line2 bg-[#100e0c] px-4 py-3 text-[16px] text-text outline-none placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_rgba(255,92,57,0.12)] sm:mt-6 sm:text-[15px]"
+            className="mt-5 w-full rounded-[12px] border border-line2 bg-[#100e0c] px-4 py-3 text-[16px] text-text outline-none placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_rgba(60, 60, 250,0.12)] sm:mt-6 sm:text-[15px]"
             autoFocus
             autoComplete="current-password"
             disabled={busy}
@@ -360,7 +360,7 @@ export function AdminShell() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-4 h-11 w-full rounded-[12px] bg-accent text-[14px] font-semibold text-[#1a0905] transition-colors hover:bg-[#ff7a5c] disabled:opacity-50"
+            className="mt-4 h-11 w-full rounded-[12px] bg-accent text-[14px] font-semibold text-[#ffffff] transition-colors hover:bg-[#4158FF] disabled:opacity-50"
           >
             {busy ? "Checking…" : "Unlock"}
           </button>
@@ -379,7 +379,7 @@ export function AdminShell() {
     <div className="flex h-dvh overflow-hidden bg-bg text-text">
       {/* Desktop sidebar */}
       <aside className="relative hidden h-full w-[248px] shrink-0 flex-col border-r border-line bg-[#0c0a09] lg:flex">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(255,92,57,0.12),transparent_70%)]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(60, 60, 250,0.12),transparent_70%)]" />
         {navBody}
       </aside>
 
@@ -393,7 +393,7 @@ export function AdminShell() {
             onClick={() => setNavOpen(false)}
           />
           <aside className="relative flex h-full w-[min(288px,86vw)] flex-col border-r border-line bg-[#0c0a09] shadow-[20px_0_60px_rgba(0,0,0,0.45)] anim-pop">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(255,92,57,0.12),transparent_70%)]" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(60, 60, 250,0.12),transparent_70%)]" />
             <button
               type="button"
               onClick={() => setNavOpen(false)}
@@ -447,7 +447,7 @@ export function AdminShell() {
             </div>
 
             {saveError ? (
-              <span className="hidden max-w-[200px] truncate rounded-full border border-[rgba(255,92,57,0.35)] bg-[rgba(255,92,57,0.1)] px-3 py-1.5 font-mono text-[11px] text-accent sm:inline-flex">
+              <span className="hidden max-w-[200px] truncate rounded-full border border-[rgba(60, 60, 250,0.35)] bg-[rgba(60, 60, 250,0.1)] px-3 py-1.5 font-mono text-[11px] text-accent sm:inline-flex">
                 {saveError}
               </span>
             ) : null}
@@ -470,7 +470,7 @@ export function AdminShell() {
               <button
                 type="button"
                 onClick={resetAll}
-                className="rounded-[11px] border border-[rgba(255,92,57,0.28)] bg-[rgba(255,92,57,0.06)] px-3.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-[rgba(255,92,57,0.12)]"
+                className="rounded-[11px] border border-[rgba(60, 60, 250,0.28)] bg-[rgba(60, 60, 250,0.06)] px-3.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-[rgba(60, 60, 250,0.12)]"
               >
                 Reset seed
               </button>
@@ -478,7 +478,7 @@ export function AdminShell() {
                 type="button"
                 onClick={save}
                 disabled={!dirty}
-                className="rounded-[11px] bg-accent px-4 py-2 text-[12px] font-semibold text-[#1a0905] shadow-[0_8px_24px_rgba(255,92,57,0.25)] transition-colors hover:bg-[#ff7a5c] disabled:opacity-30 disabled:shadow-none"
+                className="rounded-[11px] bg-accent px-4 py-2 text-[12px] font-semibold text-[#ffffff] shadow-[0_8px_24px_rgba(60, 60, 250,0.25)] transition-colors hover:bg-[#4158FF] disabled:opacity-30 disabled:shadow-none"
               >
                 Save
               </button>
@@ -489,7 +489,7 @@ export function AdminShell() {
               type="button"
               onClick={save}
               disabled={!dirty}
-              className="rounded-[11px] bg-accent px-3.5 py-2 text-[12px] font-semibold text-[#1a0905] disabled:opacity-30 md:hidden"
+              className="rounded-[11px] bg-accent px-3.5 py-2 text-[12px] font-semibold text-[#ffffff] disabled:opacity-30 md:hidden"
             >
               Save
             </button>
@@ -508,7 +508,7 @@ export function AdminShell() {
             <button
               type="button"
               onClick={resetAll}
-              className="flex-1 rounded-[10px] border border-[rgba(255,92,57,0.28)] bg-[rgba(255,92,57,0.06)] px-3 py-2 text-[12px] font-medium text-accent"
+              className="flex-1 rounded-[10px] border border-[rgba(60, 60, 250,0.28)] bg-[rgba(60, 60, 250,0.06)] px-3 py-2 text-[12px] font-medium text-accent"
             >
               Reset seed
             </button>
@@ -520,7 +520,7 @@ export function AdminShell() {
             className="pointer-events-none absolute inset-0 opacity-80"
             style={{
               background:
-                "radial-gradient(ellipse 60% 40% at 10% 0%, rgba(255,92,57,0.07), transparent 50%), radial-gradient(ellipse 50% 35% at 90% 10%, rgba(240,180,90,0.05), transparent 45%)",
+                "radial-gradient(ellipse 60% 40% at 10% 0%, rgba(60, 60, 250,0.07), transparent 50%), radial-gradient(ellipse 50% 35% at 90% 10%, rgba(65, 88, 255,0.05), transparent 45%)",
             }}
           />
           <div className="candle-grid pointer-events-none absolute inset-0 opacity-30" />

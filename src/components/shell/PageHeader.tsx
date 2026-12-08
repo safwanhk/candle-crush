@@ -21,8 +21,10 @@ export function PageHeader({
       role="tab"
       aria-selected={zone === id}
       onClick={() => setZone(id)}
-      className={`rounded-lg px-3 py-[7px] text-[13px] font-medium transition-colors ${
-        zone === id ? "bg-panel2 text-text" : "text-dim hover:text-text"
+      className={`px-1 py-1 text-[13px] transition-colors ${
+        zone === id
+          ? "font-medium text-[var(--text)]"
+          : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
       }`}
     >
       {label}
@@ -30,23 +32,24 @@ export function PageHeader({
   );
 
   return (
-    <div className="page-max mb-7">
-      <h1 className="mb-1.5 text-[30px] font-medium tracking-[-0.025em]">
+    <div className="page-max mb-8">
+      <h1 className="mb-2 text-[28px] font-semibold tracking-[-0.03em] text-[var(--text)] max-[720px]:text-[24px]">
         {title}
       </h1>
       {showRooms && (
         <div
-          className="mb-2.5 inline-flex gap-0.5 rounded-[10px] border border-line2 bg-panel p-[3px]"
+          className="mb-3 flex gap-4"
           role="tablist"
           aria-label="Zone"
         >
           {tab("villa", "The Villa")}
           {tab("afterglow", "Afterglow")}
-          <span className="mx-2 my-1 w-px bg-line2" aria-hidden />
           {tab("open-floor", "Open Floor")}
         </div>
       )}
-      <p className="m-0 text-dim">{blurb}</p>
+      <p className="m-0 max-w-[58ch] text-[15px] leading-relaxed text-[var(--dim)]">
+        {blurb}
+      </p>
     </div>
   );
 }

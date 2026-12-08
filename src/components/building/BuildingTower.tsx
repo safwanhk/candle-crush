@@ -128,7 +128,7 @@ export function BuildingTower() {
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
               <div className="font-mono text-[10px] tracking-[0.16em] text-faint uppercase">
-                Elevation · Candle Crush Tower
+                Elevation · Castoria Tower
               </div>
               <h2 className="m-0 mt-1 text-[22px] font-semibold tracking-[-0.03em] sm:text-[26px]">
                 {world.site.siteName} building
@@ -151,7 +151,7 @@ export function BuildingTower() {
             >
               {/* Roof cap */}
               <div className="building-roof mx-auto mb-[-1px] h-5 w-[88%] rounded-t-[10px] border border-b-0 border-[#3a322c] bg-[linear-gradient(180deg,#2a2420,#1a1714)]" />
-              <div className="building-antenna mx-auto mb-1 h-8 w-[2px] bg-[linear-gradient(180deg,#f0b45a,#3a322c)] opacity-80" />
+              <div className="building-antenna mx-auto mb-1 h-8 w-[2px] bg-[linear-gradient(180deg,#4158FF,#3a322c)] opacity-80" />
 
               <div className="overflow-hidden rounded-[14px] border border-[#3a322c] bg-[linear-gradient(180deg,#1a1714_0%,#12100e_55%,#0e0c0b_100%)] shadow-[0_40px_80px_rgba(0,0,0,0.55)]">
                 {FLOORS_ELEVATION.map((floor, i) => {

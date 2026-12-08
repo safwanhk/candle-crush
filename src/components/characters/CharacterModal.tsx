@@ -65,15 +65,12 @@ export function CharacterModal() {
             />
           ) : (
             <>
-              <div className="absolute top-3.5 left-1/2 z-[1] -translate-x-1/2 rounded-full border border-line2 bg-black/40 px-2.5 py-1 font-mono text-[10.5px] tracking-[0.08em] text-faint uppercase">
-                Tap for profile lore
-              </div>
-              <CharacterLogo character={c} size={180} rounded="full" />
+              <CharacterLogo character={c} size={200} rounded="full" />
             </>
           )}
-          <div className="absolute right-0 bottom-0 left-0 z-[1] bg-gradient-to-t from-black/80 to-transparent p-5 pt-16">
+          <div className="absolute right-0 bottom-0 left-0 z-[1] bg-gradient-to-t from-black/85 to-transparent p-5 pt-16">
             <div className="mb-3">
-              <CharacterLogo character={c} size={48} rounded="full" />
+              <CharacterLogo character={c} size={44} rounded="full" />
             </div>
             <div
               id="character-modal-title"

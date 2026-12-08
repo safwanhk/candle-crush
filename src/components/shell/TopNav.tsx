@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { MusicMuteButton } from "@/components/shell/MusicMuteButton";
 import { useWorld } from "@/context/WorldContext";
 
 function useHydrated() {
@@ -15,22 +16,27 @@ function useHydrated() {
 
 export function TopNav({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
-  const { stats, world } = useWorld();
+  const { stats, world, liveDates } = useWorld();
   const s = world.site;
   const ready = useHydrated();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const isVilla = pathname === "/";
+  const brand = /candle\s*crush/i.test(s.siteName) ? "CASTORIA" : s.siteName;
 
   const links = [
-    { href: "/building", label: s.navBuilding ?? "Building" },
     { href: "/", label: s.navVilla },
     { href: "/characters", label: s.navCharacters },
     { href: "/couples", label: s.navCouples },
     { href: "/clash", label: s.navClash ?? s.navDates },
-  ];
-  const extra = [
-    { href: "/rules", label: s.navRules },
-    { href: "/news", label: s.navNews },
     { href: "/community", label: s.navCommunity },
+  ];
+
+  const menuLinks = [
+    { href: "/building", label: s.navBuilding ?? "Building" },
+    { href: "/rules", label: s.navRules },
+    { href: "/enter", label: s.navEnter },
+    { href: "/admin", label: "Help" },
   ];
 
   const on = (href: string) => {
@@ -40,157 +46,189 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
       : pathname === href || Boolean(pathname?.startsWith(href + "/"));
   };
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
   return (
     <header
-      className="relative z-5 flex h-[56px] items-center gap-7 border-b border-line bg-[rgba(10,8,7,0.92)] px-5 shadow-[inset_0_-1px_0_rgba(255,255,255,0.03)] backdrop-blur-md max-[980px]:gap-3.5 max-[980px]:px-4"
+      className="relative z-20 flex h-[56px] items-center gap-5 border-b border-[var(--line)] bg-[var(--bg)] px-5 max-[980px]:gap-3 max-[980px]:px-4"
       style={{ height: "var(--top)" }}
     >
       <Link
         href="/"
-        className="flex shrink-0 items-center gap-2.5 text-[16px] font-semibold tracking-[-0.03em] max-[560px]:text-[15px]"
+        className="flex shrink-0 items-center gap-2.5"
         onClick={() => setMenuOpen(false)}
       >
         <BrandMark />
-        {s.siteName}
+        <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--text)]">
+          {brand}
+        </span>
       </Link>
 
-      <nav
-        className="flex shrink-0 items-center gap-0.5 max-[980px]:overflow-x-auto"
-        aria-label="Primary"
-      >
-        {(compact
-          ? [
-              { href: "/", label: s.navVilla },
-              { href: "/enter", label: s.navEnter },
-            ]
-          : links
-        ).map((l) => (
+      {!compact && (
+        <nav
+          className="flex min-w-0 shrink items-center gap-1 overflow-x-auto"
+          aria-label="Primary"
+        >
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setMenuOpen(false)}
+              className={`px-2.5 py-1 text-[13px] transition-colors max-[720px]:px-2 ${
+                on(l.href)
+                  ? "font-medium text-[var(--text)]"
+                  : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
+              }`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {compact && (
+        <nav className="flex items-center gap-3" aria-label="Primary">
           <Link
-            key={l.href}
-            href={l.href}
-            onClick={() => setMenuOpen(false)}
-            className={`rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-dim transition-[color,background,box-shadow] duration-150 hover:text-text max-[560px]:px-2 max-[560px]:text-[13px] ${
-              on(l.href)
-                ? "bg-panel2 text-text shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-                : ""
+            href="/"
+            className={`text-[13px] ${
+              isVilla
+                ? "font-medium text-[var(--text)]"
+                : "text-[var(--faint)]"
             }`}
           >
-            {l.label}
+            {s.navVilla}
           </Link>
-        ))}
-        {!compact && (
           <Link
             href="/enter"
-            onClick={() => setMenuOpen(false)}
-            className="rounded-lg px-3 py-[7px] text-[13.5px] font-medium text-accent transition-colors duration-150 hover:text-[#ff7a5c] max-[560px]:px-2 max-[560px]:text-[13px]"
+            className="text-[13px] font-medium text-[var(--accent)]"
           >
             {s.navEnter}
           </Link>
-        )}
-      </nav>
+        </nav>
+      )}
 
       {!compact && (
-        <>
-          <div className="ml-auto hidden items-center gap-1 whitespace-nowrap rounded-full border border-white/8 bg-black/25 px-3 py-1.5 font-mono text-[11.5px] text-dim min-[981px]:flex">
-            <span>
-              <b className="font-medium text-text">{stats.residents}</b> residents
-            </span>
-            <span className="mx-1.5 text-white/15">·</span>
-            <span>
-              <b className="font-medium text-text">{stats.dates}</b> clashes
-            </span>
-            <span className="mx-1.5 text-white/15">·</span>
-            <span>
-              <b className="font-medium text-accent">{stats.couples}</b> alliances
-            </span>
+        <div className="ml-auto flex items-center gap-4">
+          <div
+            className="scoreboard hidden min-[980px]:flex"
+            aria-label="Show scoreboard"
+          >
+            <div className="scoreboard__cell">
+              <span className="scoreboard__value">{stats.residents}</span>
+              <span className="scoreboard__label">cast</span>
+            </div>
+            <div className="scoreboard__cell">
+              <span className="scoreboard__value">{stats.dates}</span>
+              <span className="scoreboard__label">clashes</span>
+            </div>
+            <div className="scoreboard__cell">
+              <span className="scoreboard__value">{stats.couples}</span>
+              <span className="scoreboard__label">alliances</span>
+            </div>
           </div>
-          <div className="ml-auto flex items-center gap-2 min-[981px]:ml-4">
-            {extra.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setMenuOpen(false)}
-                className={`hidden rounded-[9px] border border-line2 bg-panel/90 px-3 py-1.5 text-[12px] text-dim transition-colors hover:border-faint hover:text-text sm:inline-flex ${
-                  on(l.href)
-                    ? "border-white/15 bg-panel2 text-text"
-                    : ""
-                }`}
-              >
-                {l.label}
-              </Link>
-            ))}
+
+          {liveDates.length > 0 ? (
+            <Link href="/news" className="broadcast-live" title="Breaking news">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+                aria-hidden
+              />
+              Live
+            </Link>
+          ) : (
+            <Link
+              href="/news"
+              className="hidden text-[13px] text-[var(--faint)] hover:text-[var(--dim)] sm:inline"
+            >
+              News
+            </Link>
+          )}
+
+          <span className="mock-tag" title={s.disclaimer}>
+            Mock data
+          </span>
+
+          <MusicMuteButton />
+
+          {!isVilla && (
+            <Link
+              href="/enter"
+              className="hidden text-[13px] font-medium text-[var(--accent)] hover:text-[var(--accent-hover)] sm:inline"
+            >
+              {s.navEnter}
+            </Link>
+          )}
+
+          <div className="relative" ref={menuRef}>
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-full border border-line2 bg-panel text-faint hover:text-dim sm:hidden"
+              className="grid h-8 w-8 place-items-center text-[16px] leading-none text-[var(--faint)] hover:text-[var(--text)]"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
+              aria-haspopup="menu"
               onClick={() => setMenuOpen((v) => !v)}
             >
-              {menuOpen ? "✕" : "☰"}
+              ···
             </button>
-            <span className="hidden items-center rounded-[9px] border border-line2 bg-panel/90 px-3 py-1.5 font-mono text-[11px] text-faint min-[981px]:inline-flex">
-              {s.disclaimer}
-            </span>
-            <Link
-              href="/admin"
-              title="Admin"
-              aria-label="Admin control room"
-              className="grid h-8 w-8 place-items-center rounded-full border border-line2 bg-panel font-mono text-[12px] text-faint hover:text-dim"
-              onClick={() => setMenuOpen(false)}
-            >
-              ?
-            </Link>
-          </div>
-        </>
-      )}
-      {compact && <div className="ml-auto" />}
-
-      {menuOpen && !compact ? (
-        <div className="absolute top-full right-0 left-0 z-20 border-b border-line bg-panel p-3 shadow-[var(--shadow-md)] sm:hidden anim-pop">
-          <nav className="grid gap-1" aria-label="More">
-            {[...extra, { href: "/rules", label: s.navRules }].map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setMenuOpen(false)}
-                className={`rounded-[10px] px-3 py-2.5 text-[14px] ${
-                  on(l.href) ? "bg-panel2 text-text" : "text-dim"
-                }`}
+            {menuOpen ? (
+              <div
+                role="menu"
+                className="absolute top-[calc(100%+8px)] right-0 z-30 min-w-[168px] overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--panel)] py-1"
               >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
+                {menuLinks.map((l) => (
+                  <Link
+                    key={l.href}
+                    role="menuitem"
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`block px-3.5 py-2 text-[13px] ${
+                      on(l.href)
+                        ? "bg-[var(--panel2)] text-[var(--text)]"
+                        : "text-[var(--dim)] hover:bg-[var(--panel2)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
-      ) : null}
+      )}
+
+      {compact && (
+        <div className="ml-auto flex items-center gap-3">
+          <MusicMuteButton />
+        </div>
+      )}
     </header>
   );
 }
 
 function BrandMark() {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/castoria-logo.png"
+      alt=""
+      width={26}
+      height={26}
+      className="block h-[26px] w-[26px] rounded-[5px] object-cover"
       aria-hidden
-      className="block"
-    >
-      <path
-        d="M12 2c1.2 2.4 2 4.2 2 6.2A2.2 2.2 0 0 1 12 10.4 2.2 2.2 0 0 1 10 8.2C10 6.2 10.8 4.4 12 2Z"
-        fill="var(--accent)"
-      />
-      <path
-        d="M8.2 11.2c0-1.7.7-3.2 1.8-4.4-.2 2.1.5 3.5 1.8 4.6 1.4 1.1 2.2 2.5 2.2 4.2 0 2.4-1.9 4.4-4.2 4.4S5.6 18 5.6 15.6c0-1.8.9-3.3 2.6-4.4Z"
-        fill="var(--gold)"
-        opacity="0.95"
-      />
-      <path
-        d="M15.8 11.2c1.7 1.1 2.6 2.6 2.6 4.4 0 2.4-1.9 4.4-4.2 4.4-1.2 0-2.3-.5-3.1-1.3 2.2-.3 3.7-1.8 3.7-3.9 0-1.5-.7-2.7-1.8-3.7 1-.3 2-.8 2.8-1.9Z"
-        fill="var(--text)"
-        opacity="0.9"
-      />
-    </svg>
+    />
   );
 }

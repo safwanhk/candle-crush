@@ -34,9 +34,9 @@ const GEO = {
   torso: new THREE.SphereGeometry(0.36, 36, 32),
   belly: new THREE.SphereGeometry(0.3, 28, 24),
   cheek: new THREE.SphereGeometry(0.055, 14, 12),
-  faceRim: new THREE.RingGeometry(0.168, 0.2, 40),
-  facePlate: new THREE.CircleGeometry(0.165, 40),
-  faceLogo: new THREE.CircleGeometry(0.148, 40),
+  faceRim: new THREE.RingGeometry(0.22, 0.255, 48),
+  facePlate: new THREE.CircleGeometry(0.218, 48),
+  faceLogo: new THREE.CircleGeometry(0.205, 48),
   arm: new THREE.CapsuleGeometry(0.034, 0.2, 6, 12),
   leg: new THREE.CapsuleGeometry(0.036, 0.13, 6, 12),
   hand: new THREE.SphereGeometry(0.05, 14, 12),
@@ -318,19 +318,20 @@ export function BeanAvatar({
     characterLogoSrc(character.id) ?? CHARACTER_LOGOS.doge ?? "/logos/doge.png";
   const texture = useTexture(logoSrc);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
 
   const logoMat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({
+    // Unlit so portrait colors stay punchy (PBR washed them out)
+    const m = new THREE.MeshBasicMaterial({
       map: texture,
-      roughness: 0.55,
-      metalness: 0.02,
       transparent: true,
-      depthWrite: false,
-      envMapIntensity: 0.35,
+      depthWrite: true,
+      toneMapped: false,
     });
     return m;
   }, [texture]);
@@ -422,7 +423,7 @@ export function BeanAvatar({
   });
 
   return (
-    <group ref={root} scale={0.76}>
+    <group ref={root} scale={1.05}>
       <group ref={torso}>
         {/* Soft egg torso — taller silhouette */}
         <mesh
@@ -454,8 +455,8 @@ export function BeanAvatar({
           castShadow
         />
 
-        {/* Face mount */}
-        <group ref={face} position={[0, 0.58, 0.3]} rotation={[-0.08, 0, 0]}>
+        {/* Face mount — larger logo so the cast face reads first */}
+        <group ref={face} position={[0, 0.62, 0.34]} rotation={[-0.06, 0, 0]}>
           <mesh geometry={GEO.faceRim} material={FACE_RIM_MAT} />
           <mesh
             geometry={GEO.facePlate}
@@ -464,18 +465,8 @@ export function BeanAvatar({
           />
           <mesh
             geometry={GEO.faceLogo}
-            position={[0, 0, 0.01]}
+            position={[0, 0, 0.012]}
             material={logoMat}
-          />
-          <mesh
-            geometry={GEO.blush}
-            position={[-0.12, -0.1, 0.04]}
-            material={BLUSH_MAT}
-          />
-          <mesh
-            geometry={GEO.blush}
-            position={[0.12, -0.1, 0.04]}
-            material={BLUSH_MAT}
           />
         </group>
 

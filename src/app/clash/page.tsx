@@ -45,10 +45,10 @@ export default function ClashPage() {
     <div className="page-shell">
       <div className="page-max grid gap-6">
         <div>
-          <div className="font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
+          <div className="text-[12px] font-bold text-[var(--flamingo)]">
             Floor 03 · The Arena
           </div>
-          <h1 className="mt-2 text-[36px] font-semibold tracking-[-0.035em] sm:text-[44px]">
+          <h1 className="mt-2 text-[32px] font-semibold tracking-[-0.03em] text-[var(--text)] sm:text-[40px]">
             Coin Clash
           </h1>
           <p className="mt-2 max-w-[52ch] text-[15px] text-dim">

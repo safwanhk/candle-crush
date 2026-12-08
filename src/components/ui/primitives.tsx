@@ -18,16 +18,16 @@ export function Button({
 }) {
   const styles =
     variant === "primary"
-      ? "bg-accent text-[#1a0905] hover:bg-[#ff7a5c] disabled:opacity-30"
+      ? "border-2 border-[var(--ink)] bg-[var(--flamingo)] text-[var(--accent-ink)] shadow-[var(--shadow-hard-sm)] hover:bg-[var(--accent-hover)] disabled:opacity-30"
       : variant === "secondary"
-        ? "border border-line2 bg-panel text-dim hover:border-faint hover:text-text disabled:opacity-30"
+        ? "border-2 border-[var(--ink)] bg-[var(--panel)] text-[var(--dim)] shadow-[var(--shadow-hard-sm)] hover:text-[var(--chalk)] disabled:opacity-30"
         : variant === "danger"
-          ? "border border-[rgba(255,92,57,0.35)] bg-[rgba(255,92,57,0.08)] text-accent hover:bg-[rgba(255,92,57,0.14)]"
-          : "text-dim hover:bg-panel hover:text-text disabled:opacity-30";
+          ? "border-2 border-[var(--ink)] bg-[var(--candle-down)] text-[var(--chalk)] shadow-[var(--shadow-hard-sm)] disabled:opacity-30"
+          : "text-[var(--dim)] hover:bg-[var(--panel)] hover:text-[var(--chalk)] disabled:opacity-30";
   return (
     <button
       {...props}
-      className={`inline-flex h-10 items-center justify-center rounded-[11px] px-4 text-[13px] font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-chip)] px-4 text-[13px] font-bold transition-colors ${styles} ${className}`}
     />
   );
 }
@@ -42,13 +42,15 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="mx-auto max-w-[420px] rounded-[16px] border border-line bg-panel px-6 py-10 text-center">
-      <h3 className="m-0 text-[17px] font-medium tracking-[-0.02em]">{title}</h3>
-      {body ? <p className="mt-2 mb-0 text-[13.5px] text-dim">{body}</p> : null}
+    <div className="mx-auto max-w-[420px] rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-6 py-10 text-center shadow-[var(--shadow-hard)]">
+      <h3 className="m-0 text-[17px] font-bold">{title}</h3>
+      {body ? (
+        <p className="mt-2 mb-0 text-[14px] text-[var(--dim)]">{body}</p>
+      ) : null}
       {action ? (
         <Link
           href={action.href}
-          className="mt-5 inline-flex h-10 items-center rounded-[11px] bg-accent px-4 text-[13px] font-semibold text-[#1a0905]"
+          className="mt-5 inline-flex h-10 items-center rounded-[var(--radius-chip)] border-2 border-[var(--ink)] bg-[var(--flamingo)] px-4 text-[13px] font-bold text-[var(--accent-ink)] shadow-[var(--shadow-hard-sm)]"
         >
           {action.label}
         </Link>

@@ -1,10 +1,14 @@
 "use client";
 
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import {
+  CandleGlyph,
+  candleFromChange,
+} from "@/components/ui/CandleGlyph";
 import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import type { Character } from "@/lib/types";
 
-/** Circular real-logo avatar — ring + emoji follow that coin's chart mood. */
+/** Cast portrait — sticker medallion with optional mood candle. */
 export function Avatar({
   character,
   size = 36,
@@ -22,41 +26,58 @@ export function Avatar({
     characterId: character.id,
     characterName: character.name,
   });
+  const change = MOCK_MARKET[character.id]?.change24h ?? 0;
+  const candle = candleFromChange(change);
+  const glyph = Math.max(10, Math.round(size * 0.34));
 
   return (
     <span
       className={`relative inline-grid place-items-center ${className}`}
-      style={{ width: size, height: size }}
-      title={`${character.name} · ${reading.feelingLabel} ${reading.emoji}`}
+      style={{
+        width: size,
+        height: size,
+        filter: "drop-shadow(2px 2px 0 rgba(0,0,0,0.55))",
+      }}
+      title={`${character.name} · ${reading.feelingLabel}`}
     >
-      <CharacterLogo character={character} size={size} rounded="full" />
+      <span
+        className="absolute inset-0 rounded-full"
+        style={{
+          boxShadow: `0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,0.85)`,
+        }}
+        aria-hidden
+      />
+      <CharacterLogo
+        character={character}
+        size={size}
+        rounded="full"
+        framed={false}
+      />
       {showMood ? (
-        <>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-full"
-            style={{ boxShadow: `0 0 0 2px ${reading.feelingColor}` }}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-1 -bottom-1 grid place-items-center rounded-full bg-[#0a0a12] p-[2px]"
+          style={{
+            boxShadow: "0 0 0 1.5px #fff, 0 1px 0 rgba(0,0,0,0.5)",
+          }}
+        >
+          <CandleGlyph
+            direction={candle.direction}
+            intensity={candle.intensity}
+            size={glyph}
           />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-1 -bottom-1 grid place-items-center rounded-full bg-[#0b0908] leading-none"
-            style={{ fontSize: Math.max(10, size * 0.32) }}
-          >
-            {reading.emoji}
-          </span>
-        </>
+        </span>
       ) : null}
     </span>
   );
 }
 
 /**
- * Villa / card portrait — same real logo, slightly larger circular crop.
- * Kept as BeanSprite for call-site compatibility; no illustrated bean anymore.
+ * Villa map sticker — real logo, die-cut white rim, hard offset shadow.
  */
 export function BeanSprite({
   character,
-  size = 42,
+  size = 48,
 }: {
   character: Character;
   size?: number;
@@ -64,10 +85,23 @@ export function BeanSprite({
   return (
     <span
       className="relative inline-grid place-items-center"
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        filter: "drop-shadow(3px 3px 0 rgba(0,0,0,0.65))",
+      }}
       aria-hidden
     >
-      <CharacterLogo character={character} size={size} rounded="full" />
+      <span
+        className="absolute inset-[-4px] rounded-full bg-white"
+        style={{ boxShadow: `0 0 0 2.5px ${character.color}` }}
+      />
+      <CharacterLogo
+        character={character}
+        size={size}
+        rounded="full"
+        framed={false}
+      />
     </span>
   );
 }

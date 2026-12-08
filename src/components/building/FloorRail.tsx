@@ -67,30 +67,19 @@ export function FloorRail({ compact = false }: { compact?: boolean }) {
             key={f.id}
             href={`/building/walk/${f.id}`}
             onClick={(e) => onFloorClick(e, f.id, f.href)}
-            className={`building-rail-chip shrink-0 rounded-[12px] border px-3 py-2 transition-[transform,border-color,background,box-shadow] duration-300 ${
+            className={`building-rail-chip shrink-0 px-1.5 py-1 transition-colors ${
               on
-                ? "border-white/20 bg-panel2 text-text"
-                : "border-line2 bg-panel/80 text-dim hover:border-faint hover:text-text"
-            } ${zoomingHere ? "building-rail-chip--zoom scale-105" : ""}`}
-            style={
-              zoomingHere
-                ? {
-                    borderColor: `${f.accent}88`,
-                    boxShadow: `0 0 0 1px ${f.accent}44, 0 12px 28px rgba(0,0,0,0.35)`,
-                  }
-                : on
-                  ? { boxShadow: `inset 0 -2px 0 ${f.accent}` }
-                  : undefined
-            }
+                ? "text-[var(--text)]"
+                : "text-[var(--faint)] hover:text-[var(--dim)]"
+            } ${zoomingHere ? "building-rail-chip--zoom text-[var(--accent)]" : ""}`}
           >
-            <div
-              className="font-mono text-[10px] tracking-[0.14em] uppercase"
-              style={{ color: on || zoomingHere ? f.accent : undefined }}
-            >
+            <div className="text-[10px] tabular-nums opacity-70">
               {f.index}
-              {zoomingHere ? " · enter" : ""}
+              {zoomingHere ? " enter" : ""}
             </div>
-            <div className="text-[12.5px] font-medium whitespace-nowrap">
+            <div
+              className={`whitespace-nowrap text-[12px] ${on ? "font-medium" : "font-normal"}`}
+            >
               {f.name}
             </div>
           </Link>

@@ -1,50 +1,47 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Kalam } from "next/font/google";
+import { Hanken_Grotesk, Newsreader } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { WorldProvider } from "@/context/WorldContext";
 import "./globals.css";
 
-const geist = Geist({
-  variable: "--font-geist-sans",
+const hanken = Hanken_Grotesk({
+  variable: "--font-hanken",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
   preload: true,
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
   subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-  preload: false,
-});
-
-const kalam = Kalam({
-  variable: "--font-kalam",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
   preload: false,
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "CANDLE CRUSH",
-    template: "%s · CANDLE CRUSH",
+    default: "CASTORIA",
+    template: "%s · CASTORIA",
   },
   description:
     "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
-  applicationName: "CANDLE CRUSH",
+  applicationName: "CASTORIA",
+  icons: {
+    icon: "/castoria-logo.png",
+    apple: "/castoria-logo.png",
+  },
   openGraph: {
-    title: "CANDLE CRUSH",
+    title: "CASTORIA",
     description:
       "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
     type: "website",
   },
   twitter: {
     card: "summary",
-    title: "CANDLE CRUSH",
+    title: "CASTORIA",
     description:
       "A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.",
   },
@@ -58,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${geistMono.variable} ${kalam.variable} h-full antialiased`}
+      className={`${hanken.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-bg font-sans text-text">
         <WorldProvider>

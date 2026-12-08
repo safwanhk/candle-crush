@@ -21,7 +21,7 @@ function CouplesSection({
   if (sectionRows.length === 0) return null;
   return (
     <div className="page-max">
-      <h2 className="mt-[18px] mb-1.5 font-mono text-[11px] font-medium tracking-[0.07em] text-faint uppercase first:mt-0">
+      <h2 className="mt-[18px] mb-1.5 text-[14px] font-bold text-[var(--dim)] first:mt-0">
         {title}
       </h2>
       <div className="grid gap-3">
@@ -32,7 +32,7 @@ function CouplesSection({
           return (
             <div
               key={`${r.a}-${r.b}-${r.status}`}
-              className="grid grid-cols-[96px_1fr_auto] items-center gap-[18px] rounded-[14px] border border-line bg-panel px-[18px] py-4 max-[980px]:grid-cols-[80px_1fr]"
+              className="grid grid-cols-[96px_1fr_auto] items-center gap-[18px] rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-[18px] py-4 shadow-[var(--shadow-hard)] max-[980px]:grid-cols-[80px_1fr]"
             >
               <div className="flex">
                 <button
@@ -91,7 +91,7 @@ function CouplesSection({
                 <span
                   className={`inline-flex rounded-full border px-2.5 py-1 font-mono text-[10.5px] tracking-[0.05em] uppercase ${
                     r.status === "left_together" || r.status === "taken"
-                      ? "border-[rgba(255,92,57,0.4)] text-accent"
+                      ? "border-[rgba(60, 60, 250,0.4)] text-accent"
                       : r.status === "dating"
                         ? "border-[rgba(110,217,160,0.35)] text-good"
                         : "border-line2 text-dim"
@@ -139,7 +139,7 @@ export default function CouplesPage() {
       ) : zone === "afterglow" ? (
         <>
           <CouplesSection
-            title="Left CANDLE CRUSH together"
+            title="Left CASTORIA together"
             sectionRows={alumni}
             openCharacter={openCharacter}
             findCharacter={findCharacter}

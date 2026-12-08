@@ -80,7 +80,7 @@ export default function CommunityPage() {
 
       <div className="page-max grid gap-10 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 font-mono text-[11px] tracking-[0.07em] text-faint uppercase">
+          <h2 className="mb-3 text-[14px] font-bold text-[var(--dim)]">
             Community polls
           </h2>
           {world.polls.length === 0 ? (
@@ -90,10 +90,10 @@ export default function CommunityPage() {
               {world.polls.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-[14px] border border-line bg-panel p-5"
+                  className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] p-5 shadow-[var(--shadow-hard)]"
                 >
-                  <div className="text-[16px] font-medium">{p.question}</div>
-                  <div className="mt-1 font-mono text-[11px] text-faint">
+                  <div className="text-[16px] font-bold">{p.question}</div>
+                  <div className="mt-1 text-[12px] font-semibold text-[var(--faint)]">
                     Closes {p.closesAt}
                   </div>
                   <div className="mt-4 grid gap-2">
@@ -108,19 +108,21 @@ export default function CommunityPage() {
                           type="button"
                           disabled={Boolean(votes[p.id])}
                           onClick={() => castVote(p.id, o.id)}
-                          className={`relative overflow-hidden rounded-[10px] border px-3 py-2.5 text-left transition-colors ${
+                          className={`relative overflow-hidden rounded-[var(--radius-chip)] border-2 border-[var(--ink)] px-3 py-2.5 text-left shadow-[var(--shadow-hard-sm)] transition-colors ${
                             mine
-                              ? "border-accent"
-                              : "border-line2 hover:border-faint"
+                              ? "bg-[var(--flamingo)]/20"
+                              : "bg-[var(--elevated)] hover:bg-[var(--panel2)]"
                           }`}
                         >
                           <span
-                            className="absolute inset-y-0 left-0 bg-accent/15"
+                            className="absolute inset-y-0 left-0 bg-[var(--flamingo)]/25"
                             style={{ width: `${pct}%` }}
                           />
-                          <span className="relative flex justify-between gap-3 text-[13px]">
+                          <span className="relative flex justify-between gap-3 text-[13px] font-semibold">
                             <span>{o.label}</span>
-                            <span className="font-mono text-dim">{pct}%</span>
+                            <span className="tabular-nums text-[var(--dim)]">
+                              {pct}%
+                            </span>
                           </span>
                         </button>
                       );
@@ -133,7 +135,7 @@ export default function CommunityPage() {
         </section>
 
         <section>
-          <h2 className="mb-3 font-mono text-[11px] tracking-[0.07em] text-faint uppercase">
+          <h2 className="mb-3 text-[14px] font-bold text-[var(--dim)]">
             Upcoming events
           </h2>
           {world.events.length === 0 ? (
@@ -143,13 +145,13 @@ export default function CommunityPage() {
               {world.events.map((e) => (
                 <article
                   key={e.id}
-                  className="rounded-[14px] border border-line bg-panel p-5"
+                  className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] p-5 shadow-[var(--shadow-hard)]"
                 >
-                  <div className="font-mono text-[11px] text-gold uppercase">
+                  <div className="text-[12px] font-bold text-[var(--sun)]">
                     {e.when} · {e.where}
                   </div>
-                  <h3 className="mt-1 mb-0 text-[17px] font-medium">{e.title}</h3>
-                  <p className="mt-2 mb-0 text-dim">{e.blurb}</p>
+                  <h3 className="mt-1 mb-0 text-[17px] font-bold">{e.title}</h3>
+                  <p className="mt-2 mb-0 text-[var(--dim)]">{e.blurb}</p>
                 </article>
               ))}
             </div>

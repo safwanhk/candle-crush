@@ -1,22 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import { BeanSprite } from "@/components/characters/Avatar";
+import {
+  CandleGlyph,
+  candleFromChange,
+} from "@/components/ui/CandleGlyph";
 import { EmptyState } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/shell/PageHeader";
+import { useTalkOptional } from "@/context/TalkContext";
 import { useWorld } from "@/context/WorldContext";
 import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import { statusLabel } from "@/lib/format";
+import { ProximityChat } from "@/components/chat/ProximityChat";
 
 export default function CharactersPage() {
   const { zoneCharacters, zone, openCharacter, world } = useWorld();
+  const talk = useTalkOptional();
   const list = zoneCharacters;
 
   return (
-    <div className="page-shell">
+    <div className="page-shell relative">
       <PageHeader
         title="Characters"
-        blurb="Every meme coin becomes a fictional legend — logo, archetype, personality, and storyline."
+        blurb="Every meme coin becomes a fictional legend — face, archetype, and storyline."
         showRooms
       />
 
@@ -33,7 +40,7 @@ export default function CharactersPage() {
           action={{ href: "/enter", label: world.site.navEnter }}
         />
       ) : (
-        <div className="page-max grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5">
+        <div className="page-max grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-5 gap-y-8">
           {list.map((c) => {
             const reading = readPersonality(MOCK_MARKET[c.id], {
               asOf: MARKET_AS_OF,
@@ -42,49 +49,54 @@ export default function CharactersPage() {
               characterName: c.name,
             });
             const change = MOCK_MARKET[c.id]?.change24h;
+            const candle = candleFromChange(change ?? 0);
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => openCharacter(c.id)}
-                className="overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-line2"
+                onClick={() => {
+                  if (talk) talk.openTalk(c.id);
+                  else openCharacter(c.id);
+                }}
+                className="group text-left transition-transform hover:-translate-y-1"
               >
-                <div
-                  className="relative grid aspect-[4/4.2] place-items-center"
-                  style={{
-                    background: `radial-gradient(circle at 50% 30%, ${reading.feelingColor}33, transparent 55%), #100e0c`,
-                  }}
-                >
-                  <span className="absolute top-3 right-3 rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10px] tracking-[0.05em] text-dim uppercase">
+                <div className="relative mx-auto grid aspect-square w-[78%] place-items-center">
+                  <BeanSprite character={c} size={132} />
+                  <span className="absolute top-0 right-0 text-[11px] text-[var(--faint)]">
                     {statusLabel(c.status)}
                   </span>
-                  <CharacterLogo character={c} size={112} rounded="full" />
-                  <span
-                    className="absolute bottom-3 left-3 rounded-full border bg-black/70 px-2 py-1 font-mono text-[10px] uppercase backdrop-blur-sm"
-                    style={{
-                      color: reading.feelingColor,
-                      borderColor: `${reading.feelingColor}66`,
-                    }}
-                  >
-                    {reading.emoji} {reading.feelingLabel}
-                    {typeof change === "number"
-                      ? ` · ${change >= 0 ? "+" : ""}${change.toFixed(1)}%`
-                      : ""}
+                  <span className="absolute bottom-1 left-1 inline-flex items-center gap-1 rounded-full bg-[var(--bg)]/90 px-1.5 py-0.5">
+                    <CandleGlyph
+                      direction={candle.direction}
+                      intensity={candle.intensity}
+                      size={12}
+                      title={`Mood · mock ${typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}%` : "—"}`}
+                    />
+                    <span className="text-[10px] tabular-nums text-[var(--dim)]">
+                      {typeof change === "number"
+                        ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`
+                        : "—"}
+                    </span>
+                    <span className="sr-only">{reading.feelingLabel}</span>
                   </span>
                 </div>
-                <div className="px-3.5 pt-3 pb-3.5">
-                  <div className="flex items-center gap-2 text-[16px] font-medium tracking-[-0.01em]">
-                    {c.name}
-                    <span className="rounded-[5px] border border-[rgba(110,217,160,0.4)] px-1.5 py-0.5 font-mono text-[10px] text-good">
+                <div className="mt-3 px-1">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[16px] font-semibold tracking-[-0.02em] text-[var(--text)]">
+                      {c.name}
+                    </span>
+                    <span className="text-[11px] font-medium tabular-nums text-[var(--accent)]">
                       {c.ticker}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[12px] text-gold">
-                    {c.archetype}
-                  </div>
-                  <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-dim">
+                  {c.archetype ? (
+                    <div className="mt-0.5 text-[12px] text-[var(--dim)]">
+                      {c.archetype}
+                    </div>
+                  ) : null}
+                  <p className="mt-1.5 line-clamp-2 font-serif text-[13px] leading-relaxed text-[var(--faint)]">
                     {reading.line}
-                  </div>
+                  </p>
                 </div>
               </button>
             );
@@ -93,13 +105,18 @@ export default function CharactersPage() {
       )}
 
       {zone === "open-floor" && list.length > 0 ? (
-        <p className="page-max mt-8 text-[13px] text-faint">
+        <p className="page-max mt-8 text-[13px] text-[var(--faint)]">
           Want in?{" "}
-          <Link href="/enter" className="text-accent hover:underline">
+          <Link
+            href="/enter"
+            className="font-medium text-[var(--accent)] hover:underline"
+          >
             Enter the Villa
           </Link>
         </p>
       ) : null}
+
+      <ProximityChat />
     </div>
   );
 }

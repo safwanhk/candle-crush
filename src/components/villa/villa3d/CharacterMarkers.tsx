@@ -13,6 +13,7 @@ import {
   type MutableRefObject,
 } from "react";
 import * as THREE from "three";
+import { useTalkOptional } from "@/context/TalkContext";
 import { useWorld } from "@/context/WorldContext";
 import {
   MARKET_AS_OF,
@@ -20,7 +21,9 @@ import {
   readPersonality,
 } from "@/data/market";
 import { BUILDING } from "@/data/venues";
+import { noticeLine } from "@/lib/proximityTalk";
 import type { Character, CharacterId, LiveDate, VillaRoom } from "@/lib/types";
+import { walkPoseRef } from "@/lib/walkPose";
 import {
   BeanAvatar,
   preloadBeanLogos,
@@ -346,17 +349,17 @@ function CharacterAgent({
         facingYawRef={facingYawRef}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <ringGeometry args={[0.16, 0.2, 32]} />
+        <ringGeometry args={[0.22, 0.28, 32]} />
         <meshBasicMaterial
           color={dating ? character.color : vibe.feelingColor}
           transparent
-          opacity={dating ? 0.5 : 0.3}
+          opacity={dating ? 0.55 : 0.35}
           depthWrite={false}
         />
       </mesh>
       {/* Invisible click target */}
       <mesh
-        position={[0, 0.5, 0]}
+        position={[0, 0.65, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onFocus(character.id);
@@ -376,9 +379,9 @@ function CharacterAgent({
       </mesh>
       {/* Single stable Html portal — never remount (avoids drei unmount race) */}
       <Html
-        position={[0, 1.25, 0]}
+        position={[0, 1.55, 0]}
         center
-        distanceFactor={11}
+        distanceFactor={10}
         style={{ pointerEvents: showBubble ? "auto" : "none" }}
         zIndexRange={[100, 0]}
         sprite
@@ -435,12 +438,17 @@ function CharacterAgent({
               {overlay?.text ?? vibe.line}
             </div>
           </button>
-          <div className="whitespace-nowrap text-[12px] font-semibold tracking-[-0.02em] text-white drop-shadow-[0_1px_3px_rgba(0,0,0,.95)]">
-            {character.name}
-            {dating ? <span className="ml-1 text-[#ff4f7b]">♥</span> : null}
-          </div>
-          <div className="mt-0.5 font-mono text-[9px] tracking-[0.06em] text-[#a8a29a] uppercase">
-            {character.ticker}
+          <div
+            className="mt-1 inline-flex flex-col items-center rounded-md bg-[rgba(10,10,18,0.82)] px-2 py-1"
+            style={{ boxShadow: "0 0 0 1px rgba(255,255,255,0.12)" }}
+          >
+            <div className="whitespace-nowrap text-[12px] font-semibold tracking-[-0.02em] text-white">
+              {character.name}
+              {dating ? <span className="ml-1 text-[#ff4f7b]">♥</span> : null}
+            </div>
+            <div className="mt-0.5 text-[10px] font-medium tabular-nums tracking-[0.02em] text-[#8b93ff]">
+              {character.ticker}
+            </div>
           </div>
         </div>
       </Html>
@@ -448,16 +456,20 @@ function CharacterAgent({
   );
 }
 
+const PLAYER_NOTICE_R = 2.15;
+
 function CharacterSim({
   characters,
   liveDates,
   agents,
   onOverlays,
+  onNearby,
 }: {
   characters: Character[];
   liveDates: LiveDate[];
   agents: MutableRefObject<Map<CharacterId, Agent>>;
   onOverlays: (next: Overlay[]) => void;
+  onNearby?: (id: CharacterId | null) => void;
 }) {
   const boundsById = useMemo(() => {
     const m = new Map<CharacterId, NavBounds>();
@@ -548,6 +560,8 @@ function CharacterSim({
   }
 
   const lastOverlaySig = useRef("");
+  const lastNearby = useRef<CharacterId | null>(null);
+  const noticedUntil = useRef(new Map<CharacterId, number>());
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -931,6 +945,38 @@ function CharacterSim({
       }
     }
 
+    // Visitor proximity — characters notice the player in POV walk
+    const pose = walkPoseRef.current;
+    let nearest: { id: CharacterId; dist: number } | null = null;
+    if (pose) {
+      for (const id of ids) {
+        const a = map.get(id);
+        const ca = byId.get(id);
+        if (!a || !ca || a.mode === "ride") continue;
+        if (a.floor !== pose.floor) continue;
+        const dist = Math.hypot(a.x - pose.x, a.z - pose.z);
+        if (dist > PLAYER_NOTICE_R) continue;
+        if (!nearest || dist < nearest.dist) nearest = { id, dist };
+      }
+    }
+    const nearId = nearest?.id ?? null;
+    if (nearId !== lastNearby.current) {
+      lastNearby.current = nearId;
+      startTransition(() => onNearby?.(nearId));
+    }
+    if (nearId) {
+      const a = map.get(nearId);
+      const ca = byId.get(nearId);
+      const until = noticedUntil.current.get(nearId) ?? 0;
+      if (a && ca && t > until && a.mode !== "clash" && a.mode !== "fight") {
+        a.bubble = noticeLine(ca);
+        a.mode = a.mode === "wander" || a.mode === "seek" ? "social" : a.mode;
+        a.moving = false;
+        a.talkUntil = Math.max(a.talkUntil, t + 2.8);
+        noticedUntil.current.set(nearId, t + 8);
+      }
+    }
+
     const overlays: Overlay[] = [];
     for (const id of ids) {
       const a = map.get(id);
@@ -962,10 +1008,12 @@ function CharacterSim({
 
 export function CharacterMarkers() {
   const { zoneCharacters, liveDates } = useWorld();
+  const talk = useTalkOptional();
   const [speechId, setSpeechId] = useState<string | null>(null);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const agents = useRef(new Map<CharacterId, Agent>());
   const tableRefs = useRef(new Map<string, THREE.Group>());
+  const setNearby = talk?.setNearby;
 
   const onDate = useMemo(
     () => new Set(liveDates.flatMap((d) => [d.a, d.b])),
@@ -1024,6 +1072,7 @@ export function CharacterMarkers() {
         liveDates={liveDates}
         agents={agents}
         onOverlays={setOverlays}
+        onNearby={setNearby}
       />
 
       {zoneCharacters.map((c) => (

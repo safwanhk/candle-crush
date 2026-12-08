@@ -5,11 +5,17 @@ import { usePathname } from "next/navigation";
 import { CharacterModal } from "@/components/characters/CharacterModal";
 import { ClashModal } from "@/components/clash/ClashModal";
 import { TopNav } from "@/components/shell/TopNav";
+import { MusicProvider } from "@/context/MusicContext";
+import { TalkProvider } from "@/context/TalkContext";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<ShellFallback>{children}</ShellFallback>}>
-      <AppShellInner>{children}</AppShellInner>
+      <MusicProvider>
+        <TalkProvider>
+          <AppShellInner>{children}</AppShellInner>
+        </TalkProvider>
+      </MusicProvider>
     </Suspense>
   );
 }

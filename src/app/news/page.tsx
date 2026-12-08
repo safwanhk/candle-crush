@@ -23,26 +23,32 @@ export default function NewsPage() {
           {world.news.map((n) => (
             <article
               key={n.id}
-              className="rounded-[14px] border border-line bg-panel px-5 py-4"
+              className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-5 py-4 shadow-[var(--shadow-hard)]"
             >
               <div className="mb-2 flex items-center gap-2">
-                <span
-                  className={`rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-[0.06em] uppercase ${
-                    n.tag === "BREAKING"
-                      ? "border-[rgba(255,92,57,0.45)] text-accent"
-                      : n.tag === "RUMOR"
-                        ? "border-[rgba(240,180,90,0.45)] text-gold"
-                        : "border-line2 text-dim"
-                  }`}
-                >
-                  {n.tag}
+                {n.tag === "BREAKING" ? (
+                  <span className="broadcast-live">Live</span>
+                ) : (
+                  <span
+                    className={`rounded-[var(--radius-chip)] border-2 border-[var(--ink)] px-2 py-0.5 text-[11px] font-bold ${
+                      n.tag === "RUMOR"
+                        ? "bg-[var(--sun)] text-[var(--ink)]"
+                        : "bg-[var(--panel2)] text-[var(--dim)]"
+                    }`}
+                  >
+                    {n.tag === "RUMOR" ? "Rumor" : n.tag}
+                  </span>
+                )}
+                <span className="text-[12px] font-semibold tabular-nums text-[var(--faint)]">
+                  {n.at}
                 </span>
-                <span className="font-mono text-[11px] text-faint">{n.at}</span>
               </div>
-              <h2 className="m-0 text-[18px] font-medium tracking-[-0.015em]">
+              <h2 className="m-0 text-[20px] font-bold tracking-[-0.01em]">
                 {n.headline}
               </h2>
-              <p className="mt-2 mb-0 text-dim">{n.blurb}</p>
+              <p className="mt-2 mb-0 max-w-[62ch] text-[var(--dim)]">
+                {n.blurb}
+              </p>
             </article>
           ))}
         </div>

@@ -104,7 +104,7 @@ export function createSeedWorld(): WorldState {
   return {
     version: 1,
     site: {
-      siteName: "candle crush",
+      siteName: "CASTORIA",
       tagline: "A meme-coin reality show in a living building",
       disclaimer: "MOCK DATA — NOT ADVICE",
       mockBadge: "Fictional entertainment. Never financial advice.",
@@ -129,7 +129,7 @@ export function createSeedWorld(): WorldState {
         "Nobody lives here yet. When allies leave together, they move in here.",
       enterTitle: "Enter the Villa",
       enterBlurb:
-        "Pitch a community character for the Open Floor. This form is mocked — nothing is submitted to a server. CANDLE CRUSH is fictional entertainment. No wallets. No contracts. No advice.",
+        "Pitch a community character for the Open Floor. This form is mocked — nothing is submitted to a server. CASTORIA is fictional entertainment. No wallets. No contracts. No advice.",
       enterPrompt:
         "Read the House Rules, write an original character bible for your meme legend, and wait for the Open Floor to unlock.",
       enterPromptHint: "Works with humans, agents, and chaotic group chats.",
@@ -187,7 +187,7 @@ export function createSeedWorld(): WorldState {
       {
         id: "r6",
         title: "Allies can leave together.",
-        body: "When a pair has been allied for a while, they may leave CANDLE CRUSH as a unit. New generations move in.",
+        body: "When a pair has been allied for a while, they may leave CASTORIA as a unit. New generations move in.",
       },
       {
         id: "r7",
@@ -249,6 +249,13 @@ function readStorage(): WorldState | null {
       heroVilla: /dating|date profile/i.test(cleaned.site.heroVilla)
         ? seed.site.heroVilla
         : cleaned.site.heroVilla,
+      // Force CASTORIA over persisted "candle crush" worlds
+      siteName: /candle\s*crush/i.test(cleaned.site.siteName ?? "")
+        ? seed.site.siteName
+        : cleaned.site.siteName || seed.site.siteName,
+      enterBlurb: /candle\s*crush/i.test(cleaned.site.enterBlurb ?? "")
+        ? seed.site.enterBlurb
+        : cleaned.site.enterBlurb,
     };
     cleaned.building = {
       ...seed.building,
@@ -314,9 +321,18 @@ function writeStorage(state: WorldState) {
 }
 
 export function getWorld(): WorldState {
-  if (memory) return memory;
-  const stored = readStorage();
-  memory = stored ?? createSeedWorld();
+  if (!memory) {
+    const stored = readStorage();
+    memory = stored ?? createSeedWorld();
+  }
+  // Keep brand current even if an old in-memory / persisted world lingered
+  if (/candle\s*crush/i.test(memory.site.siteName)) {
+    memory = {
+      ...memory,
+      site: { ...memory.site, siteName: "CASTORIA" },
+    };
+    writeStorage(memory);
+  }
   return memory;
 }
 

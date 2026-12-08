@@ -28,8 +28,11 @@ import {
   ridePoint,
   type EscalatorLink,
 } from "@/components/villa/villa3d/escalators";
+import { ProximityChat } from "@/components/chat/ProximityChat";
+import { useTalkOptional } from "@/context/TalkContext";
 import { useClock, useWorld } from "@/context/WorldContext";
 import { BUILDING } from "@/data/venues";
+import { walkPoseRef } from "@/lib/walkPose";
 
 type CamState = {
   az: number;
@@ -537,9 +540,14 @@ export function Villa3D() {
   const moveInput = useRef({ x: 0, y: 0 });
   const enterTimer = useRef<number | null>(null);
 
+  const talk = useTalkOptional();
+
   const exitWalk = useCallback(() => {
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
     walk.current = null;
+    walkPoseRef.current = null;
+    talk?.setNearby(null);
+    talk?.closeTalk();
     enterTarget.current = null;
     setMode("orbit");
     setActiveFloor(null);
@@ -550,7 +558,7 @@ export function Villa3D() {
     cam.current.tz = 0.6;
     cam.current.dist = fitDist.current * 1.02;
     if (document.pointerLockElement) document.exitPointerLock?.();
-  }, []);
+  }, [talk]);
 
   const enterFloor = useCallback((floor: BuildingFloorIndex) => {
     const meta = getBuildingFloor(floor);
@@ -616,12 +624,27 @@ export function Villa3D() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Escape" && (mode === "walk" || mode === "entering")) {
+        if (talk?.partnerId) {
+          talk.closeTalk();
+          return;
+        }
         exitWalk();
+      }
+      if (
+        (e.code === "KeyT" || e.key === "t" || e.key === "T") &&
+        mode === "walk" &&
+        talk?.nearbyId &&
+        !talk.partnerId
+      ) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        e.preventDefault();
+        talk.openTalk(talk.nearbyId);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, exitWalk]);
+  }, [mode, exitWalk, talk]);
 
   const floorMeta = activeFloor != null ? getBuildingFloor(activeFloor) : null;
   const inWalk = mode === "walk" || mode === "entering";
@@ -731,6 +754,7 @@ export function Villa3D() {
           onEscalatorHint={setEscalatorHint}
         />
         <FloorClickBridge onEnter={enterFloor} />
+        <SyncWalkPose walk={walk} />
       </Canvas>
 
       {/* Building floor elevator */}
@@ -857,8 +881,8 @@ export function Villa3D() {
             </div>
             <div className="mt-0.5 text-[12px] text-dim">{floorMeta.blurb}</div>
             {mode === "walk" ? (
-              <div className="mt-1 font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-                Click to look · WASD move · E escalator · Esc exit
+              <div className="mt-1 text-[11px] text-[var(--faint)]">
+                Click to look · WASD move · E escalator · T talk · Esc exit
               </div>
             ) : null}
             {escalatorHint ? (
@@ -927,8 +951,35 @@ export function Villa3D() {
           Pick a floor · east escalators link F0–F3 · drag pan · shift orbit
         </div>
       ) : null}
+
+      {mode === "walk" ? <ProximityChat /> : null}
     </div>
   );
+}
+
+function SyncWalkPose({
+  walk,
+}: {
+  walk: MutableRefObject<WalkState | null>;
+}) {
+  useFrame(() => {
+    const w = walk.current;
+    if (!w) {
+      walkPoseRef.current = null;
+      return;
+    }
+    const prev = walkPoseRef.current;
+    if (
+      prev &&
+      prev.floor === w.floor &&
+      prev.x === w.x &&
+      prev.z === w.z
+    ) {
+      return;
+    }
+    walkPoseRef.current = { floor: w.floor, x: w.x, z: w.z };
+  });
+  return null;
 }
 
 function VillaClockBadge({ liveCount }: { liveCount: number }) {

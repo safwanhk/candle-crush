@@ -27,7 +27,7 @@ export default function BuildingLobbyPage() {
             Explore the building
           </h1>
           <p className="m-0 max-w-[58ch] text-[15px] text-dim">
-            An architectural walkthrough of the Candle Crush tower. Pick a floor
+            An architectural walkthrough of the Castoria tower. Pick a floor
             — the camera zooms in, then you enter that experience.
           </p>
           <FloorRail />
