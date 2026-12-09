@@ -3,7 +3,7 @@
 /* Agent positions are mutated each frame on purpose. */
 /* eslint-disable react-hooks/immutability */
 
-import { Html } from "@react-three/drei";
+import { Html, Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   startTransition,
@@ -35,11 +35,10 @@ import {
 } from "@/components/villa/villa3d/floorWalk";
 import {
   ESCALATOR_LINKS,
-  ESCALATOR_X,
   floorWanderSpot,
-  linkEnds,
-  nearLanding,
-  ridePoint,
+  ELEVATOR,
+  elevatorPoint,
+  nearElevator,
   type EscalatorLink,
 } from "@/components/villa/villa3d/escalators";
 import {
@@ -97,6 +96,8 @@ type Agent = {
     to: BuildingFloorIndex;
     t: number;
   } | null;
+  tripTo: BuildingFloorIndex | null;
+  stall: number;
   bubble: string | null;
   pulse: number;
   moving: boolean;
@@ -104,7 +105,7 @@ type Agent = {
   navGen: number;
 };
 
-const NAV_GEN = 6;
+const NAV_GEN = 9;
 
 const FIGHT_LINES = [
   "BOOM — that candle just got wicked.",
@@ -169,7 +170,8 @@ function roomBounds(c: Character): NavBounds {
 
 function agentWorldY(a: Agent) {
   if (a.ride) {
-    const p = ridePoint(a.ride.link, a.ride.from, a.ride.t);
+    const u = a.ride.t * a.ride.t * (3 - 2 * a.ride.t);
+    const p = elevatorPoint(a.ride.from, a.ride.to, u);
     return p.y - LOUNGE_Y;
   }
   let y = a.floor * BUILDING.floorH - LOUNGE_Y;
@@ -305,11 +307,15 @@ function CharacterAgent({
   const spawn = useMemo(() => characterWorld(character), [character]);
   const vibe = useMemo(() => chartReading(character), [character]);
   const group = useRef<THREE.Group>(null);
+  const labelRef = useRef<THREE.Group>(null);
+  const htmlRef = useRef<HTMLDivElement>(null);
   const walkRef = useRef(false);
   const motionRef = useRef<BeanMotion>("idle");
   const facingYawRef = useRef(0);
+  const nearCam = useRef(true);
   const { openCharacter } = useWorld();
   const showBubble = focused || !!overlay;
+  const _cam = useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state) => {
     const a = agents.current.get(character.id);
@@ -338,6 +344,20 @@ function CharacterAgent({
               ? Math.sin(state.clock.elapsedTime * 10 + a.pulse) * 0.024
               : Math.sin(state.clock.elapsedTime * 4 + a.pulse) * 0.01;
     g.position.y = agentWorldY(a) + bob;
+
+    // Cull labels / speech DOM when far — biggest FPS win on the cast
+    state.camera.getWorldPosition(_cam);
+    const dist = _cam.distanceTo(g.position);
+    const near = showBubble || dist < 28;
+    if (near !== nearCam.current) {
+      nearCam.current = near;
+      if (labelRef.current) labelRef.current.visible = near;
+      if (htmlRef.current) {
+        htmlRef.current.style.display = near && showBubble ? "block" : "none";
+      }
+    } else if (htmlRef.current) {
+      htmlRef.current.style.display = near && showBubble ? "block" : "none";
+    }
   });
 
   return (
@@ -349,7 +369,7 @@ function CharacterAgent({
         facingYawRef={facingYawRef}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <ringGeometry args={[0.22, 0.28, 32]} />
+        <ringGeometry args={[0.22, 0.28, 20]} />
         <meshBasicMaterial
           color={dating ? character.color : vibe.feelingColor}
           transparent
@@ -357,7 +377,6 @@ function CharacterAgent({
           depthWrite={false}
         />
       </mesh>
-      {/* Invisible click target */}
       <mesh
         position={[0, 0.65, 0]}
         onClick={(e) => {
@@ -374,28 +393,53 @@ function CharacterAgent({
           document.body.style.cursor = "";
         }}
       >
-        <sphereGeometry args={[0.4, 12, 12]} />
+        <sphereGeometry args={[0.4, 10, 10]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      {/* Single stable Html portal — never remount (avoids drei unmount race) */}
+
+      {/* GPU nameplate — no DOM cost */}
+      <group ref={labelRef} position={[0, 1.42, 0]}>
+        <Text
+          anchorX="center"
+          anchorY="middle"
+          fontSize={0.14}
+          color="#ffffff"
+          outlineWidth={0.012}
+          outlineColor="#0a0a12"
+          maxWidth={1.6}
+        >
+          {dating ? `${character.name} ♥` : character.name}
+        </Text>
+        <Text
+          position={[0, -0.14, 0]}
+          anchorX="center"
+          anchorY="middle"
+          fontSize={0.09}
+          color="#8b93ff"
+          outlineWidth={0.008}
+          outlineColor="#0a0a12"
+        >
+          {character.ticker}
+        </Text>
+      </group>
+
+      {/* Speech only — kept mounted, hidden when idle (avoids drei unmount races) */}
       <Html
-        position={[0, 1.55, 0]}
+        position={[0, 1.7, 0]}
         center
         distanceFactor={10}
         style={{ pointerEvents: showBubble ? "auto" : "none" }}
         zIndexRange={[100, 0]}
         sprite
       >
-        <div className="flex flex-col items-center">
+        <div
+          ref={htmlRef}
+          className="flex flex-col items-center"
+          style={{ display: showBubble ? "block" : "none" }}
+        >
           <button
             type="button"
-            className="mb-1.5 flex flex-col items-center border-0 bg-transparent p-0 transition-opacity"
-            style={{
-              opacity: showBubble ? 1 : 0,
-              pointerEvents: showBubble ? "auto" : "none",
-              height: showBubble ? "auto" : 0,
-              overflow: "hidden",
-            }}
+            className="flex flex-col items-center border-0 bg-transparent p-0"
             tabIndex={showBubble ? 0 : -1}
             onClick={() => {
               onFocus(character.id);
@@ -403,7 +447,7 @@ function CharacterAgent({
             }}
           >
             <div
-              className="w-[190px] rounded-2xl border bg-[rgba(12,10,9,0.94)] px-3 py-2 text-left text-[11px] leading-snug text-[#f4efe8]"
+              className="w-[180px] rounded-2xl border bg-[rgba(12,10,9,0.94)] px-3 py-2 text-left text-[11px] leading-snug text-[#f4efe8]"
               style={{
                 borderColor:
                   overlay?.kind === "fight"
@@ -438,18 +482,6 @@ function CharacterAgent({
               {overlay?.text ?? vibe.line}
             </div>
           </button>
-          <div
-            className="mt-1 inline-flex flex-col items-center rounded-md bg-[rgba(10,10,18,0.82)] px-2 py-1"
-            style={{ boxShadow: "0 0 0 1px rgba(255,255,255,0.12)" }}
-          >
-            <div className="whitespace-nowrap text-[12px] font-semibold tracking-[-0.02em] text-white">
-              {character.name}
-              {dating ? <span className="ml-1 text-[#ff4f7b]">♥</span> : null}
-            </div>
-            <div className="mt-0.5 text-[10px] font-medium tabular-nums tracking-[0.02em] text-[#8b93ff]">
-              {character.ticker}
-            </div>
-          </div>
         </div>
       </Html>
     </group>
@@ -514,11 +546,15 @@ function CharacterSim({
       // Seed a handful into gym + café so lower floors feel alive
       const startGym = !partnerOf.has(c.id) && h % 5 === 0;
       const startCafe = !partnerOf.has(c.id) && !startGym && h % 5 === 1;
+      const startSky =
+        !partnerOf.has(c.id) && !startGym && !startCafe && h % 7 === 2;
       const seededFloor: BuildingFloorIndex | null = startGym
         ? 1
         : startCafe
           ? 0
-          : null;
+          : startSky
+            ? 3
+            : null;
       const seedSpot =
         seededFloor != null ? floorWanderSpot(seededFloor, h) : null;
       const [sx, , sz] = characterWorld(c);
@@ -533,7 +569,7 @@ function CharacterSim({
         tz: target.z,
         path: [],
         yaw: 0,
-        speed: 1.55 + (h % 50) / 55,
+        speed: 2.35 + (h % 40) / 40,
         mode: partnerOf.has(c.id) ? "seek" : "wander",
         withId: partnerOf.get(c.id) ?? null,
         talkUntil: 0,
@@ -544,6 +580,8 @@ function CharacterSim({
         nextFight: startGym ? 1.2 + (h % 4) : 3 + (h % 8),
         floor: seededFloor ?? 2,
         ride: null,
+        tripTo: null,
+        stall: 0,
         bubble: startGym
           ? "Candle Gym — gloves up."
           : startCafe
@@ -562,12 +600,14 @@ function CharacterSim({
   const lastOverlaySig = useRef("");
   const lastNearby = useRef<CharacterId | null>(null);
   const noticedUntil = useRef(new Map<CharacterId, number>());
+  const overlayAcc = useRef(0);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
     const map = agents.current;
     const ids = characters.map((c) => c.id);
     const step = Math.min(dt, 0.05);
+    overlayAcc.current += step;
 
     // keep clash partners seeking each other across rooms (same floor)
     for (const id of ids) {
@@ -579,10 +619,16 @@ function CharacterSim({
       if (partner) {
         const other = map.get(partner);
         if (other && other.floor === a.floor) {
-          if (a.mode !== "talk" && a.mode !== "clash") {
+          if (a.mode === "wander" || a.mode === "social") {
             a.mode = "seek";
             a.withId = partner;
           }
+        } else if (a.mode === "seek") {
+          // Partner left the floor — don't freeze waiting
+          a.mode = "wander";
+          a.withId = null;
+          a.nextRepath = t;
+          a.nextTrip = Math.min(a.nextTrip, t + 1.2);
         }
       } else if (a.mode === "seek") {
         a.mode = "wander";
@@ -597,10 +643,30 @@ function CharacterSim({
       if (!a || !home) continue;
       a.moving = false;
 
-      // Escalator ride
+      if (
+        a.stall > 0.9 &&
+        a.mode !== "ride"
+      ) {
+        const freed =
+          a.floor === 2
+            ? snapSpawn(a.x + (hashId(id) % 2 === 0 ? 1.4 : -1.4), a.z)
+            : floorWanderSpot(a.floor, hashId(id) + Math.floor(t * 5));
+        a.x = freed.x;
+        a.z = freed.z;
+        a.stall = 0;
+        if (a.mode === "toEscalator") {
+          a.mode = "wander";
+          a.tripTo = null;
+          a.nextTrip = t + 5;
+        }
+        a.path = [];
+        a.nextRepath = t;
+      }
+
       if (a.mode === "ride" && a.ride) {
         a.ride.t = Math.min(1, a.ride.t + step / RIDE_SEC);
-        const p = ridePoint(a.ride.link, a.ride.from, a.ride.t);
+        const u = a.ride.t * a.ride.t * (3 - 2 * a.ride.t);
+        const p = elevatorPoint(a.ride.from, a.ride.to, u);
         a.x = p.x;
         a.z = p.z;
         a.moving = true;
@@ -617,7 +683,9 @@ function CharacterSim({
               ? null
               : a.floor === 1
                 ? "Candle Gym — gloves up."
-                : `Floor ${a.floor} vibes.`;
+                : a.floor === 0
+                  ? "Café's open."
+                  : "Sky lounge. Quieter up here.";
           if (a.bubble) a.talkUntil = t + 2.4;
           if (a.floor === 1) a.nextFight = t + 2 + (hashId(id) % 5);
         }
@@ -657,9 +725,18 @@ function CharacterSim({
               a.bubble = interactionLine(ca, cb, "fight");
             }
           }
-          // Still allow movement below — don't continue
-        } else {
-          continue;
+        } else if (a.withId && t >= a.nextRepath) {
+          // Talk while walking — a short pace, never a freeze
+          const other = map.get(a.withId);
+          if (other && other.floor === a.floor) {
+            const ang = t * 1.1 + hashId(id) * 0.17;
+            const px = other.x + Math.cos(ang) * 1.05;
+            const pz = other.z + Math.sin(ang) * 1.05;
+            const spot =
+              a.floor === 2 ? snapSpawn(px, pz) : { x: px, z: pz };
+            setPath(a, spot.x, spot.z);
+          }
+          a.nextRepath = t + 0.65;
         }
       }
 
@@ -734,9 +811,9 @@ function CharacterSim({
               : ESCALATOR_LINKS.find((l) => l.to === a.floor);
         }
         if (link) {
-          const ends = linkEnds(link);
           a.mode = "toEscalator";
-          setPath(a, ESCALATOR_X, toward === "up" ? ends.z0 : ends.z1);
+          a.tripTo = toward === "up" ? link.to : link.from;
+          setPath(a, ELEVATOR.x, ELEVATOR.z);
           a.nextRepath = t + 8;
           a.nextTrip = t + 14;
         } else {
@@ -746,16 +823,20 @@ function CharacterSim({
 
       // Arrive at escalator → ride
       if (a.mode === "toEscalator") {
-        const hit = nearLanding(a.floor, a.x, a.z);
-        if (hit && Math.hypot(a.x - a.tx, a.z - a.tz) < 0.55 && a.path.length <= 1) {
+        const atCar =
+          nearElevator(a.x, a.z) &&
+          Math.hypot(a.x - a.tx, a.z - a.tz) < 0.7 &&
+          a.path.length <= 1;
+        const dest = a.tripTo;
+        if (atCar && dest != null && dest !== a.floor) {
+          const link =
+            ESCALATOR_LINKS.find((l) => l.from === a.floor && l.to === dest) ??
+            ESCALATOR_LINKS.find((l) => l.to === a.floor && l.from === dest) ??
+            ESCALATOR_LINKS[0];
           a.mode = "ride";
-          a.ride = {
-            link: hit.link,
-            from: a.floor,
-            to: hit.target,
-            t: 0,
-          };
-          a.bubble = `Escalator → F${hit.target}`;
+          a.ride = { link, from: a.floor, to: dest, t: 0 };
+          a.tripTo = null;
+          a.bubble = `Elevator → ${["Café", "Gym", "Villa", "Sky"][dest]}`;
           continue;
         }
       }
@@ -781,17 +862,37 @@ function CharacterSim({
       // Repath / seek targets
       if (a.mode === "seek" && a.withId) {
         const other = map.get(a.withId);
-        if (other && other.floor === a.floor && t >= a.nextRepath) {
-          const mx = (a.x + other.x) * 0.5;
-          const mz = (a.z + other.z) * 0.5;
+        const arrived =
+          a.path.length === 0 && Math.hypot(a.tx - a.x, a.tz - a.z) < 0.35;
+        if (other && other.floor === a.floor && (t >= a.nextRepath || arrived)) {
           const dx = other.x - a.x;
           const dz = other.z - a.z;
           const dist = Math.hypot(dx, dz) || 1;
-          const side = hashId(id) % 2 === 0 ? 1 : -1;
-          const meetX = mx + (-dz / dist) * 0.45 * side;
-          const meetZ = mz + (dx / dist) * 0.45 * side;
-          setPath(a, meetX, meetZ);
-          a.nextRepath = t + 1.1;
+          if (dist < 1.45) {
+            let spot =
+              a.floor === 2
+                ? pickInBounds(home, hashId(id) + Math.floor(t * 3), t)
+                : floorWanderSpot(a.floor, hashId(id) + Math.floor(t * 3));
+            if (Math.hypot(spot.x - a.x, spot.z - a.z) < 1.8) {
+              const ang = t + hashId(id);
+              spot =
+                a.floor === 2
+                  ? snapSpawn(a.x + Math.cos(ang) * 2.6, a.z + Math.sin(ang) * 2.6)
+                  : floorWanderSpot(a.floor, hashId(id) + Math.floor(t * 5) + 3);
+            }
+            setPath(a, spot.x, spot.z);
+            a.nextRepath = t + 8;
+          } else {
+            const mx = (a.x + other.x) * 0.5;
+            const mz = (a.z + other.z) * 0.5;
+            const side = hashId(id) % 2 === 0 ? 1 : -1;
+            setPath(
+              a,
+              mx + (-dz / dist) * 0.55 * side,
+              mz + (dx / dist) * 0.55 * side,
+            );
+            a.nextRepath = t + 1.1;
+          }
         }
       } else if (
         a.mode !== "toEscalator" &&
@@ -832,6 +933,8 @@ function CharacterSim({
             ? 1.55
             : a.mode === "fight"
               ? 1.85
+              : a.mode === "talk" || a.mode === "clash"
+                ? 0.85
               : a.mode === "social" || a.mode === "toEscalator"
                 ? 1.35
                 : 1;
@@ -854,6 +957,14 @@ function CharacterSim({
         a.x = resolved.x;
         a.z = resolved.z;
         a.yaw = Math.atan2(dx, dz);
+      }
+      if (a.moving) a.stall = 0;
+      else if (
+        a.mode !== "talk" &&
+        a.mode !== "clash" &&
+        a.mode !== "ride"
+      ) {
+        a.stall += step;
       }
     }
 
@@ -977,29 +1088,33 @@ function CharacterSim({
       }
     }
 
-    const overlays: Overlay[] = [];
-    for (const id of ids) {
-      const a = map.get(id);
-      if (!a?.bubble) continue;
-      overlays.push({
-        id,
-        text: a.bubble,
-        kind:
-          a.mode === "clash"
-            ? "clash"
-            : a.mode === "fight"
-              ? "fight"
-              : partnerOf.has(id)
-                ? "date"
-                : a.mode === "talk"
-                  ? "talk"
-                  : "idle",
-      });
-    }
-    const sig = overlays.map((o) => `${o.id}:${o.kind}:${o.text}`).join("|");
-    if (sig !== lastOverlaySig.current) {
-      lastOverlaySig.current = sig;
-      startTransition(() => onOverlays(overlays));
+    // Throttle React overlay sync — DOM churn was a live-site lag source
+    if (overlayAcc.current >= 0.2) {
+      overlayAcc.current = 0;
+      const overlays: Overlay[] = [];
+      for (const id of ids) {
+        const a = map.get(id);
+        if (!a?.bubble) continue;
+        overlays.push({
+          id,
+          text: a.bubble,
+          kind:
+            a.mode === "clash"
+              ? "clash"
+              : a.mode === "fight"
+                ? "fight"
+                : partnerOf.has(id)
+                  ? "date"
+                  : a.mode === "talk"
+                    ? "talk"
+                    : "idle",
+        });
+      }
+      const sig = overlays.map((o) => `${o.id}:${o.kind}:${o.text}`).join("|");
+      if (sig !== lastOverlaySig.current) {
+        lastOverlaySig.current = sig;
+        startTransition(() => onOverlays(overlays));
+      }
     }
   });
 

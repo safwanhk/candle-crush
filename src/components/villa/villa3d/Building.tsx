@@ -5,6 +5,7 @@ import type { Material } from "three";
 import { BUILDING } from "@/data/venues";
 import { mat } from "@/components/villa/villa3d/textures";
 import { EscalatorBank } from "@/components/villa/villa3d/EscalatorBank";
+import { ElevatorShaft } from "@/components/villa/villa3d/ElevatorShaft";
 import { BoxingGym } from "@/components/villa/villa3d/BoxingGym";
 import { CoffeeShop } from "@/components/villa/villa3d/CoffeeShop";
 import { Floor3Open } from "@/components/villa/villa3d/OpenFloors";
@@ -102,6 +103,17 @@ export function Building({ children }: { children: ReactNode }) {
 
       <LoungePlatform y={loungeY} />
 
+      {[0, 1, 3].map((i) => (
+        <pointLight
+          key={`floor-wash-${i}`}
+          position={[cx, i * floorH + 2.4, cz]}
+          intensity={i === 0 ? 10 : 7}
+          distance={18}
+          decay={2}
+          color={i === 0 ? "#ffd2a8" : i === 1 ? "#ffb0a0" : "#d6c8ff"}
+        />
+      ))}
+
       {/* Floor 0 café + Floor 1 boxing gym + Floor 3 upper */}
       <CoffeeShop />
       <BoxingGym />
@@ -140,7 +152,9 @@ export function Building({ children }: { children: ReactNode }) {
         </mesh>
       ))}
 
-      {/* Escalators stay for walk links — hidden in orbit Singularity look */}
+      <ElevatorShaft />
+
+      {/* Cast still hops on the old bank — kept out of the shot */}
       <group visible={false}>
         <EscalatorBank />
       </group>

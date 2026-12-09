@@ -29,25 +29,24 @@ function preferReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/* —— Shared geometries (one buffer set for all beans) —— */
+/* Shared buffers — one set for the whole cast */
 const GEO = {
-  torso: new THREE.SphereGeometry(0.36, 36, 32),
-  belly: new THREE.SphereGeometry(0.3, 28, 24),
-  cheek: new THREE.SphereGeometry(0.055, 14, 12),
-  faceRim: new THREE.RingGeometry(0.22, 0.255, 48),
-  facePlate: new THREE.CircleGeometry(0.218, 48),
-  faceLogo: new THREE.CircleGeometry(0.205, 48),
-  arm: new THREE.CapsuleGeometry(0.034, 0.2, 6, 12),
-  leg: new THREE.CapsuleGeometry(0.036, 0.13, 6, 12),
-  hand: new THREE.SphereGeometry(0.05, 14, 12),
-  foot: new THREE.SphereGeometry(0.052, 14, 12),
-  ear: new THREE.SphereGeometry(0.07, 14, 12),
-  horn: new THREE.ConeGeometry(0.048, 0.14, 8),
-  crown: new THREE.TorusGeometry(0.13, 0.016, 8, 24),
-  shadeLens: new THREE.SphereGeometry(0.048, 12, 10),
+  torso: new THREE.BoxGeometry(0.46, 0.34, 0.28),
+  hood: new THREE.BoxGeometry(0.5, 0.1, 0.3),
+  neck: new THREE.CylinderGeometry(0.07, 0.09, 0.1, 10),
+  coin: new THREE.CylinderGeometry(0.32, 0.32, 0.07, 28),
+  face: new THREE.CircleGeometry(0.29, 28),
+  arm: new THREE.CapsuleGeometry(0.045, 0.22, 4, 8),
+  hand: new THREE.SphereGeometry(0.055, 10, 8),
+  leg: new THREE.CapsuleGeometry(0.05, 0.2, 4, 8),
+  foot: new THREE.BoxGeometry(0.12, 0.06, 0.18),
+  antenna: new THREE.CylinderGeometry(0.015, 0.015, 0.16, 6),
+  ear: new THREE.SphereGeometry(0.07, 10, 8),
+  horn: new THREE.ConeGeometry(0.048, 0.14, 6),
+  crown: new THREE.TorusGeometry(0.13, 0.016, 6, 16),
+  shadeLens: new THREE.SphereGeometry(0.048, 10, 8),
   shadeBridge: new THREE.BoxGeometry(0.08, 0.02, 0.02),
-  shadow: new THREE.CircleGeometry(0.2, 28),
-  blush: new THREE.SphereGeometry(0.038, 12, 10),
+  shadow: new THREE.CircleGeometry(0.22, 16),
 };
 
 const _wp = new THREE.Vector3();
@@ -62,11 +61,11 @@ function bodyMaterial(color: string) {
   const bright = isNearWhite(color);
   m = new THREE.MeshStandardMaterial({
     color,
-    roughness: bright ? 0.48 : 0.58,
+    roughness: bright ? 0.55 : 0.65,
     metalness: 0.02,
     emissive: color,
-    emissiveIntensity: bright ? 0.08 : 0.035,
-    envMapIntensity: 0.85,
+    emissiveIntensity: bright ? 0.06 : 0.03,
+    envMapIntensity: 0.35,
   });
   BODY_MATS.set(key, m);
   return m;
@@ -78,11 +77,11 @@ function accentMaterial(color: string, metal = false) {
   if (m) return m;
   m = new THREE.MeshStandardMaterial({
     color,
-    roughness: metal ? 0.28 : 0.5,
-    metalness: metal ? 0.55 : 0.05,
+    roughness: metal ? 0.32 : 0.55,
+    metalness: metal ? 0.45 : 0.04,
     emissive: metal ? color : "#000000",
-    emissiveIntensity: metal ? 0.18 : 0,
-    envMapIntensity: 0.9,
+    emissiveIntensity: metal ? 0.12 : 0,
+    envMapIntensity: 0.4,
   });
   ACCENT_MATS.set(key, m);
   return m;
@@ -90,43 +89,21 @@ function accentMaterial(color: string, metal = false) {
 
 const LIMB_MAT = new THREE.MeshStandardMaterial({
   color: "#fff4ea",
-  roughness: 0.62,
-  metalness: 0.02,
-  envMapIntensity: 0.7,
-});
-
-const FACE_RIM_MAT = new THREE.MeshStandardMaterial({
-  color: "#ffffff",
-  roughness: 0.42,
-  metalness: 0.04,
-  envMapIntensity: 0.6,
-});
-
-const FACE_PLATE_MAT = new THREE.MeshStandardMaterial({
-  color: "#f7f4ef",
-  roughness: 0.55,
-  metalness: 0.02,
-});
-
-const BLUSH_MAT = new THREE.MeshStandardMaterial({
-  color: "#ff8fb3",
   roughness: 0.7,
-  metalness: 0,
-  transparent: true,
-  opacity: 0.72,
-  depthWrite: false,
+  metalness: 0.02,
+  envMapIntensity: 0.3,
 });
 
 const SHADE_MAT = new THREE.MeshStandardMaterial({
-  color: "#1a1a1e",
-  roughness: 0.25,
-  metalness: 0.35,
+  color: "#111118",
+  roughness: 0.35,
+  metalness: 0.4,
 });
 
 const SHADOW_MAT = new THREE.MeshBasicMaterial({
-  color: "#000000",
+  color: "#050508",
   transparent: true,
-  opacity: 0.28,
+  opacity: 0.32,
   depthWrite: false,
 });
 
@@ -143,6 +120,7 @@ type AccKind =
 function accessoryFor(id: string): AccKind {
   switch (id) {
     case "doge":
+    case "shib":
       return "dogeEars";
     case "popcat":
     case "neiro":
@@ -169,75 +147,66 @@ function IdentityAccessories({
   kind: AccKind;
   accent: string;
 }) {
-  const gold = useMemo(() => accentMaterial("#e8c76a", true), []);
   const earMat = useMemo(() => accentMaterial(accent), [accent]);
-  const soft = LIMB_MAT;
+  const gold = useMemo(() => accentMaterial("#f0b45a", true), []);
 
   if (kind === "dogeEars") {
     return (
-      <group position={[0, 0.92, 0]}>
+      <group position={[0, 1.22, 0]}>
         <mesh
           geometry={GEO.ear}
-          position={[-0.16, 0.02, 0]}
-          rotation={[0.15, 0, 0.45]}
-          scale={[0.85, 1.15, 0.55]}
-          material={soft}
-          castShadow
+          position={[-0.16, 0.06, 0]}
+          scale={[1, 1.25, 0.7]}
+          material={earMat}
         />
         <mesh
           geometry={GEO.ear}
-          position={[0.16, 0.02, 0]}
-          rotation={[0.15, 0, -0.45]}
-          scale={[0.85, 1.15, 0.55]}
-          material={soft}
-          castShadow
+          position={[0.16, 0.06, 0]}
+          scale={[1, 1.25, 0.7]}
+          material={earMat}
         />
       </group>
     );
   }
   if (kind === "catEars") {
     return (
-      <group position={[0, 0.9, 0]}>
+      <group position={[0, 1.2, 0]}>
         <mesh
           geometry={GEO.horn}
           position={[-0.14, 0.04, 0]}
           rotation={[0.1, 0, 0.35]}
           material={earMat}
-          castShadow
         />
         <mesh
           geometry={GEO.horn}
           position={[0.14, 0.04, 0]}
           rotation={[0.1, 0, -0.35]}
           material={earMat}
-          castShadow
         />
       </group>
     );
   }
   if (kind === "horns") {
     return (
-      <group position={[0, 0.9, 0]}>
+      <group position={[0, 1.2, 0]}>
         <mesh
           geometry={GEO.horn}
           position={[-0.13, 0.06, 0]}
           rotation={[0.05, 0, 0.4]}
           material={gold}
-          castShadow
         />
         <mesh
           geometry={GEO.horn}
           position={[0.13, 0.06, 0]}
           rotation={[0.05, 0, -0.4]}
           material={gold}
-          castShadow
         />
       </group>
     );
   }
   if (kind === "shades") {
     return (
-      <group position={[0, 0.58, 0.3]}>
+      <group position={[0, 1.02, 0.2]}>
         <mesh
           geometry={GEO.shadeLens}
           position={[-0.07, 0, 0]}
@@ -258,10 +227,9 @@ function IdentityAccessories({
     return (
       <mesh
         geometry={GEO.crown}
-        position={[0, 0.96, 0]}
+        position={[0, 1.32, 0]}
         rotation={[Math.PI / 2, 0, 0]}
         material={gold}
-        castShadow
       />
     );
   }
@@ -269,10 +237,9 @@ function IdentityAccessories({
     return (
       <mesh
         geometry={GEO.ear}
-        position={[0, 0.98, 0]}
+        position={[0, 1.3, 0]}
         scale={[0.55, 0.85, 0.55]}
         material={earMat}
-        castShadow
       />
     );
   }
@@ -280,7 +247,7 @@ function IdentityAccessories({
     return (
       <mesh
         geometry={GEO.crown}
-        position={[0, 1.02, 0]}
+        position={[0, 1.38, 0]}
         rotation={[Math.PI / 2, 0, 0]}
         scale={0.85}
         material={gold}
@@ -291,8 +258,8 @@ function IdentityAccessories({
 }
 
 /**
- * Premium stylized meme-bean — refined silhouette, PBR materials,
- * identity accessories, idle/walk/fight motion.
+ * Upright coin-head mascot. The logo is the head. Feet plant at y = 0.
+ * Root only yaws — never tips onto its side.
  */
 export function BeanAvatar({
   character,
@@ -318,26 +285,27 @@ export function BeanAvatar({
     characterLogoSrc(character.id) ?? CHARACTER_LOGOS.doge ?? "/logos/doge.png";
   const texture = useTexture(logoSrc);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 16;
+  texture.anisotropy = 8;
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
 
   const logoMat = useMemo(() => {
-    // Unlit so portrait colors stay punchy (PBR washed them out)
-    const m = new THREE.MeshBasicMaterial({
+    return new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
       depthWrite: true,
       toneMapped: false,
     });
-    return m;
   }, [texture]);
 
   const bodyMat = useMemo(
     () => bodyMaterial(character.color),
+    [character.color],
+  );
+  const rimMat = useMemo(
+    () => accentMaterial(character.color, true),
     [character.color],
   );
   const phase = useMemo(() => (hashId(character.id) % 100) / 15, [character.id]);
@@ -349,10 +317,23 @@ export function BeanAvatar({
     if (!g) return;
 
     const motion: BeanMotion =
-      motionRef?.current ??
-      (walkRef?.current ? "walk" : "idle");
+      motionRef?.current ?? (walkRef?.current ? "walk" : "idle");
 
     g.getWorldPosition(_wp);
+    const camDist = camera.position.distanceTo(_wp);
+    // Far cast: yaw only — skip limb animation
+    if (camDist > 42 && motion === "idle") {
+      const camYaw = Math.atan2(
+        camera.position.x - _wp.x,
+        camera.position.z - _wp.z,
+      );
+      let dy = camYaw - g.rotation.y;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      g.rotation.y += dy * 0.08;
+      return;
+    }
+
     const camYaw = Math.atan2(
       camera.position.x - _wp.x,
       camera.position.z - _wp.z,
@@ -363,13 +344,11 @@ export function BeanAvatar({
     const targetYaw =
       moving && typeof faceYaw === "number" ? faceYaw : camYaw;
 
-    // Shortest-path yaw blend
     let dy = targetYaw - g.rotation.y;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
-    g.rotation.y += dy * (moving ? 0.22 : 0.1);
+    g.rotation.y += dy * (moving ? 0.55 : 0.16);
 
-    // Face plate keeps a soft bias toward the camera for logo readability
     if (face.current) {
       let fdy = camYaw - g.rotation.y;
       while (fdy > Math.PI) fdy -= Math.PI * 2;
@@ -380,168 +359,106 @@ export function BeanAvatar({
 
     const damp = reduced ? 0.25 : 1;
     const t = clock.elapsedTime;
-    const breathe = Math.sin(t * 2.2 + phase) * 0.012 * damp;
+    const breathe = Math.sin(t * 2.1 + phase) * 0.012 * damp;
 
     if (torso.current) {
       const lean =
         motion === "walk"
-          ? 0.06 * damp
+          ? 0.08 * damp
           : motion === "fight"
-            ? 0.1 * damp
+            ? 0.12 * damp
             : motion === "talk"
-              ? Math.sin(t * 3 + phase) * 0.03 * damp
-              : Math.sin(t * 1.6 + phase) * 0.015 * damp;
-      torso.current.rotation.x += (lean - torso.current.rotation.x) * 0.15;
-      const sy = 1 + breathe;
-      torso.current.scale.set(1 - breathe * 0.35, sy, 1 - breathe * 0.25);
+              ? 0.04 * damp
+              : 0.02 * damp;
+      torso.current.rotation.x += (lean - torso.current.rotation.x) * 0.18;
+      torso.current.position.y = breathe;
     }
 
     const speed =
-      motion === "fight" ? 12 : motion === "walk" ? 9.5 : motion === "talk" ? 4 : 2.6;
+      motion === "fight"
+        ? 11
+        : motion === "walk"
+          ? 8.5
+          : motion === "talk"
+            ? 3.2
+            : 1.8;
     const amp =
       motion === "fight"
-        ? 0.72 * damp
+        ? 0.85 * damp
         : motion === "walk"
-          ? 0.52 * damp
+          ? 0.62 * damp
           : motion === "talk"
-            ? 0.12 * damp
+            ? 0.22 * damp
             : 0.06 * damp;
     const swing = Math.sin(t * speed + phase) * amp;
     const punch =
-      motion === "fight" ? Math.max(0, Math.sin(t * speed + phase)) * 0.35 * damp : 0;
+      motion === "fight"
+        ? Math.max(0, Math.sin(t * speed + phase)) * 0.7 * damp
+        : 0;
 
     if (legL.current) legL.current.rotation.x = swing;
     if (legR.current) legR.current.rotation.x = -swing;
     if (armL.current) {
-      armL.current.rotation.x = -swing * 0.85 - punch;
-      armL.current.rotation.z = 0.15;
+      armL.current.rotation.x = -swing * 0.75 - punch;
+      armL.current.rotation.z = 0.08;
     }
     if (armR.current) {
-      armR.current.rotation.x = swing * 0.85 - punch * 0.4;
-      armR.current.rotation.z = -0.15;
+      armR.current.rotation.x =
+        swing * 0.75 + (motion === "talk" ? 0.35 * damp : 0);
+      armR.current.rotation.z = -0.08;
     }
   });
 
   return (
-    <group ref={root} scale={1.05}>
+    <group ref={root}>
       <group ref={torso}>
-        {/* Soft egg torso — taller silhouette */}
-        <mesh
-          geometry={GEO.torso}
-          position={[0, 0.52, 0]}
-          scale={[0.92, 1.22, 0.82]}
-          material={bodyMat}
-          castShadow
-        />
-        {/* Belly volume for intentional contour */}
-        <mesh
-          geometry={GEO.belly}
-          position={[0, 0.38, 0.04]}
-          scale={[1.05, 0.85, 0.95]}
-          material={bodyMat}
-          castShadow
-        />
-        {/* Cheek volumes — face pocket */}
-        <mesh
-          geometry={GEO.cheek}
-          position={[-0.2, 0.58, 0.22]}
-          material={bodyMat}
-          castShadow
-        />
-        <mesh
-          geometry={GEO.cheek}
-          position={[0.2, 0.58, 0.22]}
-          material={bodyMat}
-          castShadow
-        />
+        <mesh geometry={GEO.torso} position={[0, 0.58, 0]} material={bodyMat} />
+        <mesh geometry={GEO.hood} position={[0, 0.74, 0.02]} material={bodyMat} />
+        <mesh geometry={GEO.neck} position={[0, 0.84, 0]} material={LIMB_MAT} />
 
-        {/* Face mount — larger logo so the cast face reads first */}
-        <group ref={face} position={[0, 0.62, 0.34]} rotation={[-0.06, 0, 0]}>
-          <mesh geometry={GEO.faceRim} material={FACE_RIM_MAT} />
+        <group ref={face} position={[0, 1.05, 0]}>
           <mesh
-            geometry={GEO.facePlate}
-            position={[0, 0, 0.004]}
-            material={FACE_PLATE_MAT}
+            geometry={GEO.coin}
+            rotation={[Math.PI / 2, 0, 0]}
+            material={rimMat}
           />
+          <mesh geometry={GEO.face} position={[0, 0, 0.04]} material={logoMat} />
           <mesh
-            geometry={GEO.faceLogo}
-            position={[0, 0, 0.012]}
-            material={logoMat}
+            geometry={GEO.face}
+            position={[0, 0, -0.04]}
+            rotation={[0, Math.PI, 0]}
+            material={bodyMat}
           />
         </group>
 
         <IdentityAccessories kind={acc} accent={character.accent} />
+        {acc === "none" ? (
+          <mesh geometry={GEO.antenna} position={[0, 1.4, 0]} material={rimMat} />
+        ) : null}
 
-        {/* Arms */}
-        <group ref={armL} position={[-0.34, 0.5, 0]}>
-          <mesh
-            geometry={GEO.arm}
-            rotation={[0, 0, 0.85]}
-            position={[-0.11, -0.08, 0]}
-            material={LIMB_MAT}
-            castShadow
-          />
-          <mesh
-            geometry={GEO.hand}
-            position={[-0.26, -0.2, 0.02]}
-            material={LIMB_MAT}
-            castShadow
-          />
+        <group ref={armL} position={[-0.28, 0.7, 0]}>
+          <mesh geometry={GEO.arm} position={[0, -0.16, 0]} material={LIMB_MAT} />
+          <mesh geometry={GEO.hand} position={[0, -0.32, 0.02]} material={LIMB_MAT} />
         </group>
-        <group ref={armR} position={[0.34, 0.5, 0]}>
-          <mesh
-            geometry={GEO.arm}
-            rotation={[0, 0, -0.85]}
-            position={[0.11, -0.08, 0]}
-            material={LIMB_MAT}
-            castShadow
-          />
-          <mesh
-            geometry={GEO.hand}
-            position={[0.26, -0.2, 0.02]}
-            material={LIMB_MAT}
-            castShadow
-          />
+        <group ref={armR} position={[0.28, 0.7, 0]}>
+          <mesh geometry={GEO.arm} position={[0, -0.16, 0]} material={LIMB_MAT} />
+          <mesh geometry={GEO.hand} position={[0, -0.32, 0.02]} material={LIMB_MAT} />
         </group>
       </group>
 
-      {/* Legs */}
-      <group ref={legL} position={[-0.11, 0.16, 0]}>
-        <mesh
-          geometry={GEO.leg}
-          position={[0, -0.07, 0]}
-          material={LIMB_MAT}
-          castShadow
-        />
-        <mesh
-          geometry={GEO.foot}
-          position={[0, -0.17, 0.03]}
-          scale={[1.05, 0.7, 1.25]}
-          material={LIMB_MAT}
-          castShadow
-        />
+      <group ref={legL} position={[-0.12, 0.42, 0]}>
+        <mesh geometry={GEO.leg} position={[0, -0.16, 0]} material={LIMB_MAT} />
+        <mesh geometry={GEO.foot} position={[0, -0.36, 0.05]} material={rimMat} />
       </group>
-      <group ref={legR} position={[0.11, 0.16, 0]}>
-        <mesh
-          geometry={GEO.leg}
-          position={[0, -0.07, 0]}
-          material={LIMB_MAT}
-          castShadow
-        />
-        <mesh
-          geometry={GEO.foot}
-          position={[0, -0.17, 0.03]}
-          scale={[1.05, 0.7, 1.25]}
-          material={LIMB_MAT}
-          castShadow
-        />
+      <group ref={legR} position={[0.12, 0.42, 0]}>
+        <mesh geometry={GEO.leg} position={[0, -0.16, 0]} material={LIMB_MAT} />
+        <mesh geometry={GEO.foot} position={[0, -0.36, 0.05]} material={rimMat} />
       </group>
 
-      {/* Contact blob */}
       <mesh
         geometry={GEO.shadow}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.003, 0]}
+        position={[0, 0.01, 0]}
         material={SHADOW_MAT}
       />
     </group>

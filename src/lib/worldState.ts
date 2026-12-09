@@ -204,7 +204,7 @@ export function createSeedWorld(): WorldState {
       floor2Label: "Floor 2 · The Villa",
       floor0Label: "Floor 0 · Candle Café",
       floor1Label: "Floor 1 · Candle Gym",
-      floor3Label: "Floor 3",
+      floor3Label: "Floor 3 · Sky Lounge",
       showCity: true,
       showSnow: true,
       showCar: true,
@@ -273,6 +273,11 @@ function readStorage(): WorldState | null {
         /residence/i.test(cleaned.building.floor1Label)
           ? seed.building.floor1Label
           : cleaned.building.floor1Label,
+      floor3Label:
+        !cleaned.building?.floor3Label ||
+        cleaned.building.floor3Label === "Floor 3"
+          ? seed.building.floor3Label
+          : cleaned.building.floor3Label,
     };
     // Chart-mood confessionals always lead the feed
     const moodLead = buildMoodSeedFeed(cleaned.characters, "LIVE");

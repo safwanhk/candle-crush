@@ -4,9 +4,8 @@
 /* eslint-disable react-hooks/immutability */
 
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment } from "@react-three/drei";
+import { ContactShadows, PerformanceMonitor } from "@react-three/drei";
 import {
-  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -24,7 +23,9 @@ import {
   type BuildingFloorIndex,
 } from "@/components/villa/villa3d/floorWalk";
 import {
-  nearLanding,
+  ELEVATOR,
+  elevatorPoint,
+  nearElevator,
   ridePoint,
   type EscalatorLink,
 } from "@/components/villa/villa3d/escalators";
@@ -44,7 +45,8 @@ type CamState = {
 };
 
 type RideState = {
-  link: EscalatorLink;
+  kind: "elevator" | "escalator";
+  link: EscalatorLink | null;
   from: BuildingFloorIndex;
   to: BuildingFloorIndex;
   t: number;
@@ -107,14 +109,16 @@ function CameraRig({
     if (mode !== "orbit") return;
     const cam = camera as THREE.PerspectiveCamera;
     // Frame only the Singularity lounge deck
+    const stackTop = BUILDING.floorH * 3 + 2.6;
     const corners = [
       [-19.2, -11.6],
       [19.3, -11.6],
       [-19.2, 11.7],
       [19.3, 11.7],
     ].flatMap(([x, z]) => [
-      new THREE.Vector3(x, LOUNGE_Y, z),
-      new THREE.Vector3(x, LOUNGE_Y + 2.6, z),
+      new THREE.Vector3(x, 0, z),
+      new THREE.Vector3(x, LOUNGE_Y + 1.2, z),
+      new THREE.Vector3(x, stackTop, z),
     ]);
     let lo = 10;
     let hi = 220;
@@ -140,9 +144,9 @@ function CameraRig({
     }
     fitDist.current = hi;
     const small = size.width < 700;
-    state.current.az = 0.82;
-    state.current.el = 0.92;
-    state.current.ty = LOUNGE_Y + 0.35;
+    state.current.az = 0.72;
+    state.current.el = 0.62;
+    state.current.ty = BUILDING.floorH * 1.55;
     state.current.tx = 0.4;
     state.current.tz = 0.6;
     state.current.dist = small ? hi * 0.92 : hi * 1.02;
@@ -153,13 +157,34 @@ function CameraRig({
     if (mode === "walk" && walk.current) {
       const w = walk.current;
       if (w.ride) {
-        w.ride.t = Math.min(1, w.ride.t + dt / RIDE_SEC);
-        const p = ridePoint(w.ride.link, w.ride.from, w.ride.t);
+        const dur = w.ride.kind === "elevator" ? 2.15 : RIDE_SEC;
+        w.ride.t = Math.min(1, w.ride.t + dt / dur);
+        const u =
+          w.ride.t * w.ride.t * (3 - 2 * w.ride.t);
+        const p =
+          w.ride.kind === "elevator" || !w.ride.link
+            ? elevatorPoint(w.ride.from, w.ride.to, u)
+            : ridePoint(w.ride.link, w.ride.from, u);
         w.x = p.x;
         w.z = p.z;
-        w.eyeY = p.y + 1.65;
+        w.eyeY = p.y + 1.62;
         if (w.ride.t >= 1) {
           w.floor = w.ride.to;
+          if (w.ride.kind === "elevator") {
+            const meta = getBuildingFloor(w.floor);
+            const tx = meta?.spawn.x ?? BUILDING.cx;
+            const tz = meta?.spawn.z ?? BUILDING.cz;
+            const dx = tx - ELEVATOR.x;
+            const dz = tz - ELEVATOR.z;
+            const len = Math.hypot(dx, dz) || 1;
+            w.x = ELEVATOR.x + (dx / len) * 2.8;
+            w.z = ELEVATOR.z + (dz / len) * 2.8;
+            w.yaw = Math.atan2(-dx, -dz);
+            w.pitch = 0.2;
+          } else {
+            w.x = p.x;
+            w.z = p.z;
+          }
           w.ride = null;
           w.eyeY = floorEyeY(w.floor);
         }
@@ -167,10 +192,14 @@ function CameraRig({
         w.eyeY += (floorEyeY(w.floor) - w.eyeY) * Math.min(1, dt * 8);
       }
       cam.position.set(w.x, w.eyeY, w.z);
-      cam.rotation.order = "YXZ";
-      cam.rotation.y = w.yaw;
-      cam.rotation.x = w.pitch;
-      cam.rotation.z = 0;
+      cam.up.set(0, 1, 0);
+      const aheadX = -Math.sin(w.yaw);
+      const aheadZ = -Math.cos(w.yaw);
+      cam.lookAt(
+        w.x + aheadX,
+        w.eyeY - Math.tan(w.pitch) * 0.85,
+        w.z + aheadZ,
+      );
       return;
     }
 
@@ -225,7 +254,6 @@ function DragControls({
     let lx = 0;
     let ly = 0;
     let touchId: number | null = null;
-    let landingHold = 0;
     let lastHint: string | null = null;
 
     el.style.touchAction = "none";
@@ -234,16 +262,6 @@ function DragControls({
       if (hint === lastHint) return;
       lastHint = hint;
       onEscalatorHint(hint);
-    };
-
-    const startRide = (
-      w: WalkState,
-      link: EscalatorLink,
-      to: BuildingFloorIndex,
-    ) => {
-      if (w.ride) return;
-      w.ride = { link, from: w.floor, to, t: 0 };
-      setHint(`Riding escalator → Floor ${to}`);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -258,18 +276,9 @@ function DragControls({
           "ArrowDown",
           "ArrowLeft",
           "ArrowRight",
-          "KeyE",
         ].includes(e.code)
       ) {
         e.preventDefault();
-      }
-      if (e.code === "KeyE" && walk.current && !walk.current.ride) {
-        const hit = nearLanding(
-          walk.current.floor,
-          walk.current.x,
-          walk.current.z,
-        );
-        if (hit) startRide(walk.current, hit.link, hit.target);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -324,7 +333,8 @@ function DragControls({
       if (mode !== "walk" || !walk.current) return;
       if (document.pointerLockElement !== el) return;
       walk.current.yaw -= e.movementX * LOOK;
-      walk.current.pitch -= e.movementY * LOOK;
+      // movementY is negative when the cursor goes up. Positive pitch looks down.
+      walk.current.pitch += e.movementY * LOOK;
       walk.current.pitch = Math.max(-1.15, Math.min(1.15, walk.current.pitch));
     };
     const onTouchStart = (e: TouchEvent) => {
@@ -341,7 +351,7 @@ function DragControls({
         const t = e.changedTouches[i];
         if (t.identifier !== touchId) continue;
         walk.current.yaw -= (t.clientX - lx) * 0.004;
-        walk.current.pitch -= (t.clientY - ly) * 0.004;
+        walk.current.pitch += (t.clientY - ly) * 0.004;
         walk.current.pitch = Math.max(
           -1.15,
           Math.min(1.15, walk.current.pitch),
@@ -364,11 +374,14 @@ function DragControls({
       const w = walk.current;
 
       if (w.ride) {
-        // CameraRig advances ride.t — sync floor badge when finished
+        setHint(
+          w.ride.kind === "elevator"
+            ? `Elevator · floor ${w.ride.to}`
+            : `Riding · floor ${w.ride.to}`,
+        );
         if (lastFloor !== w.floor) {
           lastFloor = w.floor;
           onFloorChange(w.floor);
-          setHint(null);
         }
         return;
       }
@@ -378,20 +391,11 @@ function DragControls({
         onFloorChange(w.floor);
       }
 
-      const hit = nearLanding(w.floor, w.x, w.z);
-      if (hit) {
-        setHint(
-          `Escalator · press E or hold to ride → Floor ${hit.target}`,
-        );
-        landingHold += 0.016;
-        if (landingHold > 0.55) {
-          startRide(w, hit.link, hit.target);
-          landingHold = 0;
-        }
-      } else {
-        landingHold = 0;
-        setHint(null);
-      }
+      setHint(
+        nearElevator(w.x, w.z)
+          ? "In the elevator · pick a floor"
+          : null,
+      );
 
       let mx = moveInput.current.x;
       let mz = moveInput.current.y;
@@ -500,7 +504,7 @@ export function Villa3D() {
   );
   const [escalatorHint, setEscalatorHint] = useState<string | null>(null);
   const [pageVisible, setPageVisible] = useState(true);
-  const [dpr, setDpr] = useState<number | [number, number]>([1, 1.15]);
+  const [dpr, setDpr] = useState(1.15);
   const frameloop =
     sceneActive && pageVisible ? ("always" as const) : ("never" as const);
 
@@ -514,8 +518,8 @@ export function Villa3D() {
   useEffect(() => {
     const apply = () => {
       const w = window.innerWidth;
-      // Sharper on desktop, keep mobile light
-      setDpr(w < 900 ? [1, 1.25] : [1, 1.75]);
+      // Cap pixel ratio — high DPR was a live-site lag source
+      setDpr(w < 900 ? 1 : Math.min(1.35, window.devicePixelRatio || 1));
     };
     apply();
     window.addEventListener("resize", apply);
@@ -551,14 +555,24 @@ export function Villa3D() {
     enterTarget.current = null;
     setMode("orbit");
     setActiveFloor(null);
-    cam.current.az = 0.82;
-    cam.current.el = 0.92;
+    cam.current.az = 0.72;
+    cam.current.el = 0.62;
     cam.current.tx = 0.4;
-    cam.current.ty = LOUNGE_Y + 0.35;
+    cam.current.ty = BUILDING.floorH * 1.55;
     cam.current.tz = 0.6;
     cam.current.dist = fitDist.current * 1.02;
     if (document.pointerLockElement) document.exitPointerLock?.();
   }, [talk]);
+
+  const callElevator = useCallback((to: BuildingFloorIndex) => {
+    const w = walk.current;
+    if (!w || w.ride || w.floor === to) return;
+    w.x = ELEVATOR.x;
+    w.z = ELEVATOR.z;
+    w.ride = { kind: "elevator", link: null, from: w.floor, to, t: 0 };
+    setActiveFloor(to);
+    setEscalatorHint(`Elevator · floor ${to}`);
+  }, []);
 
   const enterFloor = useCallback((floor: BuildingFloorIndex) => {
     const meta = getBuildingFloor(floor);
@@ -587,7 +601,7 @@ export function Villa3D() {
           x: meta.spawn.x,
           z: meta.spawn.z,
           yaw: meta.spawn.yaw,
-          pitch: -0.05,
+          pitch: 0.22,
           ride: null,
           eyeY: floorEyeY(floor),
         };
@@ -660,80 +674,78 @@ export function Villa3D() {
       <Canvas
         dpr={dpr}
         frameloop={frameloop}
-        performance={{ min: 0.45, debounce: 200 }}
+        performance={{ min: 0.5, debounce: 180 }}
         gl={{
-          antialias: true,
+          antialias: dpr <= 1.15,
           powerPreference: "high-performance",
           stencil: false,
           depth: true,
           alpha: false,
         }}
-        camera={{ fov: 22, near: 0.08, far: 320, position: [45, 55, 45] }}
+        camera={{ fov: 22, near: 0.08, far: 280, position: [45, 55, 45] }}
         onCreated={({ gl, scene }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
+          gl.toneMappingExposure = 1.08;
           gl.shadowMap.enabled = false;
           scene.fog = new THREE.FogExp2("#0a0b10", 0.0065);
         }}
       >
+        <PerformanceMonitor
+          onDecline={() => setDpr((d) => Math.max(0.85, Number(d) * 0.85))}
+          onIncline={() =>
+            setDpr((d) =>
+              Math.min(
+                typeof window !== "undefined" && window.innerWidth < 900
+                  ? 1
+                  : 1.35,
+                Number(d) * 1.08,
+              ),
+            )
+          }
+        />
         <color attach="background" args={["#0a0b10"]} />
-        {/* Singularity void + soft key wash */}
-        <hemisphereLight args={["#c8d0e0", "#12141c", 0.55]} />
+        <hemisphereLight args={["#c8d0e0", "#12141c", 0.62]} />
         <directionalLight
-          intensity={1.15}
+          intensity={1.25}
           color="#fff2e0"
           position={[-18, LOUNGE_Y + 28, 12]}
         />
         <directionalLight
-          intensity={0.55}
+          intensity={0.45}
           color="#ffc8a0"
           position={[22, LOUNGE_Y + 14, 18]}
         />
-        <directionalLight
-          intensity={0.35}
-          color="#8aa4d0"
-          position={[4, LOUNGE_Y + 10, -28]}
-        />
-        <ambientLight intensity={0.22} />
-        {/* Warm lounge pools */}
+        <ambientLight intensity={0.28} />
         <pointLight
           position={[-4, LOUNGE_Y + 2.4, 0]}
-          intensity={3.8}
+          intensity={3.2}
           distance={14}
           decay={2}
           color="#ffd4a0"
         />
         <pointLight
-          position={[6, LOUNGE_Y + 2.2, 1.5]}
-          intensity={3.2}
-          distance={12}
-          decay={2}
-          color="#ffc090"
-        />
-        <pointLight
           position={[8, LOUNGE_Y + 2.0, -7]}
-          intensity={3.4}
-          distance={10}
+          intensity={2.6}
+          distance={11}
           decay={2}
           color="#ff5ec8"
         />
         <pointLight
           position={[14, LOUNGE_Y + 2.1, -7]}
-          intensity={2.8}
+          intensity={2.2}
           distance={9}
           decay={2}
           color="#6ec8ff"
         />
-        <Suspense fallback={null}>
-          <Environment preset="night" environmentIntensity={0.22} />
-        </Suspense>
+        {/* Soft ground contact only — no HDRI env (faster load + FPS) */}
         <ContactShadows
           position={[0, LOUNGE_Y - 0.01, 0]}
-          opacity={0.48}
+          opacity={0.36}
           scale={58}
-          blur={2.8}
-          far={18}
-          resolution={512}
+          blur={2.2}
+          far={14}
+          resolution={256}
+          frames={1}
           color="#050508"
         />
         <House />
@@ -757,35 +769,51 @@ export function Villa3D() {
         <SyncWalkPose walk={walk} />
       </Canvas>
 
-      {/* Building floor elevator */}
-      <div className="absolute top-12 left-3 z-[4] flex flex-col gap-1.5 max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
-        <div className="cc-glass-tight mb-1 rounded-[10px] px-2.5 py-1 font-mono text-[9px] tracking-[0.12em] text-faint uppercase">
-          Floors · escalator east
+      {/* Elevator call panel — top floor first, like a real car */}
+      <div className="absolute top-14 left-3 z-[4] w-[148px] rounded-2xl border border-white/10 bg-[rgba(8,8,12,0.88)] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
+        <div className="px-1.5 pb-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--faint)] uppercase">
+          Elevator
         </div>
-        {BUILDING_FLOORS.map((f) => {
+        {[...BUILDING_FLOORS].reverse().map((f) => {
           const on = activeFloor === f.index && inWalk;
-          const label = world.building[f.labelKey];
+          const short = ["Café", "Gym", "Villa", "Sky"][f.index];
           return (
             <button
               key={f.index}
               type="button"
-              onClick={() => enterFloor(f.index)}
-              className={`rounded-[11px] border px-2.5 py-2 text-left backdrop-blur-md transition-colors ${
+              onClick={() => {
+                if (mode === "walk" && walk.current && !walk.current.ride) {
+                  if (walk.current.floor === f.index) return;
+                  callElevator(f.index);
+                  return;
+                }
+                enterFloor(f.index);
+              }}
+              className={`mb-1 flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors last:mb-0 ${
                 on
-                  ? "border-white/25 bg-panel2 text-text shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  : "border-white/10 bg-[rgba(12,10,8,0.82)] text-dim hover:border-faint hover:text-text"
+                  ? "bg-white text-[#0a0a12]"
+                  : "text-[var(--dim)] hover:bg-white/10 hover:text-white"
               }`}
-              style={on ? { boxShadow: `inset 3px 0 0 ${f.accent}` } : undefined}
             >
-              <div
-                className="font-mono text-[10px] tracking-[0.12em] uppercase"
-                style={{ color: on ? f.accent : undefined }}
+              <span
+                className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold"
+                style={{
+                  background: on ? f.accent : "rgba(255,255,255,0.06)",
+                  color: on ? "#0a0a12" : "#fff",
+                }}
               >
-                F{f.index}
-              </div>
-              <div className="max-w-[120px] truncate text-[11px] font-medium">
-                {label}
-              </div>
+                {f.index}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium leading-none">
+                  {short}
+                </span>
+                <span
+                  className={`mt-0.5 block truncate text-[10px] leading-none ${on ? "text-black/55" : "text-[var(--faint)]"}`}
+                >
+                  {world.building[f.labelKey]}
+                </span>
+              </span>
             </button>
           );
         })}
@@ -864,7 +892,7 @@ export function Villa3D() {
 
       {/* Walk HUD */}
       {inWalk && floorMeta ? (
-        <div className="pointer-events-none absolute inset-x-0 top-3 z-[5] flex justify-center px-3">
+        <div className="pointer-events-none absolute inset-x-0 top-14 z-[5] flex justify-center px-3">
           <div
             className="rounded-[14px] border bg-[rgba(10,8,7,0.88)] px-4 py-2.5 text-center shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
             style={{ borderColor: `${floorMeta.accent}55` }}
@@ -882,7 +910,7 @@ export function Villa3D() {
             <div className="mt-0.5 text-[12px] text-dim">{floorMeta.blurb}</div>
             {mode === "walk" ? (
               <div className="mt-1 text-[11px] text-[var(--faint)]">
-                Click to look · WASD move · E escalator · T talk · Esc exit
+                Click to look · WASD move · elevator on the left · T talk · Esc exit
               </div>
             ) : null}
             {escalatorHint ? (
@@ -946,12 +974,6 @@ export function Villa3D() {
       ) : null}
 
       <VillaClockBadge liveCount={liveDates.length} />
-      {!inWalk ? (
-        <div className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 rounded-full border border-line2 bg-black/40 px-3 py-1 font-mono text-[10px] tracking-[0.08em] text-faint uppercase">
-          Pick a floor · east escalators link F0–F3 · drag pan · shift orbit
-        </div>
-      ) : null}
-
       {mode === "walk" ? <ProximityChat /> : null}
     </div>
   );
@@ -977,7 +999,12 @@ function SyncWalkPose({
     ) {
       return;
     }
-    walkPoseRef.current = { floor: w.floor, x: w.x, z: w.z };
+    walkPoseRef.current = {
+      floor: w.floor,
+      x: w.x,
+      z: w.z,
+      y: w.eyeY - 1.62,
+    };
   });
   return null;
 }

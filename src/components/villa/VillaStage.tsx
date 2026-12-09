@@ -79,8 +79,8 @@ export function VillaStage() {
       <div className="absolute bottom-3 left-3 z-[3] flex max-w-[min(440px,calc(100%-1.5rem))] flex-col gap-2 max-[980px]:right-3 max-[980px]:max-w-none">
         {dim === "3d" ? (
           <p className="max-w-[40ch] text-[12px] leading-relaxed text-[var(--faint)]">
-            Floors panel or badges open POV. East escalators move coins between
-            levels. WASD to walk, E to ride.
+            Pick a floor to walk in. From inside, the elevator on the left
+            takes you to another level. WASD to move.
           </p>
         ) : (
           <FloorRail compact />

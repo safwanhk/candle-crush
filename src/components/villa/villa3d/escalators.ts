@@ -77,6 +77,32 @@ export function ridePoint(
 
 const LANDING_R = 1.7;
 
+/** One shaft for every floor — player calls it from the floor panel. */
+export const ELEVATOR = {
+  x: x1 - 2.15,
+  z: cz + 4.6,
+  cabin: 1.55,
+};
+
+export function elevatorPoint(
+  from: BuildingFloorIndex,
+  to: BuildingFloorIndex,
+  t: number,
+) {
+  const u = Math.min(1, Math.max(0, t));
+  const y0 = floorY(from);
+  const y1 = floorY(to);
+  return {
+    x: ELEVATOR.x,
+    y: y0 + (y1 - y0) * u,
+    z: ELEVATOR.z,
+  };
+}
+
+export function nearElevator(x: number, z: number) {
+  return Math.hypot(x - ELEVATOR.x, z - ELEVATOR.z) <= ELEVATOR.cabin + 0.35;
+}
+
 export function nearLanding(
   floor: BuildingFloorIndex,
   x: number,
