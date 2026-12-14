@@ -45,13 +45,15 @@ export default function ClashPage() {
     <div className="page-shell">
       <div className="page-max grid gap-6">
         <div>
-          <div className="text-[12px] font-bold text-[var(--flamingo)]">
-            Floor 03 · The Arena
-          </div>
-          <h1 className="mt-2 text-[32px] font-semibold tracking-[-0.03em] text-[var(--text)] sm:text-[40px]">
+          <p className="label">Floor 03 · The Arena</p>
+          <h1 className="font-display mt-3 flex items-center gap-3 text-[clamp(2rem,5vw,2.75rem)] font-semibold tracking-[-0.035em] text-[var(--text)]">
+            <span
+              className="hidden h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[var(--castoria-blue)] sm:inline-block"
+              aria-hidden
+            />
             Coin Clash
           </h1>
-          <p className="mt-2 max-w-[52ch] text-[15px] text-dim">
+          <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-dim">
             Meme legends face off in cinematic confrontations. Fiction only —
             never financial advice.
           </p>
@@ -61,11 +63,11 @@ export default function ClashPage() {
         </div>
 
         {live && liveA && liveB ? (
-          <section className="relative overflow-hidden rounded-[22px] border border-[rgba(255,92,57,0.35)] bg-[#100e0c]">
+          <section className="relative overflow-hidden border border-[var(--line)] bg-[var(--panel)]">
             <div
               className="pointer-events-none absolute inset-0"
               style={{
-                background: `linear-gradient(110deg, ${liveA.accent}40 0%, transparent 40%, ${liveB.accent}40 100%)`,
+                background: `linear-gradient(110deg, ${liveA.accent}28 0%, transparent 42%, ${liveB.accent}28 100%)`,
               }}
             />
             <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
@@ -86,7 +88,7 @@ export default function ClashPage() {
               </button>
 
               <div className="text-center">
-                <div className="inline-flex rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
+                <div className="inline-flex border border-accent/40 bg-accent/10 px-3 py-1 text-[11px] tracking-[0.14em] text-accent uppercase">
                   Live clash
                 </div>
                 <div className="mt-3 text-[40px] font-semibold tracking-[-0.04em] text-text">
@@ -101,12 +103,12 @@ export default function ClashPage() {
                     style={{ width: `${live.progress * 100}%` }}
                   />
                 </div>
-                <p className="mx-auto mt-4 max-w-[36ch] text-[13px] text-[#d8d0c6]">
+                <p className="mx-auto mt-4 max-w-[36ch] text-[13px] text-[var(--dim)]">
                   {live.latestLine}
                 </p>
                 <button
                   type="button"
-                  className="mt-4 inline-flex h-10 items-center rounded-[11px] bg-accent px-4 text-[13px] font-semibold text-[#1a0905]"
+                  className="mt-4 inline-flex h-10 items-center bg-accent px-4 text-[13px] font-semibold text-[var(--accent-ink)]"
                   onClick={() => {
                     const match = episodes.find(
                       (e) =>
@@ -149,9 +151,9 @@ export default function ClashPage() {
               key={k}
               type="button"
               onClick={() => setFilter(k)}
-              className={`rounded-full border px-3 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase ${
+              className={`border px-3 py-1.5 text-[10px] tracking-[0.08em] uppercase ${
                 filter === k
-                  ? "border-text bg-text text-[#0b0908]"
+                  ? "border-accent bg-accent text-[var(--accent-ink)]"
                   : "border-line2 text-dim hover:text-text"
               }`}
             >
@@ -176,7 +178,7 @@ export default function ClashPage() {
                   key={ep.id}
                   type="button"
                   onClick={() => openEpisode(ep.id)}
-                  className="overflow-hidden rounded-[18px] border border-line bg-panel text-left transition-colors hover:border-line2"
+                  className="overflow-hidden border border-line bg-panel text-left transition-colors hover:border-[rgba(60,60,250,0.35)]"
                 >
                   <div
                     className="relative aspect-[16/7]"
@@ -186,12 +188,12 @@ export default function ClashPage() {
                   >
                     <div className="absolute inset-0 flex items-center justify-between px-6">
                       <CharacterLogo character={a} size={56} />
-                      <span className="font-mono text-[13px] tracking-[0.2em] text-white/90">
+                      <span className="text-[13px] tracking-[0.2em] text-white/90">
                         VS
                       </span>
                       <CharacterLogo character={b} size={56} />
                     </div>
-                    <span className="absolute top-3 left-3 rounded-full border border-white/20 bg-black/45 px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-white uppercase backdrop-blur-sm">
+                    <span className="absolute top-3 left-3 border border-white/20 bg-black/45 px-2.5 py-1 text-[10px] tracking-[0.1em] text-white uppercase">
                       {clashKindLabel(ep.kind)}
                     </span>
                   </div>
@@ -200,7 +202,7 @@ export default function ClashPage() {
                     <div className="mt-1 text-[12.5px] text-dim">
                       {a.name} × {b.name} · {roomLabel(ep.where)}
                     </div>
-                    <p className="mt-2 mb-0 line-clamp-2 text-[13px] text-[#c9c0b4]">
+                    <p className="mt-2 mb-0 line-clamp-2 text-[13px] text-[var(--dim)]">
                       {ep.narrative ?? ep.reason ?? ep.rivalry}
                     </p>
                   </div>

@@ -8,6 +8,7 @@ import {
   brushedSteel,
   ceramicWarm,
   darkMetal,
+  glassRoof,
   glassWindow,
   limestone,
   paintDark,
@@ -190,11 +191,11 @@ function CeilingStructure({ accent }: { accent: string }) {
   const beams = [-6, -2, 2, 6];
   return (
     <group>
-      {/* Ceiling plane */}
+      {/* Glass roof — orbit camera looks down into the floor */}
       <B
-        args={[width - 1.6, 0.08, depth - 1.6]}
-        position={[cx, 2.78, cz]}
-        material={mat("#ebe4d8", { roughness: 0.9 })}
+        args={[width - 1.6, 0.06, depth - 1.6]}
+        position={[cx, 2.82, cz]}
+        material={glassRoof}
         castShadow={false}
       />
       {beams.map((dx) => (
@@ -232,7 +233,7 @@ function CeilingStructure({ accent }: { accent: string }) {
   );
 }
 
-function FloorGrout({ tint }: { tint: string }) {
+function FloorGrout({ tint, glass }: { tint: string; glass?: boolean }) {
   const floor = useMemo(
     () =>
       mat("#fff", {
@@ -249,12 +250,22 @@ function FloorGrout({ tint }: { tint: string }) {
   );
   return (
     <group>
-      <B
-        args={[width - 1.2, 0.06, depth - 1.2]}
-        position={[cx, 0.04, cz]}
-        material={floor}
-        castShadow={false}
-      />
+      {!glass && (
+        <B
+          args={[width - 1.2, 0.06, depth - 1.2]}
+          position={[cx, 0.04, cz]}
+          material={floor}
+          castShadow={false}
+        />
+      )}
+      {glass && (
+        <B
+          args={[width - 1.2, 0.04, depth - 1.2]}
+          position={[cx, 0.03, cz]}
+          material={glassRoof}
+          castShadow={false}
+        />
+      )}
       {/* Sparse grout lines — visual scale without heavy draw cost */}
       {[-8, -4, 0, 4, 8].map((dx) => (
         <B
@@ -284,19 +295,22 @@ function OpenDeck({
   floorTint,
   title: _title,
   glass,
+  glassFloor = false,
 }: {
   y: number;
   accent: string;
   floorTint: string;
   title: string;
   glass: THREE.Material;
+  /** Top deck doubles as the villa roof — keep it clear so rooms show from orbit. */
+  glassFloor?: boolean;
 }) {
   void _title;
   const rug = useMemo(() => mat(accent, { roughness: 0.95 }), [accent]);
 
   return (
     <group position={[0, y, 0]}>
-      <FloorGrout tint={floorTint} />
+      <FloorGrout tint={floorTint} glass={glassFloor} />
       <B
         args={[width * 0.42, 0.03, depth * 0.22]}
         position={[cx - 2, 0.08, cz]}
@@ -569,6 +583,7 @@ export function Floor3Open() {
         floorTint="#1e1a22"
         title="Floor 3 · Upper Lounge"
         glass={glassWindow}
+        glassFloor
       />
       <group position={[0, y, 0]}>
         <Sofa position={[cx - 8, 0, cz + 1]} color="#4a3560" width={2.8} />

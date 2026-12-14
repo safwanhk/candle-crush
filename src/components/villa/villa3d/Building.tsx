@@ -107,12 +107,19 @@ export function Building({ children }: { children: ReactNode }) {
         <pointLight
           key={`floor-wash-${i}`}
           position={[cx, i * floorH + 2.4, cz]}
-          intensity={i === 0 ? 10 : 7}
+          intensity={i === 0 ? 9 : 6.5}
           distance={18}
           decay={2}
-          color={i === 0 ? "#ffd2a8" : i === 1 ? "#ffb0a0" : "#d6c8ff"}
+          color={i === 0 ? "#ffc898" : i === 1 ? "#ff98a8" : "#8a9aff"}
         />
       ))}
+      <pointLight
+        position={[cx, loungeY + 2.55, cz]}
+        intensity={8}
+        distance={20}
+        decay={2}
+        color="#3c3cfa"
+      />
 
       {/* Floor 0 café + Floor 1 boxing gym + Floor 3 upper */}
       <CoffeeShop />

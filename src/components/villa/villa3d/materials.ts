@@ -92,18 +92,18 @@ export const concrete = mat("#6a6560", {
   envMapIntensity: 0.45,
 });
 
-/** Warm painted plaster interior */
-export const plasterWarm = mat("#e8dfd2", {
-  roughness: 0.82,
-  metalness: 0,
-  envMapIntensity: 0.4,
+/** Cool architectural trim — penthouse charcoal, not cream */
+export const plasterWarm = mat("#3a3848", {
+  roughness: 0.62,
+  metalness: 0.08,
+  envMapIntensity: 0.72,
 });
 
 /** Dark architectural paint */
-export const paintDark = mat("#2a2622", {
-  roughness: 0.7,
-  metalness: 0.08,
-  envMapIntensity: 0.5,
+export const paintDark = mat("#26222a", {
+  roughness: 0.68,
+  metalness: 0.1,
+  envMapIntensity: 0.58,
 });
 
 /** Clear architectural glass (Physical transmission) */
@@ -146,6 +146,16 @@ export const glassWindow = new THREE.MeshStandardMaterial({
   envMapIntensity: 1.35,
 });
 
+/** Roof panes — a light veil so orbit viewers see the rooms underneath */
+export const glassRoof = new THREE.MeshBasicMaterial({
+  color: "#e7f3ff",
+  transparent: true,
+  opacity: 0.1,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  toneMapped: false,
+});
+
 /** Ceramic / tile accent */
 export const ceramicWarm = mat("#e4d8c8", {
   roughness: 0.35,
@@ -168,4 +178,4 @@ export const emitAccent = (hex: string, intensity = 1.4) =>
   glowMat(hex, intensity);
 
 /** Soft white architectural wash */
-export const emitWash = (intensity = 0.55) => glowMat("#fff2e0", intensity);
+export const emitWash = (intensity = 0.55) => glowMat("#dce2f8", intensity);

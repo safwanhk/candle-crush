@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Avatar } from "@/components/characters/Avatar";
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
 import { ModalFrame } from "@/components/ui/primitives";
@@ -12,10 +13,20 @@ import {
 } from "@/data/market";
 import { statusLabel } from "@/lib/format";
 
-/** Optional profile media by character id */
-const PROFILE_VIDEO: Record<string, string> = {
-  pepe: "/media/pepe.mp4",
-};
+const CharacterPreview3D = dynamic(
+  () =>
+    import("@/components/characters/CharacterPreview3D").then(
+      (m) => m.CharacterPreview3D,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="absolute inset-0 grid place-items-center bg-[#08080e] text-[13px] text-[var(--dim)]">
+        Loading 3D…
+      </div>
+    ),
+  },
+);
 
 export function CharacterModal() {
   const { selectedId, closeCharacter, openCharacter, findCharacter, couples } =
@@ -33,60 +44,48 @@ export function CharacterModal() {
   });
   const mood = reading.mood;
   const rels = couples.filter((e) => e.a === c.id || e.b === c.id);
-  const videoSrc = PROFILE_VIDEO[c.id];
 
   return (
     <ModalFrame
       open
       onClose={closeCharacter}
       labelledBy="character-modal-title"
-      className="grid max-h-[min(860px,100%)] w-[min(920px,100%)] overflow-hidden rounded-[18px] border border-line2 bg-panel max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[360px_1fr]"
+      className="grid max-h-[min(900px,100%)] w-[min(980px,100%)] overflow-hidden border border-[rgba(65,88,255,0.22)] bg-[var(--panel)] max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[420px_1fr]"
     >
         <button
           type="button"
-          className="absolute top-3 right-3 z-[2] grid h-8 w-8 place-items-center rounded-full border border-line2 bg-[rgba(10,10,10,0.7)] text-dim hover:text-text"
+          className="absolute top-3 right-3 z-[2] grid h-8 w-8 place-items-center border border-[var(--line2)] bg-black/75 text-[var(--dim)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text)]"
           aria-label="Close"
           onClick={closeCharacter}
         >
           ✕
         </button>
 
-        <div className="relative grid min-h-[280px] place-items-center overflow-hidden bg-[#0d0b0a] max-[980px]:h-[min(78vw,460px)]">
-          {videoSrc ? (
-            <video
-              key={videoSrc}
-              className="absolute inset-0 h-full w-full object-cover"
-              src={videoSrc}
-              autoPlay
-              muted
-              loop
-              playsInline
-              aria-label={`${c.name} profile video`}
-            />
-          ) : (
-            <>
-              <CharacterLogo character={c} size={200} rounded="full" />
-            </>
-          )}
-          <div className="absolute right-0 bottom-0 left-0 z-[1] bg-gradient-to-t from-black/85 to-transparent p-5 pt-16">
+        <div className="relative min-h-[340px] overflow-hidden bg-[#07070c] max-[980px]:h-[min(78vw,500px)]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[2px] bg-[linear-gradient(90deg,transparent,var(--castoria-blue),transparent)]" />
+          <CharacterPreview3D key={c.id} character={c} />
+          <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-[1] bg-gradient-to-t from-black/92 via-black/50 to-transparent p-5 pt-24">
             <div className="mb-3">
-              <CharacterLogo character={c} size={44} rounded="full" />
+              <CharacterLogo character={c} size={42} rounded="full" />
             </div>
             <div
               id="character-modal-title"
-              className="text-[30px] font-semibold tracking-[-0.03em] leading-[1.05]"
+              className="font-display text-[30px] font-semibold tracking-[-0.03em] leading-[1.05]"
             >
               {c.name}
             </div>
-            <div className="text-dim">
+            <div className="text-[var(--dim)]">
               {c.archetype ?? `${c.madeBy}'s chaos gremlin`}
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <span className="rounded-full border border-line2 bg-black/75 px-2 py-1 font-mono text-[10.5px] tracking-[0.05em] text-dim uppercase">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <span className="border border-[rgba(65,88,255,0.4)] bg-black/75 px-2 py-1 text-[10.5px] tracking-[0.05em] text-[var(--castoria-blue-light)] uppercase">
                 {c.ticker}
               </span>
-              <span className="rounded-[5px] border border-[rgba(110,217,160,0.4)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.04em] text-good">
+              <span className="border border-[rgba(110,201,160,0.4)] px-1.5 py-0.5 text-[10px] tracking-[0.04em] text-[var(--good)]">
                 Gen {c.gen}
+              </span>
+              <span className="border border-[var(--line2)] bg-black/60 px-1.5 py-0.5 text-[10px] tracking-[0.04em] text-[var(--faint)] uppercase">
+                Vinyl 3D
               </span>
             </div>
           </div>

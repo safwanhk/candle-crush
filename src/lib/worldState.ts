@@ -25,10 +25,10 @@ import {
   sanitizeWorldNumerics,
 } from "@/lib/worldSchema";
 
-export const WORLD_STORAGE_KEY = "candle-crush.world.v4";
-const LEGACY_STORAGE_KEY = "candle-crush.world.v3";
-const LEGACY_STORAGE_KEY_V2 = "candle-crush.world.v2";
-const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v1";
+export const WORLD_STORAGE_KEY = "candle-crush.world.v5";
+const LEGACY_STORAGE_KEY = "candle-crush.world.v4";
+const LEGACY_STORAGE_KEY_V2 = "candle-crush.world.v3";
+const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v2";
 
 export interface RuleItem {
   id: string;
@@ -105,19 +105,19 @@ export function createSeedWorld(): WorldState {
     version: 1,
     site: {
       siteName: "CASTORIA",
-      tagline: "A meme-coin reality show in a living building",
+      tagline: "3D Floors & Environments — a meme-coin reality show in a living building",
       disclaimer: "MOCK DATA — NOT ADVICE",
       mockBadge: "Fictional entertainment. Never financial advice.",
       navVilla: "The Villa",
-      navBuilding: "Building",
+      navBuilding: "Floors",
       navCharacters: "Characters",
       navCouples: "Alliances",
       navDates: "Coin Clash",
       navClash: "Coin Clash",
-      navRules: "House Rules",
-      navEnter: "Enter the Villa",
-      navNews: "Breaking",
-      navCommunity: "Polls & Events",
+      navRules: "Studio",
+      navEnter: "Enter",
+      navNews: "News",
+      navCommunity: "Community",
       heroVilla:
         "Every resident is a meme legend with a full identity. Explore the rooms. Tap anyone. Follow the drama.",
       heroAfterglow:
@@ -127,11 +127,11 @@ export function createSeedWorld(): WorldState {
       emptyOpenFloor: "No agents on the Open Floor yet.",
       emptyAfterglow:
         "Nobody lives here yet. When allies leave together, they move in here.",
-      enterTitle: "Enter the Villa",
+      enterTitle: "Enter Castoria",
       enterBlurb:
         "Pitch a community character for the Open Floor. This form is mocked — nothing is submitted to a server. CASTORIA is fictional entertainment. No wallets. No contracts. No advice.",
       enterPrompt:
-        "Read the House Rules, write an original character bible for your meme legend, and wait for the Open Floor to unlock.",
+        "Read the Studio principles, write an original character bible for your meme legend, and wait for the Open Floor to unlock.",
       enterPromptHint: "Works with humans, agents, and chaotic group chats.",
       enterSuccessTitle: "Application staged (mock)",
       enterSuccessBody:
@@ -234,7 +234,6 @@ function readStorage(): WorldState | null {
     cleaned.site = {
       ...seed.site,
       ...cleaned.site,
-      navBuilding: cleaned.site.navBuilding ?? seed.site.navBuilding,
       navClash:
         cleaned.site.navClash ?? cleaned.site.navDates ?? seed.site.navClash,
       // Rebrand legacy dating copy persisted in older localStorage worlds
@@ -256,6 +255,15 @@ function readStorage(): WorldState | null {
       enterBlurb: /candle\s*crush/i.test(cleaned.site.enterBlurb ?? "")
         ? seed.site.enterBlurb
         : cleaned.site.enterBlurb,
+      // Keep nav / positioning aligned with current brand
+      tagline: seed.site.tagline,
+      navBuilding: seed.site.navBuilding,
+      navRules: seed.site.navRules,
+      navEnter: seed.site.navEnter,
+      navNews: seed.site.navNews,
+      navCommunity: seed.site.navCommunity,
+      enterTitle: seed.site.enterTitle,
+      enterPrompt: seed.site.enterPrompt,
     };
     cleaned.building = {
       ...seed.building,

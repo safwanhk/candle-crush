@@ -29,10 +29,10 @@ export function WalkHUD({
     <div className="pointer-events-none absolute inset-0 z-10 text-text">
       {/* Top bar */}
       <div className="pointer-events-auto absolute top-0 right-0 left-0 flex items-start justify-between gap-3 p-3 sm:p-4">
-        <div className="rounded-[14px] border border-line2 bg-[rgba(10,8,7,0.88)] px-3 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)] backdrop-blur-md">
+        <div className="rounded-[6px] border border-[rgba(60,60,250,0.28)] bg-[rgba(8,8,14,0.92)] px-3 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
           <div
-            className="font-mono text-[10px] tracking-[0.14em] uppercase"
-            style={{ color: floor.accent }}
+            className="text-[10px] font-medium tracking-[0.14em] uppercase"
+            style={{ color: "var(--accent)" }}
           >
             POV walkthrough · Floor {floor.index}
           </div>
@@ -54,13 +54,13 @@ export function WalkHUD({
           <button
             type="button"
             onClick={onExit}
-            className="rounded-[11px] border border-line2 bg-[rgba(10,8,7,0.88)] px-3 py-2 text-[12px] text-dim backdrop-blur-md hover:text-text"
+            className="rounded-[4px] border border-[var(--line2)] bg-[rgba(8,8,14,0.92)] px-3 py-2 text-[12px] text-dim hover:text-text"
           >
             Exit walkthrough
           </button>
           <Link
             href={floor.href}
-            className="rounded-[11px] border px-3 py-2 text-[12px] backdrop-blur-md"
+            className="rounded-[4px] border px-3 py-2 text-[12px]"
             style={{
               borderColor: `${floor.accent}55`,
               color: floor.accent,
@@ -89,7 +89,7 @@ export function WalkHUD({
 
       {/* Click to look */}
       {lockedHint ? (
-        <div className="pointer-events-none absolute top-[42%] left-1/2 w-[min(320px,86vw)] -translate-x-1/2 rounded-[14px] border border-line2 bg-[rgba(10,8,7,0.9)] px-4 py-3 text-center text-[13px] text-dim backdrop-blur-md">
+        <div className="pointer-events-none absolute top-[42%] left-1/2 w-[min(320px,86vw)] -translate-x-1/2 rounded-[6px] border border-[rgba(60,60,250,0.28)] bg-[rgba(8,8,14,0.92)] px-4 py-3 text-center text-[13px] text-dim">
           Click the scene to look around ·{" "}
           <span className="text-text">WASD</span> to walk · Esc releases mouse
         </div>
@@ -101,10 +101,10 @@ export function WalkHUD({
           <Link
             key={f.id}
             href={`/building/walk/${f.id}`}
-            className={`shrink-0 rounded-[11px] border px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] uppercase backdrop-blur-md ${
+            className={`shrink-0 rounded-[4px] border px-2.5 py-1.5 text-[10px] tracking-[0.08em] uppercase ${
               f.id === floor.id
-                ? "border-white/25 bg-panel2 text-text"
-                : "border-line2 bg-[rgba(10,8,7,0.75)] text-dim"
+                ? "border-[rgba(60,60,250,0.45)] bg-panel2 text-text"
+                : "border-line2 bg-[rgba(8,8,14,0.82)] text-dim"
             }`}
             style={
               f.id === floor.id
@@ -158,7 +158,7 @@ function Pad({
   return (
     <button
       type="button"
-      className="grid h-12 w-12 place-items-center rounded-[12px] border border-line2 bg-[rgba(10,8,7,0.85)] text-[14px] text-text"
+      className="grid h-12 w-12 place-items-center rounded-[4px] border border-[var(--line2)] bg-[rgba(8,8,14,0.9)] text-[14px] text-text"
       onTouchStart={(e) => {
         e.preventDefault();
         onPress();

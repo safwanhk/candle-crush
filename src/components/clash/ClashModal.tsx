@@ -24,11 +24,11 @@ export function ClashModal() {
       open
       onClose={closeEpisode}
       labelledBy="clash-modal-title"
-      className="flex max-h-[min(780px,calc(100vh-40px))] w-[min(720px,100%)] flex-col overflow-hidden rounded-[18px] border border-line2 bg-panel"
+      className="flex max-h-[min(780px,calc(100vh-40px))] w-[min(720px,100%)] flex-col overflow-hidden border border-[rgba(60,60,250,0.28)] bg-panel"
     >
       <button
         type="button"
-        className="absolute top-3 right-3 z-[2] grid h-8 w-8 place-items-center rounded-full border border-line2 bg-[rgba(10,10,10,0.7)] text-dim"
+        className="absolute top-3 right-3 z-[2] grid h-8 w-8 place-items-center border border-line2 bg-[rgba(8,8,14,0.85)] text-dim"
         aria-label="Close"
         onClick={closeEpisode}
       >
@@ -41,7 +41,7 @@ export function ClashModal() {
           background: `linear-gradient(135deg, ${a.accent}33, transparent 45%, ${b.accent}33)`,
         }}
       >
-        <div className="font-mono text-[10px] tracking-[0.14em] text-accent uppercase">
+        <div className="text-[10px] font-medium tracking-[0.14em] text-accent uppercase">
           Coin Clash · {clashKindLabel(selectedEpisode.kind)}
         </div>
         <h2 id="clash-modal-title" className="mt-2 text-[22px] font-semibold tracking-[-0.02em]">
@@ -62,7 +62,7 @@ export function ClashModal() {
               {a.name}
             </div>
           </button>
-          <div className="font-mono text-[18px] text-accent">VS</div>
+          <div className="text-[18px] font-semibold tracking-[0.12em] text-accent">VS</div>
           <button
             type="button"
             className="text-center"
@@ -84,7 +84,7 @@ export function ClashModal() {
           </p>
         ) : null}
         {selectedEpisode.narrative ? (
-          <p className="m-0 text-[14px] leading-relaxed text-[#d8d0c6]">
+          <p className="m-0 text-[14px] leading-relaxed text-[var(--dim)]">
             {selectedEpisode.narrative}
           </p>
         ) : null}

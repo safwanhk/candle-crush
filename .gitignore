@@ -43,5 +43,9 @@ next-env.d.ts
 # reference inspection only (never ship)
 /_ref_singularity_inspect/
 
+# local scratch / oversized originals
+/tmp/
+/public/models/original/
+
 .vercel
 .env*

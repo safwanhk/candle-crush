@@ -1,6 +1,7 @@
 "use client";
 
-import { characterLogoSrc } from "@/data/logos";
+import Image from "next/image";
+import { CHARACTER_LOGOS, LOGO_VERSION } from "@/data/logos";
 import type { Character } from "@/lib/types";
 
 /** Coin medallion — crisp logo on a light plate with a color rim. */
@@ -18,10 +19,10 @@ export function CharacterLogo({
   /** White plate + rim. Turn off only for nested use. */
   framed?: boolean;
 }) {
-  const src = characterLogoSrc(character.id);
-  const radius = rounded === "full" ? "9999px" : `${Math.max(6, size * 0.18)}px`;
+  // Path only — next/image rejects local query strings; version via key
+  const src = CHARACTER_LOGOS[character.id];
+  const radius = rounded === "full" ? "9999px" : `${Math.max(4, size * 0.14)}px`;
   const pad = framed ? Math.max(2, Math.round(size * 0.06)) : 0;
-  // Slight inset so horns/ears survive circular crop without letterboxing
   const coverScale = 0.92;
 
   return (
@@ -31,7 +32,7 @@ export function CharacterLogo({
         width: size,
         height: size,
         borderRadius: radius,
-        background: framed ? "#f4f6f3" : character.color,
+        background: framed ? "#f7f7fb" : character.color,
         boxShadow: framed
           ? `inset 0 0 0 ${Math.max(1.5, size * 0.035)}px ${character.color}, 0 0 0 1px rgba(0,0,0,0.35)`
           : undefined,
@@ -40,8 +41,8 @@ export function CharacterLogo({
       aria-hidden
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
+          key={LOGO_VERSION}
           src={src}
           alt=""
           width={size}
@@ -53,7 +54,6 @@ export function CharacterLogo({
             transformOrigin: "center",
           }}
           draggable={false}
-          decoding="async"
         />
       ) : (
         <span

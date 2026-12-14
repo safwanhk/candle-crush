@@ -23,16 +23,16 @@ export default function NewsPage() {
           {world.news.map((n) => (
             <article
               key={n.id}
-              className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-5 py-4 shadow-[var(--shadow-hard)]"
+              className="border border-[var(--line)] bg-[var(--panel)] px-5 py-4"
             >
               <div className="mb-2 flex items-center gap-2">
                 {n.tag === "BREAKING" ? (
                   <span className="broadcast-live">Live</span>
                 ) : (
                   <span
-                    className={`rounded-[var(--radius-chip)] border-2 border-[var(--ink)] px-2 py-0.5 text-[11px] font-bold ${
+                    className={`px-2 py-0.5 text-[11px] font-medium tracking-[0.08em] uppercase ${
                       n.tag === "RUMOR"
-                        ? "bg-[var(--sun)] text-[var(--ink)]"
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                         : "bg-[var(--panel2)] text-[var(--dim)]"
                     }`}
                   >

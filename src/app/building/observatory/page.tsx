@@ -14,7 +14,7 @@ export default function ObservatoryFloorPage() {
     <div className="page-shell">
       <div className="page-max grid gap-6">
         <FloorHero floor={floor} />
-        <p className="m-0 rounded-[14px] border border-line2 bg-panel px-4 py-3 text-[13px] text-dim">
+        <p className="m-0 border border-line2 bg-panel px-4 py-3 text-[13px] text-dim">
           Personality readings are mapped from{" "}
           <span className="text-gold">MOCK</span> market snapshots for
           entertainment only — not advice, not predictions. Tape as of{" "}
@@ -35,7 +35,7 @@ export default function ObservatoryFloorPage() {
                 key={c.id}
                 type="button"
                 onClick={() => openCharacter(c.id)}
-                className="rounded-[16px] border border-line bg-panel p-4 text-left transition-colors hover:border-line2"
+                className="border border-line bg-panel p-4 text-left transition-colors hover:border-[rgba(60,60,250,0.35)]"
               >
                 <div className="flex items-center gap-3">
                   <CharacterLogo character={c} size={48} />

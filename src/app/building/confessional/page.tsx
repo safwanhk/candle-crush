@@ -26,7 +26,7 @@ export default function ConfessionalFloorPage() {
               return (
                 <article
                   key={ev.id}
-                  className="flex gap-3 rounded-[16px] border border-line bg-panel p-4"
+                  className="flex gap-3 border border-line bg-panel p-4"
                 >
                   <button type="button" onClick={() => openCharacter(from.id)}>
                     <CharacterLogo character={from} size={42} />
@@ -41,7 +41,7 @@ export default function ConfessionalFloorPage() {
                       >
                         {from.name}
                       </button>
-                      <span className="rounded-[5px] border border-line2 px-1.5 py-0.5 font-mono text-[10px] text-dim uppercase">
+                      <span className="border border-line2 px-1.5 py-0.5 text-[10px] text-dim uppercase">
                         {ev.kind === "dates" ? "clash" : ev.kind}
                       </span>
                       <span className="ml-auto font-mono text-[11px] text-faint">

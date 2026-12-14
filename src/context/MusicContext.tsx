@@ -54,14 +54,15 @@ interface MusicContextValue {
 
 const MusicContext = createContext<MusicContextValue | null>(null);
 
+/** Default ON — only muted if the user previously chose mute */
 function readStoredMute(): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return false;
   try {
     const v = localStorage.getItem(MUTE_KEY);
-    if (v == null) return true; // start muted until user chooses sound
+    if (v == null) return false;
     return v === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -83,7 +84,6 @@ function loadYoutubeApi(): Promise<YtNamespace> {
       tag.src = "https://www.youtube.com/iframe_api";
       document.head.appendChild(tag);
     }
-    // If script already loaded between checks
     const poll = window.setInterval(() => {
       if (window.YT?.Player) {
         window.clearInterval(poll);
@@ -93,14 +93,23 @@ function loadYoutubeApi(): Promise<YtNamespace> {
   });
 }
 
+function applyMute(player: YtPlayer, muted: boolean) {
+  player.playVideo();
+  if (muted) player.mute();
+  else player.unMute();
+}
+
 export function MusicProvider({ children }: { children: ReactNode }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YtPlayer | null>(null);
+  const wantSoundRef = useRef(true);
   const [ready, setReady] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
-    setMuted(readStoredMute());
+    const stored = readStoredMute();
+    setMuted(stored);
+    wantSoundRef.current = !stored;
   }, []);
 
   useEffect(() => {
@@ -108,16 +117,31 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const host = hostRef.current;
     if (!host) return;
 
+    const unlockSound = () => {
+      if (cancelled || !wantSoundRef.current) return;
+      const player = playerRef.current;
+      if (!player) return;
+      try {
+        applyMute(player, false);
+        setMuted(false);
+      } catch {
+        /* ignore */
+      }
+    };
+
     loadYoutubeApi().then((YT) => {
       if (cancelled || !hostRef.current) return;
       const startMuted = readStoredMute();
+      wantSoundRef.current = !startMuted;
+
       playerRef.current = new YT.Player(hostRef.current, {
         videoId: YT_VIDEO_ID,
         width: 0,
         height: 0,
         playerVars: {
           autoplay: 1,
-          mute: 1,
+          // Browsers often block unmuted autoplay — we unmute ASAP / on first gesture
+          mute: startMuted ? 1 : 0,
           controls: 0,
           disablekb: 1,
           fs: 0,
@@ -130,18 +154,40 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         events: {
           onReady: (e) => {
             if (cancelled) return;
-            e.target.mute();
-            e.target.playVideo();
-            if (!startMuted) {
-              // Still need a user gesture to unmute — stay muted until toggle
+            if (startMuted) {
+              e.target.mute();
+              e.target.playVideo();
               setMuted(true);
+            } else {
+              applyMute(e.target, false);
+              setMuted(false);
+              // If policy kept it silent, unlock on first real user gesture
+              window.addEventListener("pointerdown", unlockSound, {
+                once: true,
+                capture: true,
+              });
+              window.addEventListener("keydown", unlockSound, {
+                once: true,
+                capture: true,
+              });
             }
             setReady(true);
           },
           onStateChange: (e) => {
-            // Restart if ended (loop backup)
             if (e.data === YT.PlayerState.ENDED) {
               e.target.playVideo();
+            }
+            // Reinforce unmute once playback is actually going
+            if (
+              e.data === YT.PlayerState.PLAYING &&
+              wantSoundRef.current &&
+              !cancelled
+            ) {
+              try {
+                e.target.unMute();
+              } catch {
+                /* ignore */
+              }
             }
           },
         },
@@ -150,6 +196,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("pointerdown", unlockSound, true);
+      window.removeEventListener("keydown", unlockSound, true);
       try {
         playerRef.current?.destroy();
       } catch {
@@ -163,15 +211,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const player = playerRef.current;
     setMuted((prev) => {
       const next = !prev;
+      wantSoundRef.current = !next;
       try {
         localStorage.setItem(MUTE_KEY, next ? "1" : "0");
       } catch {
         /* ignore */
       }
       if (player) {
-        player.playVideo();
-        if (next) player.mute();
-        else player.unMute();
+        applyMute(player, next);
       }
       return next;
     });

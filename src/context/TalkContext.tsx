@@ -124,7 +124,7 @@ export function TalkProvider({ children }: { children: ReactNode }) {
           },
         ]);
         replyTimer.current = null;
-      }, 550 + Math.random() * 700);
+      }, 420 + Math.random() * 900);
     },
     [findCharacter, partnerId],
   );

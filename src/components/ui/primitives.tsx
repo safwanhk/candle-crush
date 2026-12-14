@@ -18,16 +18,16 @@ export function Button({
 }) {
   const styles =
     variant === "primary"
-      ? "border-2 border-[var(--ink)] bg-[var(--flamingo)] text-[var(--accent-ink)] shadow-[var(--shadow-hard-sm)] hover:bg-[var(--accent-hover)] disabled:opacity-30"
+      ? "border border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] disabled:opacity-30"
       : variant === "secondary"
-        ? "border-2 border-[var(--ink)] bg-[var(--panel)] text-[var(--dim)] shadow-[var(--shadow-hard-sm)] hover:text-[var(--chalk)] disabled:opacity-30"
+        ? "border border-[var(--line2)] bg-[var(--panel)] text-[var(--dim)] hover:text-[var(--chalk)] disabled:opacity-30"
         : variant === "danger"
-          ? "border-2 border-[var(--ink)] bg-[var(--candle-down)] text-[var(--chalk)] shadow-[var(--shadow-hard-sm)] disabled:opacity-30"
+          ? "border border-[var(--danger)] bg-[var(--danger)] text-[var(--chalk)] disabled:opacity-30"
           : "text-[var(--dim)] hover:bg-[var(--panel)] hover:text-[var(--chalk)] disabled:opacity-30";
   return (
     <button
       {...props}
-      className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-chip)] px-4 text-[13px] font-bold transition-colors ${styles} ${className}`}
+      className={`inline-flex h-10 items-center justify-center px-4 text-[13px] font-medium transition-colors ${styles} ${className}`}
     />
   );
 }
@@ -42,15 +42,15 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="mx-auto max-w-[420px] rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-6 py-10 text-center shadow-[var(--shadow-hard)]">
-      <h3 className="m-0 text-[17px] font-bold">{title}</h3>
+    <div className="mx-auto max-w-[420px] border border-[var(--line)] bg-[var(--panel)] px-6 py-10 text-center">
+      <h3 className="font-display m-0 text-[17px] font-semibold">{title}</h3>
       {body ? (
         <p className="mt-2 mb-0 text-[14px] text-[var(--dim)]">{body}</p>
       ) : null}
       {action ? (
         <Link
           href={action.href}
-          className="mt-5 inline-flex h-10 items-center rounded-[var(--radius-chip)] border-2 border-[var(--ink)] bg-[var(--flamingo)] px-4 text-[13px] font-bold text-[var(--accent-ink)] shadow-[var(--shadow-hard-sm)]"
+          className="mt-5 inline-flex h-10 items-center bg-[var(--accent)] px-4 text-[13px] font-medium text-[var(--accent-ink)]"
         >
           {action.label}
         </Link>
@@ -111,7 +111,7 @@ export function ModalFrame({
     <div className="fixed inset-0 z-20 grid place-items-center p-5 anim-fade">
       <button
         type="button"
-        className="absolute inset-0 bg-black/72 backdrop-blur-[3px]"
+        className="absolute inset-0 bg-black/72"
         aria-label="Close dialog"
         onClick={onClose}
       />
@@ -138,15 +138,15 @@ export function MetricTile({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-[14px] border border-line bg-[#100e0c] px-4 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+    <div className="border border-[var(--line)] bg-[var(--panel)] px-4 py-5">
       <div
-        className={`text-[24px] font-medium tracking-[-0.04em] sm:text-[30px] ${
+        className={`font-display text-[24px] font-semibold tracking-[-0.04em] sm:text-[30px] ${
           accent ? "text-accent" : "text-text"
         }`}
       >
         {value}
       </div>
-      <div className="mt-1.5 font-mono text-[10px] tracking-[0.08em] text-faint uppercase sm:text-[11px]">
+      <div className="mt-1.5 text-[11px] tracking-[0.08em] text-faint uppercase">
         {label}
       </div>
     </div>
@@ -168,7 +168,7 @@ export function SearchField({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-10 w-full rounded-[11px] border border-line2 bg-[#100e0c] px-3.5 text-[14px] text-text outline-none placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_3px_rgba(255,92,57,0.12)] sm:text-[13px]"
+      className="h-10 w-full border border-[var(--line2)] bg-[var(--panel)] px-3.5 text-[14px] text-text outline-none placeholder:text-faint focus:border-accent sm:text-[13px]"
     />
   );
 }

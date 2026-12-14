@@ -269,7 +269,7 @@ function RoomPlate({
         style={{ height: `${LABEL_BAND * 100}%` }}
       >
         <span
-          className="inline-flex max-w-full items-center gap-1.5 truncate rounded-[var(--radius-chip)] border-2 border-[var(--ink)] px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] shadow-[2px_2px_0_var(--ink)]"
+          className="inline-flex max-w-full items-center gap-1.5 truncate border border-[var(--line2)] bg-[rgba(8,8,14,0.88)] px-2 py-0.5 text-[11px] font-medium text-[var(--text)]"
           style={{ background: material.plate }}
         >
           {live ? (

@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { COMMONS_WORLD, VENUES, wx, wz } from "@/data/venues";
+import { paintDark, plasterWarm } from "@/components/villa/villa3d/materials";
 import {
   arcadeFloorTex,
   checkerTex,
@@ -19,7 +20,9 @@ import {
   stoneTex,
 } from "@/components/villa/villa3d/textures";
 import { CharacterMarkers } from "@/components/villa/villa3d/CharacterMarkers";
+import { Debug3DHud } from "@/components/villa/villa3d/characters/Debug3DHud";
 import { Building } from "@/components/villa/villa3d/Building";
+import { FloatingIsland } from "@/components/villa/villa3d/FloatingIsland";
 
 function B({
   args,
@@ -133,15 +136,34 @@ function Sofa({
   width?: number;
   color?: string;
 }) {
-  const m = useMemo(() => mat(color, { roughness: 0.95 }), [color]);
-  const c = useMemo(() => mat(color, { roughness: 0.95 }), [color]);
+  const m = useMemo(
+    () => mat(color, { roughness: 0.88, envMapIntensity: 0.45 }),
+    [color],
+  );
+  const cushion = useMemo(
+    () =>
+      mat(color, {
+        roughness: 0.78,
+        metalness: 0.02,
+        envMapIntensity: 0.5,
+      }),
+    [color],
+  );
+  const leg = useMemo(
+    () => mat("#2a2420", { roughness: 0.55, metalness: 0.2 }),
+    [],
+  );
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
       <B args={[width, 0.42, 0.85]} position={[0, 0.27, 0]} material={m} />
       <B args={[width, 0.5, 0.2]} position={[0, 0.67, -0.33]} material={m} />
       <B args={[0.18, 0.3, 0.85]} position={[-width / 2 + 0.09, 0.57, 0]} material={m} />
       <B args={[0.18, 0.3, 0.85]} position={[width / 2 - 0.09, 0.57, 0]} material={m} />
-      <B args={[width - 0.4, 0.12, 0.62]} position={[0, 0.54, 0.06]} material={c} />
+      <B args={[width - 0.4, 0.12, 0.62]} position={[0, 0.54, 0.06]} material={cushion} />
+      <B args={[0.08, 0.22, 0.08]} position={[-width / 2 + 0.16, 0.11, 0.32]} material={leg} />
+      <B args={[0.08, 0.22, 0.08]} position={[width / 2 - 0.16, 0.11, 0.32]} material={leg} />
+      <B args={[0.08, 0.22, 0.08]} position={[-width / 2 + 0.16, 0.11, -0.32]} material={leg} />
+      <B args={[0.08, 0.22, 0.08]} position={[width / 2 - 0.16, 0.11, -0.32]} material={leg} />
     </group>
   );
 }
@@ -168,7 +190,19 @@ function RoomShell({
   const D = z1 - z0;
   const hw = w / 2;
   const cx = (x0 + x1) / 2;
-  const wallM = useMemo(() => mat(wallColor, { roughness: 0.9 }), [wallColor]);
+  const wallM = useMemo(
+    () =>
+      mat(wallColor, {
+        roughness: 0.82,
+        metalness: 0.04,
+        envMapIntensity: 0.55,
+      }),
+    [wallColor],
+  );
+  const baseTrim = useMemo(
+    () => mat("#1a1816", { roughness: 0.55, metalness: 0.18, envMapIntensity: 0.7 }),
+    [],
+  );
   const post = useMemo(
     () => mat("#1c1c1e", { metalness: 0.7, roughness: 0.35 }),
     [],
@@ -188,7 +222,7 @@ function RoomShell({
         : null,
     [outdoor],
   );
-  const wash = useMemo(() => glowMat("#ffd8b0", 0.7), []);
+  const wash = useMemo(() => glowMat("#ffe0bc", 0.95), []);
 
   return (
     <group position={[cx, 0, top ? z1 : z0]} rotation={[0, top ? 0 : Math.PI, 0]}>
@@ -210,11 +244,37 @@ function RoomShell({
           {/* door wall with gap */}
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[-(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
+          {/* baseboard trim — reads as interior architecture */}
+          <B
+            args={[w - 0.2, 0.08, 0.04]}
+            position={[0, 0.06, -D + 0.12]}
+            material={baseTrim}
+            castShadow={false}
+          />
+          <B
+            args={[0.04, 0.08, D - 0.2]}
+            position={[-hw + 0.12, 0.06, -D / 2]}
+            material={baseTrim}
+            castShadow={false}
+          />
+          <B
+            args={[0.04, 0.08, D - 0.2]}
+            position={[hw - 0.12, 0.06, -D / 2]}
+            material={baseTrim}
+            castShadow={false}
+          />
           {/* baked ceiling wash replaces per-room pointLights */}
           <B
-            args={[w * 0.7, 0.05, D * 0.55]}
+            args={[w * 0.72, 0.05, D * 0.58]}
             position={[0, 2.55, -D / 2]}
             material={wash}
+            castShadow={false}
+          />
+          {/* secondary rim wash for depth */}
+          <B
+            args={[w * 0.35, 0.03, D * 0.2]}
+            position={[0, 2.48, -D * 0.72]}
+            material={glowMat("#fff2e0", 0.55)}
             castShadow={false}
           />
         </>
@@ -380,8 +440,6 @@ function ArcadeRoom() {
           </group>
         );
       })}
-      <B args={[0.8, 0.8, 0.8]} position={[2.9, 0.4, -4.4]} material={mat("#e8e8ee", { roughness: 0.3 })} />
-      <B args={[0.82, 0.2, 0.82]} position={[2.9, 1.65, -4.4]} material={glowMat("#ff3fa4", 1.8)} castShadow={false} />
       <B args={[0.9, 2.0, 0.9]} position={[-2.9, 1.0, -4.35]} material={mat("#141019")} />
       <B args={[0.92, 0.12, 0.92]} position={[-2.9, 2.05, -4.35]} material={glowMat("#2ee6ff", 1.6)} castShadow={false} />
       {[-1, 1].map((sx) =>
@@ -653,22 +711,34 @@ function Commons() {
   const check = useMemo(
     () =>
       mat("#fff", {
-        map: checkerTex("#7a7a82", "#4e4e56"),
-        roughness: 0.28,
-        metalness: 0.12,
+        map: checkerTex("#6a6a74", "#3d3d46"),
+        roughness: 0.22,
+        metalness: 0.18,
+        envMapIntensity: 0.85,
       }),
     [],
   );
   const corridor = useMemo(
     () =>
       mat("#fff", {
-        map: checkerTex("#6e6e76", "#484850"),
-        roughness: 0.3,
-        metalness: 0.1,
+        map: checkerTex("#62626c", "#383840"),
+        roughness: 0.24,
+        metalness: 0.14,
+        envMapIntensity: 0.8,
       }),
     [],
   );
-  const wallM = useMemo(() => mat("#2c2a2e", { roughness: 0.9 }), []);
+  const wallM = paintDark;
+  const wainscot = useMemo(
+    () =>
+      mat("#14121a", {
+        roughness: 0.55,
+        metalness: 0.14,
+        envMapIntensity: 0.7,
+      }),
+    [],
+  );
+  const plasterTrim = plasterWarm;
   const { x0, x1, z0, z1 } = COMMONS_WORLD;
   const cz = (z0 + z1) / 2;
   const cx = (x0 + x1) / 2;
@@ -745,24 +815,67 @@ function Commons() {
         >
           <circleGeometry args={[1.35 + (i % 2) * 0.25, 28]} />
           <meshBasicMaterial
-            color="#ffd4a0"
+            color={i % 2 === 0 ? "#3c3cfa" : "#8b93ff"}
             transparent
-            opacity={0.09}
+            opacity={i % 2 === 0 ? 0.1 : 0.05}
             depthWrite={false}
           />
         </mesh>
       ))}
 
+      {/* Lounge key / fill / brand rim — local only, no architecture rebuild */}
+      <pointLight
+        position={[x0 + 2.4, 2.6, cz]}
+        intensity={2.8}
+        distance={12}
+        decay={2}
+        color="#3c3cfa"
+      />
+      <spotLight
+        position={[cx, 3.4, cz - 3.5]}
+        angle={0.42}
+        penumbra={0.72}
+        intensity={1.2}
+        distance={18}
+        decay={2}
+        color="#fff6ee"
+        castShadow={false}
+      />
+
       {/* commons ceiling wash */}
       <B
-        args={[hallW * 0.55, 0.06, hallD * 0.5]}
-        position={[cx, 3.05, cz]}
-        material={glowMat("#ffd7a8", 0.7)}
+        args={[hallW * 0.62, 0.07, hallD * 0.55]}
+        position={[cx, 3.06, cz]}
+        material={glowMat("#d8dcf8", 0.72)}
+        castShadow={false}
+      />
+      <B
+        args={[hallW * 0.1, 0.04, hallD * 0.88]}
+        position={[cx - hallW * 0.24, 3.02, cz]}
+        material={glowMat("#4158ff", 0.55)}
+        castShadow={false}
+      />
+      <B
+        args={[hallW * 0.1, 0.04, hallD * 0.88]}
+        position={[cx + hallW * 0.24, 3.02, cz]}
+        material={glowMat("#4158ff", 0.55)}
         castShadow={false}
       />
 
       {/* west end wall + bottle shelves */}
       <B args={[0.18, 2.7, hallD]} position={[x0 + 0.09, 1.35, cz]} material={wallM} />
+      <B
+        args={[0.14, 1.05, hallD - 0.4]}
+        position={[x0 + 0.22, 0.52, cz]}
+        material={wainscot}
+        castShadow={false}
+      />
+      <B
+        args={[0.06, 2.55, hallD - 0.5]}
+        position={[x0 + 0.24, 2.55, cz]}
+        material={plasterTrim}
+        castShadow={false}
+      />
       {[0, 1, 2, 3].map((k) => (
         <B
           key={`sh-${k}`}
@@ -828,6 +941,12 @@ function Commons() {
       {/* east fireplace wall + sofas */}
       <B args={[0.18, 2.7, hallD]} position={[x1 - 0.09, 1.35, cz]} material={wallM} />
       <B
+        args={[0.14, 1.05, hallD - 0.4]}
+        position={[x1 - 0.22, 0.52, cz]}
+        material={wainscot}
+        castShadow={false}
+      />
+      <B
         args={[0.35, 1.2, 2.2]}
         position={[x1 - 0.35, 0.6, cz]}
         material={mat("#8d877e", { roughness: 0.95 })}
@@ -841,8 +960,8 @@ function Commons() {
       <mesh ref={fireRef} position={[x1 - 0.58, 0.42, cz]} material={glowMat("#ff7a2a", 2.6)}>
         <boxGeometry args={[0.05, 0.28, 1.0]} />
       </mesh>
-      <Sofa position={[x1 - 2.0, 0, cz - 1.9]} rotationY={0} width={2.2} color="#5a5f6a" />
-      <Sofa position={[x1 - 2.0, 0, cz + 1.9]} rotationY={Math.PI} width={2.2} color="#5a5f6a" />
+      <Sofa position={[x1 - 2.0, 0, cz - 1.9]} rotationY={0} width={2.2} color="#484e5c" />
+      <Sofa position={[x1 - 2.0, 0, cz + 1.9]} rotationY={Math.PI} width={2.2} color="#484e5c" />
       <B args={[1.2, 0.36, 0.7]} position={[x1 - 2.0, 0.18, cz]} material={mat("#2a2420", { roughness: 0.4 })} />
       <CY args={[0.08, 0.06, 0.14, 16]} position={[x1 - 1.9, 0.43, cz]} material={mat("#e9e3d8", { roughness: 0.3 })} />
       <CY args={[0.04, 0.05, 1.6, 10]} position={[x1 - 0.5, 0.8, cz - 3.4]} material={mat("#1d1d1f", { metalness: 0.5 })} />
@@ -859,8 +978,8 @@ function Commons() {
         const mid = (mx + topCxs[k + 1]) / 2;
         return (
           <group key={`bn-${k}`}>
-            <Sofa position={[mid, 0, z0 + 0.5]} rotationY={0} width={2.2} color="#555a66" />
-            <Sofa position={[mid, 0, z1 - 0.5]} rotationY={Math.PI} width={2.2} color="#555a66" />
+            <Sofa position={[mid, 0, z0 + 0.5]} rotationY={0} width={2.2} color="#3f4552" />
+            <Sofa position={[mid, 0, z1 - 0.5]} rotationY={Math.PI} width={2.2} color="#3f4552" />
             <Plant position={[mid - 1.75, 0, z0 + 0.5]} scale={1.15} />
             <Plant position={[mid + 1.75, 0, z0 + 0.5]} scale={1.15} />
             <Plant position={[mid - 1.75, 0, z1 - 0.5]} scale={1.15} />
@@ -922,6 +1041,7 @@ function Lounge() {
         }
       >
         <CharacterMarkers />
+        <Debug3DHud />
       </Suspense>
     </group>
   );
@@ -930,15 +1050,16 @@ function Lounge() {
 export function House() {
   return (
     <group>
-      {/* Void backdrop — Singularity has no city skyline */}
+      {/* Void sits under the cloud bank so the cliff can float */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.4, 0]}
+        position={[0, -70, 0]}
         receiveShadow
         material={mat("#0a0b10", { roughness: 1 })}
       >
         <planeGeometry args={[220, 220]} />
       </mesh>
+      <FloatingIsland />
       <Building>
         <Lounge />
       </Building>

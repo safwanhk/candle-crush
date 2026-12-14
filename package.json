@@ -6,11 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "optimize-glb": "echo Drop {id}.glb into public/models/characters then: npx gltfpack -i input.glb -o public/models/characters/{id}.glb -si 0.04 && set useCharacter3D true for that id only",
+    "generate:glb": "node scripts/generate-trellis.mjs",
+    "generate:meshy": "node scripts/generate-meshy.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "^3.2.2",
+    "framer-motion": "^15.0.2",
     "leva": "^0.10.1",
     "lucide-react": "^1.86.0",
     "maath": "^0.10.8",

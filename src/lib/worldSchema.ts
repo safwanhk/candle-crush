@@ -90,6 +90,12 @@ const feedEventSchema = z.object({
   text: z.string(),
   at: z.string(),
   where: z.string().optional(),
+  replyTo: z.string().optional(),
+  likedBy: z.array(z.string()).optional(),
+  likes: z.number().optional(),
+  replies: z.number().optional(),
+  reposts: z.number().optional(),
+  views: z.number().optional(),
 });
 
 const liveDateSchema = z.object({

@@ -129,9 +129,12 @@ export function nearLanding(
 }
 
 export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
-  const h = Math.abs(seed);
-  const u = (h % 97) / 97;
-  const v = ((h >> 3) % 89) / 89;
+  // Fresh random each call so roam never repeats the same loop
+  const zonePick = Math.abs(
+    (seed * 1103515245 + Math.floor(Math.random() * 1e9)) | 0,
+  );
+  const u = Math.random();
+  const v = Math.random();
   // Floor 0 café — bar stools / tables / entrance
   if (floor === 0) {
     const zones = [
@@ -140,7 +143,7 @@ export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
       { x: cx - 7, z: cz + 1, w: 3, d: 4 }, // neon wall
       { x: cx + 4, z: cz + 0.5, w: 4, d: 4 }, // east lounge
     ];
-    const zone = zones[h % zones.length];
+    const zone = zones[zonePick % zones.length];
     return {
       x: zone.x - zone.w / 2 + u * zone.w,
       z: zone.z - zone.d / 2 + v * zone.d,
@@ -154,7 +157,7 @@ export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
       { x: cx - 1, z: cz + 5.5, w: 8, d: 3 }, // entrance wood
       { x: cx - 1.2, z: cz + 1.8, w: 4, d: 4 }, // near ring
     ];
-    const zone = zones[h % zones.length];
+    const zone = zones[zonePick % zones.length];
     return {
       x: zone.x - zone.w / 2 + u * zone.w,
       z: zone.z - zone.d / 2 + v * zone.d,

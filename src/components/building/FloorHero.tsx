@@ -33,7 +33,7 @@ export function FloorHero({ floor }: { floor: FloorDef }) {
           {floor.name}
         </h1>
         <p className="mt-3 max-w-[54ch] text-[15px] text-dim">{floor.blurb}</p>
-        <p className="mt-2 max-w-[54ch] text-[13px] text-[#c9c0b4]">
+        <p className="mt-2 max-w-[54ch] text-[13px] text-[var(--dim)]">
           {floor.walkthrough}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">

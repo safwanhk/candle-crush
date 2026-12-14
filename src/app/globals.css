@@ -1,60 +1,69 @@
 @import "tailwindcss";
 
 :root {
-  /* —— CASTORIA brand palette —— */
+  /* —— CASTORIA brand —— blue cube identity */
   --castoria-blue: #3c3cfa;
   --castoria-blue-light: #4158ff;
-  --castoria-black: #000000;
-  --castoria-white: #ffffff;
+  --castoria-blue-deep: #2424c8;
+  --castoria-blue-mist: rgba(60, 60, 250, 0.14);
+  --castoria-black: #050508;
+  --castoria-charcoal: #0c0c12;
+  --castoria-white: #f7f7fb;
+  --castoria-grey: #8b8ba3;
+  --castoria-grey-soft: #c4c4d6;
 
-  /* Surfaces — black base */
+  /* Surfaces — deep charcoal, architectural */
   --bg: var(--castoria-black);
-  --panel: #0a0a12;
-  --panel2: #10101c;
-  --elevated: #050508;
-  --line: #1c1c2e;
-  --line2: #2a2a42;
-  --ink: var(--castoria-black);
+  --panel: #0c0c14;
+  --panel2: #12121c;
+  --elevated: #08080e;
+  --line: #1a1a28;
+  --line2: #2a2a3e;
+  --ink: #000000;
   --text: var(--castoria-white);
-  --dim: #b8b8d0;
-  --faint: #6e6e8a;
+  --dim: var(--castoria-grey-soft);
+  --faint: var(--castoria-grey);
 
   /* Brand */
   --accent: var(--castoria-blue);
   --accent-hover: var(--castoria-blue-light);
-  --accent-soft: rgba(60, 60, 250, 0.16);
+  --accent-soft: var(--castoria-blue-mist);
   --accent-ink: var(--castoria-white);
-  --good: var(--castoria-blue-light);
+  --good: #6ec9a0;
   --gold: var(--castoria-blue-light);
-  --danger: #ff4d4d;
+  --danger: #ff5a5a;
 
-  /* Named aliases used by redesigned components */
+  /* Named aliases (legacy components) */
   --pool-night: var(--bg);
   --lagoon: var(--panel2);
   --flamingo: var(--accent);
   --sun: var(--castoria-blue-light);
-  --candle-up: var(--castoria-blue-light);
+  --candle-up: var(--good);
   --candle-down: var(--danger);
   --chalk: var(--text);
 
-  /* Hard offset shadows — no soft grey blur */
-  --shadow-hard-sm: 2px 2px 0 var(--ink);
-  --shadow-hard: 3px 3px 0 var(--ink);
-  --shadow-hard-lg: 4px 4px 0 var(--ink);
-  --shadow-sm: var(--shadow-hard-sm);
-  --shadow-md: var(--shadow-hard);
-  --shadow-lg: var(--shadow-hard-lg);
+  /* Shadows — precise, quiet (not comic offset) */
+  --shadow-soft: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 12px 40px rgba(0, 0, 0, 0.45);
+  --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-focus: 0 0 0 1px var(--accent-soft), 0 0 0 4px rgba(60, 60, 250, 0.12);
+  --shadow-hard-sm: var(--shadow-soft);
+  --shadow-hard: var(--shadow-soft);
+  --shadow-hard-lg: var(--shadow-lift);
+  --shadow-sm: var(--shadow-soft);
+  --shadow-md: var(--shadow-lift);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
 
-  /* Radii by hierarchy */
-  --radius-chip: 4px;
-  --radius-panel: 12px;
+  /* Radii — architectural restraint */
+  --radius-chip: 2px;
+  --radius-panel: 4px;
   --radius-avatar: 9999px;
-  --radius-sm: var(--radius-chip);
-  --radius-md: 8px;
-  --radius-lg: var(--radius-panel);
-  --radius-xl: var(--radius-panel);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
 
-  /* Spacing */
+  /* Spacing scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -62,11 +71,14 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
-  --page-max: 1180px;
-  --top: 56px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --page-max: 1200px;
+  --page-wide: 1440px;
+  --top: 64px;
 
-  /* Type — quiet UI sans + editorial serif for quotes */
-  --font-display: var(--font-hanken), system-ui, sans-serif;
+  /* Type */
+  --font-display: var(--font-syne), var(--font-hanken), system-ui, sans-serif;
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
   --font-mono: var(--font-hanken), system-ui, sans-serif;
@@ -75,14 +87,28 @@
   --mono: var(--font-sans);
   --hand: var(--font-serif);
 
-  /* Type scale */
-  --text-12: 12px;
-  --text-14: 14px;
-  --text-16: 16px;
-  --text-20: 20px;
-  --text-28: 28px;
-  --text-40: 40px;
-  --text-64: 64px;
+  /* Type scale — tight, intentional */
+  --text-11: 0.6875rem;
+  --text-12: 0.75rem;
+  --text-13: 0.8125rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-18: 1.125rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-28: 1.75rem;
+  --text-36: 2.25rem;
+  --text-48: 3rem;
+  --text-64: 4rem;
+  --text-80: 5rem;
+  --text-40: var(--text-36);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --dur-fast: 160ms;
+  --dur-med: 320ms;
+  --dur-slow: 640ms;
 
   color-scheme: dark;
 }
@@ -102,7 +128,7 @@
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   --font-mono: var(--font-hanken), system-ui, sans-serif;
   --font-hand: var(--font-hanken), system-ui, sans-serif;
-  --font-display: var(--font-hanken), system-ui, sans-serif;
+  --font-display: var(--font-syne), var(--font-hanken), system-ui, sans-serif;
   --font-serif: var(--font-newsreader), Georgia, serif;
 }
 
@@ -118,13 +144,16 @@ body {
 body {
   margin: 0;
   background:
-    radial-gradient(ellipse 90% 55% at 50% -18%, rgba(60, 60, 250, 0.12), transparent 52%),
-    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(65, 88, 255, 0.06), transparent 45%),
+    radial-gradient(
+      ellipse 70% 50% at 50% -20%,
+      rgba(60, 60, 250, 0.1),
+      transparent 55%
+    ),
     var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-14);
-  line-height: 1.5;
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -149,14 +178,14 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .font-display {
-  font-family: var(--font-sans);
+  font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .font-serif {
@@ -171,26 +200,26 @@ select:focus-visible {
 
 .label {
   font-family: var(--font-sans);
-  text-transform: none;
-  letter-spacing: 0.01em;
-  font-size: var(--text-12);
-  font-weight: 600;
-  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--text-11);
+  font-weight: 500;
+  color: var(--faint);
 }
 
 .font-hand {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
 }
 
 .page-shell {
   height: 100%;
   overflow-y: auto;
-  padding: 40px 32px 80px;
+  padding: var(--space-7) var(--space-6) var(--space-9);
 }
 
 @media (max-width: 980px) {
   .page-shell {
-    padding: 28px 16px 64px;
+    padding: var(--space-5) var(--space-4) var(--space-8);
   }
 }
 
@@ -199,26 +228,31 @@ select:focus-visible {
   max-width: var(--page-max);
 }
 
+.page-wide {
+  margin-inline: auto;
+  max-width: var(--page-wide);
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--line2);
-  border-radius: var(--radius-chip);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--faint);
 }
 
-/* Motion — action-driven only */
+/* —— Motion —— */
 @keyframes cc-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(8px);
   }
 }
 @keyframes cc-fade {
@@ -229,12 +263,12 @@ select:focus-visible {
 @keyframes cc-pop {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.97);
   }
 }
 @keyframes cc-blink {
   50% {
-    opacity: 0.2;
+    opacity: 0.25;
   }
 }
 @keyframes cc-slide-in {
@@ -245,8 +279,8 @@ select:focus-visible {
 }
 @keyframes cc-lights-on {
   from {
-    opacity: 0.35;
-    filter: brightness(0.55);
+    opacity: 0.4;
+    filter: brightness(0.6);
   }
   to {
     opacity: 1;
@@ -256,49 +290,81 @@ select:focus-visible {
 @keyframes cc-sticker-pop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6) rotate(-8deg);
-  }
-  70% {
-    transform: translate(-50%, -50%) scale(1.06) rotate(2deg);
+    transform: translate(-50%, -50%) scale(0.85);
   }
   100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(var(--sticker-tilt, -3deg));
+    transform: translate(-50%, -50%) scale(1) rotate(var(--sticker-tilt, 0deg));
   }
 }
 @keyframes cc-clash-shake {
   0%,
   100% {
-    transform: translate(-50%, -50%) rotate(0);
+    transform: translate(-50%, -50%);
   }
   25% {
-    transform: translate(-50%, -50%) rotate(-2deg) translateX(-2px);
+    transform: translate(calc(-50% - 1px), -50%);
   }
   75% {
-    transform: translate(-50%, -50%) rotate(2deg) translateX(2px);
+    transform: translate(calc(-50% + 1px), -50%);
+  }
+}
+@keyframes cc-scroll-cue {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(6px);
+  }
+}
+@keyframes cc-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .anim-in {
-  animation: cc-in 0.28s ease-out;
+  animation: cc-in var(--dur-med) var(--ease-out) both;
 }
 .anim-fade {
-  animation: cc-fade 0.18s ease;
+  animation: cc-fade var(--dur-fast) ease both;
 }
 .anim-pop {
-  animation: cc-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cc-pop var(--dur-med) var(--ease-out) both;
+}
+.anim-hero {
+  animation: cc-hero-rise 0.8s var(--ease-out) both;
+}
+.anim-hero-delay-1 {
+  animation-delay: 0.08s;
+}
+.anim-hero-delay-2 {
+  animation-delay: 0.16s;
+}
+.anim-hero-delay-3 {
+  animation-delay: 0.24s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-in,
   .anim-fade,
   .anim-pop,
+  .anim-hero,
   .rec-dot,
   .hot-dot,
   .typing i,
   .villa-lights-on,
   .villa-sticker-enter,
-  .clash-burst {
+  .clash-burst,
+  .scroll-cue {
     animation: none !important;
     transition: none !important;
   }
@@ -311,8 +377,8 @@ select:focus-visible {
 }
 
 .rec-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--candle-down);
   animation: cc-blink 1.6s steps(1) infinite;
@@ -337,11 +403,11 @@ select:focus-visible {
   animation-delay: 0.3s;
 }
 
-/* Flat panel — replaces glass */
+/* Panels — quiet architectural surfaces */
 .cc-panel {
   background: var(--panel);
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-hard);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
   border-radius: var(--radius-panel);
 }
 
@@ -350,20 +416,18 @@ select:focus-visible {
   align-items: center;
   gap: 6px;
   border-radius: var(--radius-chip);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line2);
   background: var(--panel2);
-  padding: 2px 8px;
-  box-shadow: var(--shadow-hard-sm);
+  padding: 3px 10px;
   font-size: var(--text-12);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-/* Legacy class aliases — strip glass/blur, keep layout working during rebuild */
 .cc-glass,
 .cc-glass-tight {
   background: var(--panel);
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-hard);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -373,42 +437,42 @@ select:focus-visible {
   align-items: center;
   gap: 2px;
   border-radius: var(--radius-chip);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   background: var(--panel);
   padding: 3px;
-  box-shadow: var(--shadow-hard-sm);
+  box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 .cc-feed-row {
-  transition: background 0.15s ease;
+  transition: background var(--dur-fast) ease;
 }
 .cc-feed-row:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .cc-clash-card {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-panel);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--line);
   background: var(--panel2);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-soft);
 }
 
 .cc-live-bar {
-  height: 4px;
+  height: 2px;
   overflow: hidden;
-  border-radius: var(--radius-chip);
+  border-radius: 999px;
   background: var(--elevated);
-  border: 1px solid var(--ink);
+  border: 0;
 }
 .cc-live-bar > i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--flamingo);
+  background: var(--accent);
 }
 
 .villa-2d-grain {
@@ -421,11 +485,22 @@ select:focus-visible {
 }
 
 .building-sky {
-  background: var(--pool-night);
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      rgba(60, 60, 250, 0.18),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #08081a 0%, var(--bg) 70%);
 }
 
 .building-ground {
-  background: var(--elevated);
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(5, 5, 8, 0.9) 40%,
+    var(--elevated)
+  );
 }
 
 .building-live-dot {
@@ -433,7 +508,8 @@ select:focus-visible {
 }
 
 .building-window {
-  transition: background 0.25s ease;
+  transition: background var(--dur-med) var(--ease-out),
+    box-shadow var(--dur-med) var(--ease-out);
 }
 
 .building-mass--zooming {
@@ -441,13 +517,17 @@ select:focus-visible {
 }
 
 .building-floor:focus-visible {
-  outline: 2px solid var(--sun);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
   z-index: 1;
 }
 
 .building-rail-chip--zoom {
   z-index: 2;
+}
+
+.scroll-cue {
+  animation: cc-scroll-cue 2.2s var(--ease-in-out) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -480,62 +560,50 @@ select:focus-visible {
   top: -48px;
   z-index: 100;
   border-radius: var(--radius-chip);
-  background: var(--flamingo);
+  background: var(--accent);
   color: var(--accent-ink);
   padding: 8px 14px;
-  font-weight: 700;
-  border: 2px solid var(--ink);
-  box-shadow: var(--shadow-hard-sm);
-  transition: top 0.15s ease;
+  font-weight: 600;
+  font-size: var(--text-13);
+  border: 0;
+  box-shadow: var(--shadow-lift);
+  transition: top var(--dur-fast) ease;
 }
 
 .skip-link:focus {
   top: 12px;
 }
 
-/* Quiet status marks — no notification chips */
 .broadcast-live {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 500;
   color: var(--text);
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 .broadcast-rec {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-12);
   font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
   color: var(--dim);
 }
 
 .mock-tag {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--text-12);
   font-weight: 400;
   color: var(--faint);
-  border: 0;
-  background: transparent;
-  padding: 0;
-  box-shadow: none;
 }
 
 .scoreboard {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
+  gap: 16px;
 }
 
 .scoreboard__cell {
@@ -544,16 +612,10 @@ select:focus-visible {
   align-items: baseline;
   gap: 5px;
   min-width: 0;
-  padding: 0;
-  border: 0;
-}
-
-.scoreboard__cell:last-child {
-  border-right: 0;
 }
 
 .scoreboard__value {
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -561,8 +623,77 @@ select:focus-visible {
 }
 
 .scoreboard__label {
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 400;
   color: var(--faint);
-  letter-spacing: 0;
+}
+
+/* Site footer */
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: var(--elevated);
+  padding: var(--space-6) var(--space-5);
+}
+
+.site-footer__inner {
+  margin-inline: auto;
+  max-width: var(--page-max);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.site-footer__mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.site-footer__wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-14);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.site-footer__tag {
+  font-size: var(--text-12);
+  color: var(--faint);
+  letter-spacing: 0.04em;
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.site-footer__nav a {
+  font-size: var(--text-13);
+  color: var(--dim);
+  transition: color var(--dur-fast) ease;
+}
+
+.site-footer__nav a:hover {
+  color: var(--text);
+}
+
+.site-footer__disclaimer {
+  width: 100%;
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-11);
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+.lounge {
+  background: var(--bg);
+}
+
+@media (max-width: 980px) {
+  .lounge {
+    position: relative;
+  }
 }

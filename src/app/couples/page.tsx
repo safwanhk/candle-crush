@@ -32,7 +32,7 @@ function CouplesSection({
           return (
             <div
               key={`${r.a}-${r.b}-${r.status}`}
-              className="grid grid-cols-[96px_1fr_auto] items-center gap-[18px] rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] px-[18px] py-4 shadow-[var(--shadow-hard)] max-[980px]:grid-cols-[80px_1fr]"
+              className="grid grid-cols-[96px_1fr_auto] items-center gap-[18px] border border-[var(--line)] bg-[var(--panel)] px-[18px] py-4 max-[980px]:grid-cols-[80px_1fr]"
             >
               <div className="flex">
                 <button
@@ -89,7 +89,7 @@ function CouplesSection({
               </div>
               <div className="max-[980px]:col-span-2">
                 <span
-                  className={`inline-flex rounded-full border px-2.5 py-1 font-mono text-[10.5px] tracking-[0.05em] uppercase ${
+                  className={`inline-flex border px-2.5 py-1 text-[10.5px] tracking-[0.08em] uppercase ${
                     r.status === "left_together" || r.status === "taken"
                       ? "border-[rgba(60, 60, 250,0.4)] text-accent"
                       : r.status === "dating"

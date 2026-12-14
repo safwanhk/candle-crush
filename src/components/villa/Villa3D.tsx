@@ -4,8 +4,14 @@
 /* eslint-disable react-hooks/immutability */
 
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import { ContactShadows, PerformanceMonitor } from "@react-three/drei";
 import {
+  ContactShadows,
+  PerformanceMonitor,
+} from "@react-three/drei";
+import { StudioEnvironment } from "@/components/villa/villa3d/StudioEnvironment";
+import { VillaPostFX } from "@/components/villa/villa3d/VillaPostFX";
+import {
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -108,16 +114,22 @@ function CameraRig({
   useEffect(() => {
     if (mode !== "orbit") return;
     const cam = camera as THREE.PerspectiveCamera;
-    // Frame only the Singularity lounge deck
+    // Hero shot matches the floating-island reference: roof, cliff, and clouds together
+    state.current.az = 0.98;
+    state.current.el = 0.72;
+    state.current.tx = BUILDING.cx;
+    state.current.ty = -4.2;
+    state.current.tz = BUILDING.cz;
     const stackTop = BUILDING.floorH * 3 + 2.6;
     const corners = [
-      [-19.2, -11.6],
-      [19.3, -11.6],
-      [-19.2, 11.7],
-      [19.3, 11.7],
+      [-32, -24],
+      [32, -24],
+      [-32, 24],
+      [32, 24],
     ].flatMap(([x, z]) => [
+      new THREE.Vector3(x, -32, z),
+      new THREE.Vector3(x, -8, z),
       new THREE.Vector3(x, 0, z),
-      new THREE.Vector3(x, LOUNGE_Y + 1.2, z),
       new THREE.Vector3(x, stackTop, z),
     ]);
     let lo = 10;
@@ -144,12 +156,7 @@ function CameraRig({
     }
     fitDist.current = hi;
     const small = size.width < 700;
-    state.current.az = 0.72;
-    state.current.el = 0.62;
-    state.current.ty = BUILDING.floorH * 1.55;
-    state.current.tx = 0.4;
-    state.current.tz = 0.6;
-    state.current.dist = small ? hi * 0.92 : hi * 1.02;
+    state.current.dist = small ? hi * 1.05 : hi * 1.14;
   }, [camera, size.width, size.height, state, fitDist, mode]);
 
   useFrame((_, dt) => {
@@ -326,7 +333,7 @@ function DragControls({
       e.preventDefault();
       const s = state.current;
       s.dist *= e.deltaY > 0 ? 1.08 : 0.92;
-      s.dist = Math.min(fitDist.current * 1.12, Math.max(9, s.dist));
+      s.dist = Math.min(fitDist.current * 1.2, Math.max(fitDist.current * 0.86, s.dist));
     };
     const ctx = (e: Event) => e.preventDefault();
     const onMouseMove = (e: MouseEvent) => {
@@ -526,12 +533,12 @@ export function Villa3D() {
     return () => window.removeEventListener("resize", apply);
   }, []);
   const cam = useRef<CamState>({
-    az: 0.82,
-    el: 0.92,
-    dist: 55,
-    tx: 0.4,
-    ty: LOUNGE_Y + 0.35,
-    tz: 0.6,
+    az: 0.98,
+    el: 0.72,
+    dist: 150,
+    tx: BUILDING.cx,
+    ty: -4.2,
+    tz: BUILDING.cz,
   });
   const walk = useRef<WalkState | null>(null);
   const fitDist = useRef(90);
@@ -555,11 +562,11 @@ export function Villa3D() {
     enterTarget.current = null;
     setMode("orbit");
     setActiveFloor(null);
-    cam.current.az = 0.72;
-    cam.current.el = 0.62;
-    cam.current.tx = 0.4;
-    cam.current.ty = BUILDING.floorH * 1.55;
-    cam.current.tz = 0.6;
+    cam.current.az = 0.98;
+    cam.current.el = 0.72;
+    cam.current.tx = BUILDING.cx;
+    cam.current.ty = -4.2;
+    cam.current.tz = BUILDING.cz;
     cam.current.dist = fitDist.current * 1.02;
     if (document.pointerLockElement) document.exitPointerLock?.();
   }, [talk]);
@@ -618,7 +625,7 @@ export function Villa3D() {
       if (mode !== "orbit") return;
       cam.current.dist = Math.min(
         fitDist.current * 1.2,
-        Math.max(12, cam.current.dist * f),
+        Math.max(fitDist.current * 0.86, cam.current.dist * f),
       );
     },
     turn: (d: number) => {
@@ -685,9 +692,11 @@ export function Villa3D() {
         camera={{ fov: 22, near: 0.08, far: 280, position: [45, 55, 45] }}
         onCreated={({ gl, scene }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
-          gl.shadowMap.enabled = false;
-          scene.fog = new THREE.FogExp2("#0a0b10", 0.0065);
+          gl.toneMappingExposure = 1.12;
+          gl.outputColorSpace = THREE.SRGBColorSpace;
+          gl.shadowMap.enabled = true;
+          gl.shadowMap.type = THREE.PCFSoftShadowMap;
+          scene.fog = new THREE.FogExp2("#06070e", 0.0042);
         }}
       >
         <PerformanceMonitor
@@ -703,51 +712,38 @@ export function Villa3D() {
             )
           }
         />
-        <color attach="background" args={["#0a0b10"]} />
-        <hemisphereLight args={["#c8d0e0", "#12141c", 0.62]} />
+        <color attach="background" args={["#07080d"]} />
+        <hemisphereLight args={["#dce2f8", "#080a12", 0.38]} />
         <directionalLight
-          intensity={1.25}
-          color="#fff2e0"
-          position={[-18, LOUNGE_Y + 28, 12]}
+          intensity={1.22}
+          color="#fff4ea"
+          position={[-14, LOUNGE_Y + 26, 10]}
+          castShadow
+          shadow-mapSize-width={1536}
+          shadow-mapSize-height={1536}
+          shadow-camera-near={8}
+          shadow-camera-far={72}
+          shadow-camera-left={-28}
+          shadow-camera-right={28}
+          shadow-camera-top={28}
+          shadow-camera-bottom={-28}
+          shadow-bias={-0.00025}
         />
-        <directionalLight
-          intensity={0.45}
-          color="#ffc8a0"
-          position={[22, LOUNGE_Y + 14, 18]}
-        />
-        <ambientLight intensity={0.28} />
-        <pointLight
-          position={[-4, LOUNGE_Y + 2.4, 0]}
-          intensity={3.2}
-          distance={14}
-          decay={2}
-          color="#ffd4a0"
-        />
-        <pointLight
-          position={[8, LOUNGE_Y + 2.0, -7]}
-          intensity={2.6}
-          distance={11}
-          decay={2}
-          color="#ff5ec8"
-        />
-        <pointLight
-          position={[14, LOUNGE_Y + 2.1, -7]}
-          intensity={2.2}
-          distance={9}
-          decay={2}
-          color="#6ec8ff"
-        />
-        {/* Soft ground contact only — no HDRI env (faster load + FPS) */}
+        <ambientLight intensity={0.12} />
+        <Suspense fallback={null}>
+          <StudioEnvironment rig="villa" />
+        </Suspense>
         <ContactShadows
           position={[0, LOUNGE_Y - 0.01, 0]}
-          opacity={0.36}
-          scale={58}
-          blur={2.2}
-          far={14}
-          resolution={256}
+          opacity={0.62}
+          scale={62}
+          blur={2.5}
+          far={18}
+          resolution={512}
           frames={1}
-          color="#050508"
+          color="#020204"
         />
+        <VillaPostFX enabled={!inWalk} />
         <House />
         <CameraRig
           mode={mode}
@@ -770,7 +766,7 @@ export function Villa3D() {
       </Canvas>
 
       {/* Elevator call panel — top floor first, like a real car */}
-      <div className="absolute top-14 left-3 z-[4] w-[148px] rounded-2xl border border-white/10 bg-[rgba(8,8,12,0.88)] p-2 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
+      <div className="absolute top-14 left-3 z-[4] w-[148px] rounded-2xl border border-[rgba(60,60,250,0.22)] bg-[rgba(8,8,14,0.92)] p-2 shadow-[0_14px_44px_rgba(0,0,0,0.5)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
         <div className="px-1.5 pb-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--faint)] uppercase">
           Elevator
         </div>
@@ -894,8 +890,8 @@ export function Villa3D() {
       {inWalk && floorMeta ? (
         <div className="pointer-events-none absolute inset-x-0 top-14 z-[5] flex justify-center px-3">
           <div
-            className="rounded-[14px] border bg-[rgba(10,8,7,0.88)] px-4 py-2.5 text-center shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
-            style={{ borderColor: `${floorMeta.accent}55` }}
+            className="rounded-[14px] border border-[rgba(60,60,250,0.28)] bg-[rgba(8,8,16,0.92)] px-4 py-2.5 text-center shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md"
+            style={{ borderColor: `${floorMeta.accent}44` }}
           >
             <div
               className="font-mono text-[10px] tracking-[0.14em] uppercase"

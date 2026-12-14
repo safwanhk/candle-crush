@@ -18,8 +18,8 @@ export default function RooftopFloorPage() {
       <div className="page-max grid gap-6">
         <FloorHero floor={floor} />
 
-        <section className="rounded-[18px] border border-line bg-panel p-5">
-          <h2 className="m-0 font-mono text-[11px] tracking-[0.12em] text-faint uppercase">
+        <section className="border border-line bg-panel p-5">
+          <h2 className="m-0 text-[11px] font-medium tracking-[0.12em] text-faint uppercase">
             Season highlights
           </h2>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -32,7 +32,7 @@ export default function RooftopFloorPage() {
                   key={ep.id}
                   type="button"
                   onClick={() => openEpisode(ep.id)}
-                  className="rounded-[14px] border border-line2 bg-[#100e0c] p-4 text-left hover:border-faint"
+                  className="border border-line2 bg-[var(--elevated)] p-4 text-left hover:border-[rgba(60,60,250,0.35)]"
                 >
                   <div className="flex items-center gap-2">
                     <CharacterLogo character={a} size={32} />
@@ -49,8 +49,8 @@ export default function RooftopFloorPage() {
           </div>
         </section>
 
-        <section className="rounded-[18px] border border-line bg-panel p-5">
-          <h2 className="m-0 font-mono text-[11px] tracking-[0.12em] text-faint uppercase">
+        <section className="border border-line bg-panel p-5">
+          <h2 className="m-0 text-[11px] font-medium tracking-[0.12em] text-faint uppercase">
             Reunion circle
           </h2>
           {alumni.length === 0 ? (
@@ -69,7 +69,7 @@ export default function RooftopFloorPage() {
                 return (
                   <div
                     key={`${r.a}-${r.b}`}
-                    className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line2 bg-[#100e0c] px-4 py-3"
+                    className="flex flex-wrap items-center gap-3 border border-line2 bg-[var(--elevated)] px-4 py-3"
                   >
                     <button type="button" onClick={() => openCharacter(a.id)}>
                       <CharacterLogo character={a} size={36} />
@@ -92,7 +92,7 @@ export default function RooftopFloorPage() {
           )}
         </section>
 
-        <p className="text-center font-mono text-[11px] text-faint">
+        <p className="text-center text-[11px] text-faint">
           {world.site.mockBadge}
         </p>
       </div>

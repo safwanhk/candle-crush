@@ -39,6 +39,17 @@ export function moodFeedEvent(
       ? "The Commons"
       : ROOM_LABEL[character.room] ?? character.room;
 
+  // Deterministic engagement from id hash — avoids SSR/client hydration drift
+  let hash = 0;
+  for (let i = 0; i < character.id.length; i++) {
+    hash = (hash * 31 + character.id.charCodeAt(i)) >>> 0;
+  }
+  const likes = Math.max(3, Math.round(reading.intensity * 40));
+  const likedPool = ["pepe", "bonk", "wojak", "mog", "floki", "doge"].filter(
+    (id) => id !== character.id,
+  );
+  const likedBy = likedPool.slice(0, Math.min(3, Math.ceil(likes / 20)));
+
   return {
     id: opts?.id ?? `mood-${character.id}-${nowLabel.replace(":", "")}`,
     kind,
@@ -47,6 +58,11 @@ export function moodFeedEvent(
     text: `${reading.emoji} ${reading.line}`,
     at: nowLabel,
     where,
+    likes,
+    replies: hash % 3,
+    reposts: hash % 8,
+    views: likes * 40 + (hash % 800),
+    likedBy,
   };
 }
 

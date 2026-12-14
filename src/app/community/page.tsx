@@ -90,7 +90,7 @@ export default function CommunityPage() {
               {world.polls.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] p-5 shadow-[var(--shadow-hard)]"
+                  className="border border-[var(--line)] bg-[var(--panel)] p-5"
                 >
                   <div className="text-[16px] font-bold">{p.question}</div>
                   <div className="mt-1 text-[12px] font-semibold text-[var(--faint)]">
@@ -108,14 +108,14 @@ export default function CommunityPage() {
                           type="button"
                           disabled={Boolean(votes[p.id])}
                           onClick={() => castVote(p.id, o.id)}
-                          className={`relative overflow-hidden rounded-[var(--radius-chip)] border-2 border-[var(--ink)] px-3 py-2.5 text-left shadow-[var(--shadow-hard-sm)] transition-colors ${
+                          className={`relative overflow-hidden border border-[var(--line2)] px-3 py-2.5 text-left transition-colors ${
                             mine
-                              ? "bg-[var(--flamingo)]/20"
+                              ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                               : "bg-[var(--elevated)] hover:bg-[var(--panel2)]"
                           }`}
                         >
                           <span
-                            className="absolute inset-y-0 left-0 bg-[var(--flamingo)]/25"
+                            className="absolute inset-y-0 left-0 bg-[var(--accent)]/20"
                             style={{ width: `${pct}%` }}
                           />
                           <span className="relative flex justify-between gap-3 text-[13px] font-semibold">
@@ -145,9 +145,9 @@ export default function CommunityPage() {
               {world.events.map((e) => (
                 <article
                   key={e.id}
-                  className="rounded-[var(--radius-panel)] border-2 border-[var(--ink)] bg-[var(--panel)] p-5 shadow-[var(--shadow-hard)]"
+                  className="border border-[var(--line)] bg-[var(--panel)] p-5"
                 >
-                  <div className="text-[12px] font-bold text-[var(--sun)]">
+                  <div className="text-[12px] font-medium text-[var(--accent)]">
                     {e.when} · {e.where}
                   </div>
                   <h3 className="mt-1 mb-0 text-[17px] font-bold">{e.title}</h3>

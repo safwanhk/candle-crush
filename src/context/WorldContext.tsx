@@ -10,7 +10,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { nextMockFeedEvent } from "@/data/feed";
+import {
+  applyCharacterLike,
+  nextMockFeedEvent,
+  nextMockReply,
+} from "@/data/feed";
 import { utcHM } from "@/lib/format";
 import {
   createSeedWorld,
@@ -107,22 +111,68 @@ export function WorldProvider({ children }: { children: ReactNode }) {
     null,
   );
 
-  // Mock live drip — respects admin feedDrip flag
+  // Mock live drip — posts, character replies, and cross-likes
   useEffect(() => {
     if (!world.feedDrip) return;
     const t = setInterval(() => {
       const cur = getWorld();
       if (!cur.feedDrip) return;
-      const nextFeed = [
-        nextMockFeedEvent(utcHM(new Date())),
-        ...cur.feed,
-      ].slice(0, 80);
+      const now = utcHM(new Date());
+      let nextFeed = [...cur.feed];
+      const roll = Math.random();
+
+      if (roll < 0.35) {
+        // Character replies to a recent root post
+        const roots = nextFeed.filter((e) => !e.replyTo).slice(0, 12);
+        const parent = roots[Math.floor(Math.random() * roots.length)];
+        if (parent) {
+          const reply = nextMockReply(parent, now);
+          if (reply) {
+            nextFeed = nextFeed.map((e) =>
+              e.id === parent.id
+                ? { ...e, replies: (e.replies ?? 0) + 1 }
+                : e,
+            );
+            // Insert reply right after its parent so threads stay grouped
+            const idx = nextFeed.findIndex((e) => e.id === parent.id);
+            if (idx >= 0) {
+              nextFeed = [
+                ...nextFeed.slice(0, idx + 1),
+                reply,
+                ...nextFeed.slice(idx + 1),
+              ];
+            } else {
+              nextFeed = [reply, ...nextFeed];
+            }
+          }
+        }
+      } else if (roll < 0.55) {
+        // Character likes another character's post
+        const cast = cur.characters.map((c) => c.id);
+        const targetIdx = Math.floor(Math.random() * Math.min(20, nextFeed.length));
+        const target = nextFeed[targetIdx];
+        const liker = cast.find(
+          (id) =>
+            target &&
+            id !== target.from &&
+            !(target.likedBy ?? []).includes(id),
+        );
+        if (target && liker) {
+          nextFeed = nextFeed.map((e, i) =>
+            i === targetIdx ? applyCharacterLike(e, liker) : e,
+          );
+        }
+      } else {
+        nextFeed = [nextMockFeedEvent(now), ...nextFeed];
+      }
+
+      nextFeed = nextFeed.slice(0, 100);
       const nextDates = cur.liveDates.map((d) => ({
         ...d,
         progress: Math.min(0.98, d.progress + Math.random() * 0.04),
       }));
       patchWorld({ feed: nextFeed, liveDates: nextDates });
-    }, 12000);
+    }, 9000);
     return () => clearInterval(t);
   }, [world.feedDrip]);
 

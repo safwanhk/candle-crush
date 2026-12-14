@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { CharacterModal } from "@/components/characters/CharacterModal";
 import { ClashModal } from "@/components/clash/ClashModal";
+import { SiteFooter } from "@/components/shell/SiteFooter";
 import { TopNav } from "@/components/shell/TopNav";
 import { MusicProvider } from "@/context/MusicContext";
 import { TalkProvider } from "@/context/TalkContext";
+import { useWorld } from "@/context/WorldContext";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -30,15 +32,16 @@ function ShellFallback({ children }: { children: React.ReactNode }) {
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { world } = useWorld();
   const isEnter = pathname?.startsWith("/enter");
   const isAdmin = pathname?.startsWith("/admin");
   const isWalk = pathname?.startsWith("/building/walk");
+  const isImmersive = pathname === "/" || isWalk;
 
   if (isAdmin) {
     return <>{children}</>;
   }
 
-  // Immersive first-person floor walkthrough — full bleed, HUD owns chrome
   if (isWalk) {
     return (
       <>
@@ -58,10 +61,20 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <main
         id="main-content"
         className="min-h-0 flex-1"
-        style={{ height: "calc(100% - var(--top))" }}
+        style={
+          isImmersive
+            ? { height: "calc(100% - var(--top))" }
+            : { minHeight: "calc(100% - var(--top))" }
+        }
       >
         {children}
       </main>
+      {!isImmersive ? (
+        <SiteFooter
+          siteName={world.site.siteName}
+          disclaimer={world.site.mockBadge}
+        />
+      ) : null}
       <CharacterModal />
       <ClashModal />
     </div>

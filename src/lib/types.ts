@@ -103,6 +103,14 @@ export interface FeedEvent {
   text: string;
   at: string;
   where?: string;
+  /** Parent post id when this is a reply */
+  replyTo?: string;
+  /** Character ids who liked this post */
+  likedBy?: CharacterId[];
+  likes?: number;
+  replies?: number;
+  reposts?: number;
+  views?: number;
 }
 
 export interface LiveClash {
