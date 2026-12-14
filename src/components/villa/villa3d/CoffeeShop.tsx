@@ -308,7 +308,7 @@ function SlattedBarFront({
 }
 
 /**
- * Floor 0 — Candle Café (coffee / cocktail bar).
+ * Floor 0, Candle Café (coffee / cocktail bar).
  * Cutaway dollhouse matching the isometric reference:
  * black wall + neon, light brick, slatted L-bar, stools, tables, tribal rug.
  */
@@ -401,7 +401,7 @@ export function CoffeeShop() {
         <planeGeometry args={[22, 16]} />
       </mesh>
 
-      {/* Tribal geometric rug — seating area */}
+      {/* Tribal geometric rug, seating area */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[roomCx - 0.5, 0.035, roomCz + 2.2]}
@@ -411,7 +411,7 @@ export function CoffeeShop() {
         <planeGeometry args={[7.2, 5.4]} />
       </mesh>
 
-      {/* —— West black wall (door + windows + neon) —— */}
+      {/* -- West black wall (door + windows + neon) -- */}
       <B
         args={[0.22, 2.85, 14]}
         position={[roomCx - 9.2, 1.4, roomCz + 0.5]}
@@ -463,7 +463,7 @@ export function CoffeeShop() {
         castShadow={false}
       />
 
-      {/* —— North light brick wall —— */}
+      {/* -- North light brick wall -- */}
       <B
         args={[18, 2.85, 0.22]}
         position={[roomCx + 0.5, 1.4, roomCz - 6.4]}
@@ -480,7 +480,7 @@ export function CoffeeShop() {
         material={mat("#ece8e2", { roughness: 0.88 })}
       />
 
-      {/* —— L-shaped bar —— */}
+      {/* -- L-shaped bar -- */}
       <group position={[barX, 0, barZ]}>
         {/* Long run (along brick wall) */}
         <B args={[10.5, 0.95, 1.05]} position={[0, 0.48, 0]} material={paintDark} />
@@ -565,7 +565,7 @@ export function CoffeeShop() {
         </group>
       ))}
 
-      {/* Bar stools — six along the front */}
+      {/* Bar stools, six along the front */}
       {[-3.6, -2.2, -0.8, 0.6, 2.0, 3.4].map((sx) => (
         <BarStool key={sx} position={[barX + sx, 0, barZ + 1.15]} />
       ))}

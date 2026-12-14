@@ -19,7 +19,7 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     index: 0,
     labelKey: "floor0Label",
     name: "Ground · Candle Café",
-    blurb: "Coffee & cocktail bar — neon west, brick north, stools at the L-bar.",
+    blurb: "Coffee & cocktail bar, neon west, brick north, stools at the L-bar.",
     accent: "#f0b45a",
     // At the bar, looking south across the tables
     spawn: { x: cx - 0.4, z: cz - 2.4, yaw: Math.PI },
@@ -28,7 +28,7 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     index: 1,
     labelKey: "floor1Label",
     name: "Floor 1 · Candle Gym",
-    blurb: "Boxing club — ring center, bags north, weights east. Fights welcome.",
+    blurb: "Boxing club, ring center, bags north, weights east. Fights welcome.",
     accent: "#ff3b3b",
     spawn: { x: cx, z: cz - 1.2, yaw: Math.PI },
   },
@@ -36,7 +36,7 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     index: 2,
     labelKey: "floor2Label",
     name: "Floor 2 · The Villa",
-    blurb: "Main lounge — commons, rooms, live drama.",
+    blurb: "Main lounge, commons, rooms, live drama.",
     accent: "#ff5c39",
     spawn: { x: 0, z: 5.2, yaw: Math.PI },
   },
@@ -59,7 +59,7 @@ export function floorEyeY(index: BuildingFloorIndex) {
 }
 
 export function floorBounds(_index: BuildingFloorIndex) {
-  // All floors are open cutaways — full pad walkable like Floor 2
+  // All floors are open cutaways, full pad walkable like Floor 2
   return {
     minX: x0 + 1.2,
     maxX: x1 - 1.2,

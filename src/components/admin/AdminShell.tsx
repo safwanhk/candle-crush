@@ -182,7 +182,7 @@ export function AdminShell() {
       },
     };
     if (!parseWorldState(withStats)) {
-      setSaveError("Draft failed validation — check required fields.");
+      setSaveError("Draft failed validation, check required fields.");
       return;
     }
     setWorld(cloneWorld(withStats));
@@ -453,7 +453,7 @@ export function AdminShell() {
             ) : null}
             {savedFlash ? (
               <span className="hidden rounded-full border border-[rgba(110,217,160,0.35)] bg-[rgba(110,217,160,0.1)] px-3 py-1.5 font-mono text-[11px] text-good sm:inline-flex">
-                Saved — live
+                Saved, live
               </span>
             ) : null}
 

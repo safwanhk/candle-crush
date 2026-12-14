@@ -191,7 +191,7 @@ function CeilingStructure({ accent }: { accent: string }) {
   const beams = [-6, -2, 2, 6];
   return (
     <group>
-      {/* Glass roof — orbit camera looks down into the floor */}
+      {/* Glass roof, orbit camera looks down into the floor */}
       <B
         args={[width - 1.6, 0.06, depth - 1.6]}
         position={[cx, 2.82, cz]}
@@ -266,7 +266,7 @@ function FloorGrout({ tint, glass }: { tint: string; glass?: boolean }) {
           castShadow={false}
         />
       )}
-      {/* Sparse grout lines — visual scale without heavy draw cost */}
+      {/* Sparse grout lines, visual scale without heavy draw cost */}
       {[-8, -4, 0, 4, 8].map((dx) => (
         <B
           key={`gx-${dx}`}
@@ -302,7 +302,7 @@ function OpenDeck({
   floorTint: string;
   title: string;
   glass: THREE.Material;
-  /** Top deck doubles as the villa roof — keep it clear so rooms show from orbit. */
+  /** Top deck doubles as the villa roof, keep it clear so rooms show from orbit. */
   glassFloor?: boolean;
 }) {
   void _title;
@@ -458,7 +458,7 @@ function CafeTable({ position }: { position: [number, number, number] }) {
   );
 }
 
-/** Ground — open café / lobby plaza */
+/** Ground, open café / lobby plaza */
 export function Floor0Open() {
   const y = floorY(0);
 
@@ -485,7 +485,7 @@ export function Floor0Open() {
         <Plant position={[cx + 12, 0, cz - 3]} />
         <Plant position={[cx - 12, 0, cz + 4]} />
         <Plant position={[cx + 6, 0, cz - 2]} />
-        {/* Neon café strip — controlled, not arcade */}
+        {/* Neon café strip, controlled, not arcade */}
         <B
           args={[8.5, 0.06, 0.06]}
           position={[cx + 1, 2.4, cz - 4.65]}
@@ -502,7 +502,7 @@ export function Floor0Open() {
   );
 }
 
-/** Floor 1 — open residences */
+/** Floor 1, open residences */
 export function Floor1Open() {
   const bed = useMemo(() => mat("#3a4558", { roughness: 0.9 }), []);
   const sheet = useMemo(() => mat("#d8dde8", { roughness: 0.85 }), []);
@@ -570,7 +570,7 @@ export function Floor1Open() {
   );
 }
 
-/** Floor 3 — open upper lounge */
+/** Floor 3, open upper lounge */
 export function Floor3Open() {
   const velvet = useMemo(() => mat("#3a2a48", { roughness: 0.9 }), []);
   const y = floorY(3);

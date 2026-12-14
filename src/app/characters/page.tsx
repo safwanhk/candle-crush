@@ -41,7 +41,7 @@ export default function CharactersPage() {
       <PageHeader
         eyebrow="Cast · Identities"
         title="Characters"
-        blurb="Premium vinyl cast — tap a resident for the full 3D preview, archetype, and confessional line."
+        blurb="Premium vinyl cast, tap a resident for the full 3D preview, archetype, and confessional line."
         showRooms
       />
 
@@ -116,12 +116,12 @@ export default function CharactersPage() {
                       direction={candle.direction}
                       intensity={candle.intensity}
                       size={12}
-                      title={`Mood · mock ${typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}%` : "—"}`}
+                      title={`Mood · mock ${typeof change === "number" ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}%` : "-"}`}
                     />
                     <span className="text-[10px] tabular-nums text-[var(--dim)]">
                       {typeof change === "number"
                         ? `${change >= 0 ? "+" : ""}${change.toFixed(1)}%`
-                        : "—"}
+                        : "-"}
                     </span>
                     <span className="sr-only">{reading.feelingLabel}</span>
                   </span>

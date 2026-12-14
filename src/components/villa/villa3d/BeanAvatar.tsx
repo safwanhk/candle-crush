@@ -825,7 +825,7 @@ export function BeanAvatar({
   const skinM = useMemo(() => vinyl(kit.fur, { rough: 0.65 }), [kit.fur]);
   const phase = useMemo(() => (hashId(character.id) % 100) / 15, [character.id]);
   const reduced = useMemo(() => preferReducedMotion(), []);
-  // Orbit camera sits far out — punch the vinyl cast so silhouettes still read
+  // Orbit camera sits far out, punch the vinyl cast so silhouettes still read
   const scale = (kit.scale ?? 1) * 1.52;
 
   useFrame(({ camera, clock }) => {

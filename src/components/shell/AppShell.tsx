@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { CharacterModal } from "@/components/characters/CharacterModal";
@@ -9,6 +10,11 @@ import { TopNav } from "@/components/shell/TopNav";
 import { MusicProvider } from "@/context/MusicContext";
 import { TalkProvider } from "@/context/TalkContext";
 import { useWorld } from "@/context/WorldContext";
+
+const TechCursor = dynamic(
+  () => import("@/components/ui/tech-cursor").then((m) => m.TechCursor),
+  { ssr: false },
+);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -36,7 +42,8 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const isEnter = pathname?.startsWith("/enter");
   const isAdmin = pathname?.startsWith("/admin");
   const isWalk = pathname?.startsWith("/building/walk");
-  const isImmersive = pathname === "/" || isWalk;
+  const isHome = pathname === "/";
+  const isImmersive = isWalk;
 
   if (isAdmin) {
     return <>{children}</>;
@@ -60,7 +67,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       <TopNav compact={isEnter} />
       <main
         id="main-content"
-        className="min-h-0 flex-1"
+        className={isHome ? "home-main min-h-0 flex-1" : "min-h-0 flex-1"}
         style={
           isImmersive
             ? { height: "calc(100% - var(--top))" }
@@ -75,6 +82,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
           disclaimer={world.site.mockBadge}
         />
       ) : null}
+      <TechCursor />
       <CharacterModal />
       <ClashModal />
     </div>

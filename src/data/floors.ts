@@ -44,7 +44,7 @@ export const FLOORS: FloorDef[] = [
     href: "/",
     accent: "#3c3cfa",
     activities: ["Room map", "Resident profiles", "Live presence"],
-    walkthrough: "Crossing into the living floor — rooms light up around you.",
+    walkthrough: "Crossing into the living floor, rooms light up around you.",
     windows: 6,
   },
   {
@@ -68,7 +68,7 @@ export const FLOORS: FloorDef[] = [
     href: "/clash",
     accent: "#4158ff",
     activities: ["Live clashes", "Rivalries", "Season events"],
-    walkthrough: "Entering the Arena — two legends already on the marks.",
+    walkthrough: "Entering the Arena, two legends already on the marks.",
     windows: 5,
   },
   {

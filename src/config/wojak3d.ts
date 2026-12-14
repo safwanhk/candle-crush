@@ -3,7 +3,7 @@
  * Set ENABLED to false to revert Wojak to BeanAvatar / MeshyCharacter path.
  */
 export const WOJAK_3D = {
-  /** Master switch — false restores prior Wojak rendering */
+  /** Master switch, false restores prior Wojak rendering */
   ENABLED: false,
 
   /** Optimized runtime asset (original kept at /models/original/wojak.glb) */
@@ -28,7 +28,7 @@ export const WOJAK_3D = {
     yaw?: number;
   } | null,
 
-  /** Tired / sad / calm procedural idle — whole-body only (no fake limbs) */
+  /** Tired / sad / calm procedural idle, whole-body only (no fake limbs) */
   motion: {
     breatheAmp: 0.008,
     breatheHz: 0.55,

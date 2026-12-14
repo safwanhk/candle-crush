@@ -113,7 +113,7 @@ export const FLOOR_SPACES: Record<FloorId, FloorSpace> = {
         z: 0,
         w: 6,
         d: 5,
-        hint: "Main hangout — alliances form here",
+        hint: "Main hangout, alliances form here",
       },
       {
         id: "cafe",

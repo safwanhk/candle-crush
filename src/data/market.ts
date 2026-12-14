@@ -1,6 +1,6 @@
 /**
- * MOCK MARKET DATA — fictional entertainment only.
- * Numbers feed the personality engine as vibe garnish — never advice.
+ * MOCK MARKET DATA, fictional entertainment only.
+ * Numbers feed the personality engine as vibe garnish, never advice.
  */
 import type { CharacterId, MarketSnap } from "@/lib/types";
 

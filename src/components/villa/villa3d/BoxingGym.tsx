@@ -217,7 +217,7 @@ function BoxingRing() {
         </group>
       ))}
 
-      {/* Steps into ring — south side */}
+      {/* Steps into ring, south side */}
       <B args={[1.4, 0.18, 0.55]} position={[0, 0.12, a + 0.55]} material={darkMetal} />
       <B args={[1.4, 0.18, 0.45]} position={[0, 0.3, a + 0.35]} material={darkMetal} />
 
@@ -326,7 +326,7 @@ function RedDoor({ position }: { position: [number, number, number] }) {
 }
 
 /**
- * Floor 1 — Candle Gym (boxing club).
+ * Floor 1, Candle Gym (boxing club).
  * Cutaway dollhouse matching the isometric reference: ring, checkers,
  * brick training wall, bags, weights, bleachers, glass front.
  */
@@ -372,7 +372,7 @@ export function BoxingGym() {
         castShadow={false}
       />
 
-      {/* Wood zone — entrance + west strip */}
+      {/* Wood zone, entrance + west strip */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[cx - 6, 0.02, z1 - 4]}
@@ -390,7 +390,7 @@ export function BoxingGym() {
         <planeGeometry args={[7, 14]} />
       </mesh>
 
-      {/* Checkered training floor — L around ring */}
+      {/* Checkered training floor, L around ring */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[cx + 4, 0.022, cz - 2]}
@@ -408,19 +408,19 @@ export function BoxingGym() {
         <planeGeometry args={[16, 6]} />
       </mesh>
 
-      {/* Outer white shell walls (cutaway — open south-east for view) */}
+      {/* Outer white shell walls (cutaway, open south-east for view) */}
       <B args={[width - 1.2, 2.85, 0.22]} position={[cx, 1.4, z0 + 0.45]} material={shell} />
       <B args={[0.22, 2.85, depth - 1.4]} position={[x0 + 0.45, 1.4, cz]} material={shell} />
-      {/* Partial east wall — leaves escalator gap */}
+      {/* Partial east wall, leaves escalator gap */}
       <B args={[0.22, 2.85, depth * 0.45]} position={[x1 - 0.55, 1.4, cz - 5]} material={shell} />
 
-      {/* Interior brick — north training wall */}
+      {/* Interior brick, north training wall */}
       <B
         args={[width * 0.72, 2.6, 0.16]}
         position={[cx - 2, 1.3, z0 + 0.85]}
         material={brick}
       />
-      {/* Interior brick — west wall behind bleachers */}
+      {/* Interior brick, west wall behind bleachers */}
       <B
         args={[0.16, 2.6, depth * 0.7]}
         position={[x0 + 1.1, 1.3, cz - 0.5]}

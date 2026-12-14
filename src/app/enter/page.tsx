@@ -29,7 +29,7 @@ export default function EnterPage() {
       next.ticker = "Use 2–8 letters or numbers.";
     if (!pitch.trim()) next.pitch = "Pitch is required.";
     else if (pitch.trim().length < 24)
-      next.pitch = "Give a little more — at least a short paragraph.";
+      next.pitch = "Give a little more, at least a short paragraph.";
     return next;
   }
 

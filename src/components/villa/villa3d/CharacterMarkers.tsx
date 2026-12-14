@@ -105,9 +105,9 @@ type Agent = {
 
 const NAV_GEN = 11;
 
-/** Soft pad — agents ghost through furniture / walls, stay on the slab */
+/** Soft pad, agents ghost through furniture / walls, stay on the slab */
 const PAD = 1.15;
-/** Solid body radius — balls must not melt into each other */
+/** Solid body radius, balls must not melt into each other */
 const AGENT_R = 0.54;
 const SOLID_SEP = AGENT_R * 2;
 
@@ -129,7 +129,7 @@ function clampPad(
   };
 }
 
-/** True random roam across the whole floor — not a hash loop */
+/** True random roam across the whole floor, not a hash loop */
 function freeWanderSpot(floor: BuildingFloorIndex): { x: number; z: number } {
   if (floor === 2) {
     return clampPad(
@@ -142,7 +142,7 @@ function freeWanderSpot(floor: BuildingFloorIndex): { x: number; z: number } {
 }
 
 const FIGHT_LINES = [
-  "BOOM — that candle just got wicked.",
+  "BOOM. That candle just got wicked.",
   "Keep your guard up, meme.",
   "Ring says fight. Chart says louder.",
   "Jab. Cross. Soft launch cancelled.",
@@ -153,7 +153,7 @@ const FIGHT_LINES = [
 ];
 
 function setPath(a: Agent, destX: number, destZ: number) {
-  // Ghost straight-line paths — go through arcade cabinets, walls, props
+  // Ghost straight-line paths, go through arcade cabinets, walls, props
   const dest = clampPad(destX, destZ, a.floor);
   a.path = [{ x: dest.x, z: dest.z }];
   a.tx = dest.x;
@@ -267,7 +267,7 @@ function interactionLine(
     }
     return `${vibe.emoji} ${other.name} is cooking something. Stay sharp.`;
   }
-  // Chart mood colors beat 0 — angry coins vent, hyped coins flex
+  // Chart mood colors beat 0, angry coins vent, hyped coins flex
   if (
     beat === 0 &&
     (vibe.feeling === "angry" ||
@@ -345,7 +345,7 @@ function CharacterAgent({
               : Math.sin(state.clock.elapsedTime * 4 + a.pulse) * 0.01;
     g.position.y = agentWorldY(a) + bob;
 
-    // Cull labels / speech DOM when far — biggest FPS win on the cast
+    // Cull labels / speech DOM when far, biggest FPS win on the cast
     state.camera.getWorldPosition(_cam);
     const dist = _cam.distanceTo(g.position);
     const near = showBubble || dist < 28;
@@ -368,7 +368,7 @@ function CharacterAgent({
         motionRef={motionRef}
         facingYawRef={facingYawRef}
       />
-      {/* Soft contact disc + accent ring — plants the figure on the floor */}
+      {/* Soft contact disc + accent ring, plants the figure on the floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
         <circleGeometry args={[0.42, 28]} />
         <meshBasicMaterial
@@ -407,7 +407,7 @@ function CharacterAgent({
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {/* GPU nameplate — no DOM cost */}
+      {/* GPU nameplate, no DOM cost */}
       <group ref={labelRef} position={[0, 1.28, 0]}>
         <Text
           anchorX="center"
@@ -433,7 +433,7 @@ function CharacterAgent({
         </Text>
       </group>
 
-      {/* Speech only — kept mounted, hidden when idle (avoids drei unmount races) */}
+      {/* Speech only, kept mounted, hidden when idle (avoids drei unmount races) */}
       <Html
         position={[0, 2.42, 0]}
         center
@@ -568,7 +568,7 @@ function CharacterSim({
     }
     for (const c of characters) {
       const existing = map.get(c.id);
-      // HMR / nav schema bump — rebuild so nobody stays stuck in a wall
+      // HMR / nav schema bump, rebuild so nobody stays stuck in a wall
       if (existing && existing.navGen === NAV_GEN) continue;
       const h = hashId(c.id);
       const home = boundsById.get(c.id)!;
@@ -612,9 +612,9 @@ function CharacterSim({
         tripTo: null,
         stall: 0,
         bubble: startGym
-          ? "Candle Gym — gloves up."
+          ? "Candle Gym. Gloves up."
           : startCafe
-            ? "Candle Café — first round's on the chart."
+            ? "Candle Café. First round's on the chart."
             : null,
         pulse: (h % 100) / 10,
         moving: false,
@@ -654,7 +654,7 @@ function CharacterSim({
             a.withId = partner;
           }
         } else if (a.mode === "seek") {
-          // Partner left the floor — don't freeze waiting
+          // Partner left the floor, don't freeze waiting
           a.mode = "wander";
           a.withId = null;
           a.nextRepath = t;
@@ -666,14 +666,14 @@ function CharacterSim({
       }
     }
 
-    // movement — door-aware paths on lounge floor
+    // movement, door-aware paths on lounge floor
     for (const id of ids) {
       const a = map.get(id);
       const home = boundsById.get(id);
       if (!a || !home) continue;
       a.moving = false;
 
-      // Stuck / same-spot glitch — kick to a fresh random place
+      // Stuck / same-spot glitch, kick to a fresh random place
       if (a.stall > 0.55 && a.mode !== "ride") {
         const freed = freeWanderSpot(a.floor);
         const next = freeWanderSpot(a.floor);
@@ -708,7 +708,7 @@ function CharacterSim({
             a.floor === 2
               ? null
               : a.floor === 1
-                ? "Candle Gym — gloves up."
+                ? "Candle Gym. Gloves up."
                 : a.floor === 0
                   ? "Café's open."
                   : "Sky lounge. Quieter up here.";
@@ -752,7 +752,7 @@ function CharacterSim({
             }
           }
         } else if (a.withId && t >= a.nextRepath) {
-          // Talk while walking — a short pace, never a freeze
+          // Talk while walking, a short pace, never a freeze
           const other = map.get(a.withId);
           if (other && other.floor === a.floor) {
             const ang = t * 1.1 + hashId(id) * 0.17;
@@ -784,7 +784,7 @@ function CharacterSim({
         }
       }
 
-      // Floor 1 — challenge someone to the ring
+      // Floor 1, challenge someone to the ring
       if (
         a.floor === 1 &&
         a.mode === "wander" &&
@@ -831,7 +831,7 @@ function CharacterSim({
         }
       }
 
-      // Schedule floor hops via escalator — bias toward gym
+      // Schedule floor hops via escalator, bias toward gym
       if (a.mode === "wander" && !partnerOf.has(id) && t >= a.nextTrip) {
         const wantGym =
           a.floor !== 1 && hashId(`${id}:gym:${Math.floor(t / 8)}`) % 3 === 0;
@@ -942,7 +942,7 @@ function CharacterSim({
           }
         }
       } else if (chasingPlayer && visitor) {
-        // Keep path locked on the visitor — don't wander away mid-chase
+        // Keep path locked on the visitor, don't wander away mid-chase
         if (t >= a.nextRepath) {
           const ang = Math.atan2(a.z - visitor.z, a.x - visitor.x);
           setPath(
@@ -958,7 +958,7 @@ function CharacterSim({
         a.mode !== "talk" &&
         (t >= a.nextRepath || (a.path.length === 0 && Math.hypot(a.tx - a.x, a.tz - a.z) < 0.3))
       ) {
-        // Random roam across the whole floor (rooms included) — no hash loops
+        // Random roam across the whole floor (rooms included), no hash loops
         const spot = freeWanderSpot(a.floor);
         setPath(a, spot.x, spot.z);
         if (a.mode === "social") a.mode = "wander";
@@ -996,7 +996,7 @@ function CharacterSim({
           }
           const od = Math.hypot(resolved.x - o.x, resolved.z - o.z);
           if (od >= SOLID_SEP) continue;
-          // Slide along contact — prefer axis that stays clear
+          // Slide along contact, prefer axis that stays clear
           const sx = clampPad(nx, a.z, a.floor);
           const sz = clampPad(a.x, nz, a.floor);
           const okX = Math.hypot(sx.x - o.x, sx.z - o.z) >= SOLID_SEP * 0.92;
@@ -1029,7 +1029,7 @@ function CharacterSim({
       }
     }
 
-    // Hard solid bodies — push fully apart (multi-pass so piles don't melt)
+    // Hard solid bodies, push fully apart (multi-pass so piles don't melt)
     for (let iter = 0; iter < 4; iter++) {
       for (let i = 0; i < ids.length; i++) {
         for (let j = i + 1; j < ids.length; j++) {
@@ -1091,7 +1091,7 @@ function CharacterSim({
       }
     }
 
-    // interactions — same floor only
+    // interactions, same floor only
     const started = new Set<string>();
     for (let i = 0; i < ids.length; i++) {
       for (let j = i + 1; j < ids.length; j++) {
@@ -1144,7 +1144,7 @@ function CharacterSim({
       }
     }
 
-    // Visitor proximity — see player → run over → converse
+    // Visitor proximity, see player → run over → converse
     let nearest: { id: CharacterId; dist: number } | null = null;
     if (pose) {
       for (const id of ids) {
@@ -1204,7 +1204,7 @@ function CharacterSim({
       startTransition(() => onNearby?.(nearId));
     }
 
-    // Throttle React overlay sync — DOM churn was a live-site lag source
+    // Throttle React overlay sync, DOM churn was a live-site lag source
     if (overlayAcc.current >= 0.2) {
       overlayAcc.current = 0;
       const overlays: Overlay[] = [];

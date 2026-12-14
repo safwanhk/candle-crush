@@ -54,7 +54,7 @@ interface MusicContextValue {
 
 const MusicContext = createContext<MusicContextValue | null>(null);
 
-/** Default ON — only muted if the user previously chose mute */
+/** Default ON, only muted if the user previously chose mute */
 function readStoredMute(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -140,7 +140,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         height: 0,
         playerVars: {
           autoplay: 1,
-          // Browsers often block unmuted autoplay — we unmute ASAP / on first gesture
+          // Browsers often block unmuted autoplay, we unmute ASAP / on first gesture
           mute: startMuted ? 1 : 0,
           controls: 0,
           disablekb: 1,
@@ -232,7 +232,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   return (
     <MusicContext.Provider value={value}>
       {children}
-      {/* Off-screen YouTube host — required for iframe API */}
+      {/* Off-screen YouTube host, required for iframe API */}
       <div
         className="pointer-events-none fixed -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
         aria-hidden

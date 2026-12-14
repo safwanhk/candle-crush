@@ -1,5 +1,5 @@
 /**
- * Premium Meshy / Character3D cast registry — paths under public/models/characters/
+ * Premium Meshy / Character3D cast registry, paths under public/models/characters/
  */
 export const CHARACTER_GLB_IDS = [
   "doge",
@@ -39,7 +39,7 @@ export type CharacterGlbMeta = {
   targetHeight: number;
 };
 
-/** Shared idle / walk — matched to Wojak (WOJAK_3D.motion) */
+/** Shared idle / walk, matched to Wojak (WOJAK_3D.motion) */
 export const CAST_3D_MOTION = {
   breatheAmp: 0.008,
   breatheHz: 0.55,
@@ -57,7 +57,7 @@ export const CAST_3D_MOTION = {
   hipY: 0.5,
 } as const;
 
-/** Per-character fit knobs — tuned after each Meshy import */
+/** Per-character fit knobs, tuned after each Meshy import */
 export const CHARACTER_GLB: Record<CharacterGlbId, CharacterGlbMeta> = {
   doge: {
     id: "doge",

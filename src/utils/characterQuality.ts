@@ -1,6 +1,6 @@
 import type { CharacterGlbId } from "@/config/characters3d";
 
-/** Manual QA checklist keys — filled after each Meshy import. */
+/** Manual QA checklist keys, filled after each Meshy import. */
 export type CharacterQaStatus =
   | "missing"
   | "needs_revision"
@@ -17,7 +17,7 @@ export type CharacterQa = {
 };
 
 /**
- * Living QA board. Update after visual review — never mark approved without
+ * Living QA board. Update after visual review, never mark approved without
  * comparing to assets/character-references/{id}/front.png.
  */
 export const CHARACTER_QA: Record<CharacterGlbId, CharacterQa> = {
@@ -67,7 +67,7 @@ export const CHARACTER_QA: Record<CharacterGlbId, CharacterQa> = {
     modelQuality: "missing",
     propPresent: null,
     animation: null,
-    notes: "Human only — mug prop.",
+    notes: "Human only, mug prop.",
   },
   mog: {
     id: "mog",
@@ -91,7 +91,7 @@ export const CHARACTER_QA: Record<CharacterGlbId, CharacterQa> = {
     modelQuality: "missing",
     propPresent: null,
     animation: null,
-    notes: "Distinct from Doge outfit — cream hoodie + bone.",
+    notes: "Distinct from Doge outfit, cream hoodie + bone.",
   },
   brett: {
     id: "brett",
@@ -122,7 +122,7 @@ export const CHARACTER_QA: Record<CharacterGlbId, CharacterQa> = {
 export function qaSummaryTable(): string {
   const rows = Object.values(CHARACTER_QA).map(
     (q) =>
-      `| ${q.id} | ${q.identityCorrect ?? "—"} | ${q.modelQuality} | ${q.propPresent ?? "—"} | ${q.animation ?? "—"} |`,
+      `| ${q.id} | ${q.identityCorrect ?? "-"} | ${q.modelQuality} | ${q.propPresent ?? "-"} | ${q.animation ?? "-"} |`,
   );
   return [
     "| Character | Correct Identity | Model Quality | Prop | Animation |",

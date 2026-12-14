@@ -12,7 +12,7 @@ export const BREAKING_NEWS: NewsItem[] = [
     id: "n2",
     tag: "RUMOR",
     headline: "SPX writing vows on a napkin (unconfirmed)",
-    blurb: "Shib neither confirms nor denies. Candle Deck candles flickered twice — experts say vibes.",
+    blurb: "Shib neither confirms nor denies. Candle Deck candles flickered twice, experts say vibes.",
     at: "19:58 UTC",
   },
   {

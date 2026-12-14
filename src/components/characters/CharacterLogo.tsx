@@ -4,7 +4,7 @@ import Image from "next/image";
 import { CHARACTER_LOGOS, LOGO_VERSION } from "@/data/logos";
 import type { Character } from "@/lib/types";
 
-/** Coin medallion — crisp logo on a light plate with a color rim. */
+/** Coin medallion, crisp logo on a light plate with a color rim. */
 export function CharacterLogo({
   character,
   size = 40,
@@ -19,7 +19,7 @@ export function CharacterLogo({
   /** White plate + rim. Turn off only for nested use. */
   framed?: boolean;
 }) {
-  // Path only — next/image rejects local query strings; version via key
+  // Path only, next/image rejects local query strings; version via key
   const src = CHARACTER_LOGOS[character.id];
   const radius = rounded === "full" ? "9999px" : `${Math.max(4, size * 0.14)}px`;
   const pad = framed ? Math.max(2, Math.round(size * 0.06)) : 0;

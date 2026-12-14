@@ -17,7 +17,7 @@ export async function probeCharacterGlbs(): Promise<Set<CharacterGlbId>> {
         const res = await fetch(CHARACTER_GLB[id].url, { method: "HEAD" });
         if (res.ok) available.add(id);
       } catch {
-        /* missing — BeanAvatar fallback */
+        /* missing, BeanAvatar fallback */
       }
     }),
   );

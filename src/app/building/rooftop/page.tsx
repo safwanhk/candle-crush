@@ -82,7 +82,7 @@ export default function RooftopFloorPage() {
                         {a.name} & {b.name}
                       </div>
                       <div className="text-[12px] text-dim">
-                        Left together {r.leftAt ?? "—"}
+                        Left together {r.leftAt ?? "-"}
                       </div>
                     </div>
                   </div>

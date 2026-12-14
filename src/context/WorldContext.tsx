@@ -111,7 +111,7 @@ export function WorldProvider({ children }: { children: ReactNode }) {
     null,
   );
 
-  // Mock live drip — posts, character replies, and cross-likes
+  // Mock live drip, posts, character replies, and cross-likes
   useEffect(() => {
     if (!world.feedDrip) return;
     const t = setInterval(() => {
@@ -303,7 +303,7 @@ export function useWorld() {
   return ctx;
 }
 
-/** Isolated clock — does not re-render the 3D villa every second */
+/** Isolated clock, does not re-render the 3D villa every second */
 export function useClock() {
   return useContext(ClockContext);
 }

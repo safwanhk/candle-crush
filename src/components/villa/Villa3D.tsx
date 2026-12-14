@@ -4,11 +4,9 @@
 /* eslint-disable react-hooks/immutability */
 
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
-import {
-  ContactShadows,
-  PerformanceMonitor,
-} from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { StudioEnvironment } from "@/components/villa/villa3d/StudioEnvironment";
+import { SolanaLiquidSky } from "@/components/villa/villa3d/SolanaLiquidSky";
 import { VillaPostFX } from "@/components/villa/villa3d/VillaPostFX";
 import {
   Suspense,
@@ -106,7 +104,7 @@ function CameraRig({
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
     cam.near = 0.08;
-    cam.far = 400;
+    cam.far = 2500;
     cam.fov = mode === "walk" || mode === "entering" ? 68 : 22;
     cam.updateProjectionMatrix();
   }, [camera, mode]);
@@ -511,7 +509,7 @@ export function Villa3D() {
   );
   const [escalatorHint, setEscalatorHint] = useState<string | null>(null);
   const [pageVisible, setPageVisible] = useState(true);
-  const [dpr, setDpr] = useState(1.15);
+  const [dpr, setDpr] = useState(1);
   const frameloop =
     sceneActive && pageVisible ? ("always" as const) : ("never" as const);
 
@@ -525,8 +523,8 @@ export function Villa3D() {
   useEffect(() => {
     const apply = () => {
       const w = window.innerWidth;
-      // Cap pixel ratio — high DPR was a live-site lag source
-      setDpr(w < 900 ? 1 : Math.min(1.35, window.devicePixelRatio || 1));
+      // Tight DPR cap, biggest free FPS win on retina
+      setDpr(w < 900 ? 1 : Math.min(1.15, window.devicePixelRatio || 1));
     };
     apply();
     window.addEventListener("resize", apply);
@@ -672,7 +670,7 @@ export function Villa3D() {
 
   return (
     <div
-      className={`absolute inset-0 bg-[#07080b] ${
+      className={`absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(153,69,255,0.08),transparent_45%),radial-gradient(ellipse_at_75%_65%,rgba(20,241,149,0.05),transparent_40%),#020108] ${
         inWalk
           ? "[&_canvas]:cursor-crosshair"
           : "[&_canvas]:cursor-grab [&_canvas]:active:cursor-grabbing"
@@ -689,38 +687,40 @@ export function Villa3D() {
           depth: true,
           alpha: false,
         }}
-        camera={{ fov: 22, near: 0.08, far: 280, position: [45, 55, 45] }}
+        camera={{ fov: 22, near: 0.08, far: 2500, position: [45, 55, 45] }}
         onCreated={({ gl, scene }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.12;
+          gl.toneMappingExposure = 1.08;
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFSoftShadowMap;
-          scene.fog = new THREE.FogExp2("#06070e", 0.0042);
+          // No fog, keeps Solana sky clean with no black circle
+          scene.fog = null;
         }}
       >
         <PerformanceMonitor
-          onDecline={() => setDpr((d) => Math.max(0.85, Number(d) * 0.85))}
+          onDecline={() => setDpr((d) => Math.max(0.75, Number(d) * 0.85))}
           onIncline={() =>
             setDpr((d) =>
               Math.min(
                 typeof window !== "undefined" && window.innerWidth < 900
                   ? 1
-                  : 1.35,
-                Number(d) * 1.08,
+                  : 1.15,
+                Number(d) * 1.05,
               ),
             )
           }
         />
-        <color attach="background" args={["#07080d"]} />
-        <hemisphereLight args={["#dce2f8", "#080a12", 0.38]} />
+        <color attach="background" args={["#020108"]} />
+        <SolanaLiquidSky />
+        <hemisphereLight args={["#9aa0c8", "#05060c", 0.32]} />
         <directionalLight
-          intensity={1.22}
-          color="#fff4ea"
+          intensity={1.05}
+          color="#e8f0ff"
           position={[-14, LOUNGE_Y + 26, 10]}
-          castShadow
-          shadow-mapSize-width={1536}
-          shadow-mapSize-height={1536}
+          castShadow={!inWalk}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
           shadow-camera-near={8}
           shadow-camera-far={72}
           shadow-camera-left={-28}
@@ -729,21 +729,21 @@ export function Villa3D() {
           shadow-camera-bottom={-28}
           shadow-bias={-0.00025}
         />
-        <ambientLight intensity={0.12} />
+        <directionalLight
+          intensity={0.14}
+          color="#14F195"
+          position={[18, LOUNGE_Y + 12, -8]}
+        />
+        <directionalLight
+          intensity={0.12}
+          color="#9945FF"
+          position={[-20, LOUNGE_Y + 8, -12]}
+        />
+        <ambientLight intensity={0.12} color="#a8aec8" />
         <Suspense fallback={null}>
           <StudioEnvironment rig="villa" />
         </Suspense>
-        <ContactShadows
-          position={[0, LOUNGE_Y - 0.01, 0]}
-          opacity={0.62}
-          scale={62}
-          blur={2.5}
-          far={18}
-          resolution={512}
-          frames={1}
-          color="#020204"
-        />
-        <VillaPostFX enabled={!inWalk} />
+        <VillaPostFX enabled={!inWalk && pageVisible} />
         <House />
         <CameraRig
           mode={mode}
@@ -765,7 +765,7 @@ export function Villa3D() {
         <SyncWalkPose walk={walk} />
       </Canvas>
 
-      {/* Elevator call panel — top floor first, like a real car */}
+      {/* Elevator call panel, top floor first, like a real car */}
       <div className="absolute top-14 left-3 z-[4] w-[148px] rounded-2xl border border-[rgba(60,60,250,0.22)] bg-[rgba(8,8,14,0.92)] p-2 shadow-[0_14px_44px_rgba(0,0,0,0.5)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
         <div className="px-1.5 pb-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--faint)] uppercase">
           Elevator

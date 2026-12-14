@@ -8,7 +8,7 @@ import {
 import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import type { Character } from "@/lib/types";
 
-/** Cast portrait — sticker medallion with optional mood candle. */
+/** Cast portrait, sticker medallion with optional mood candle. */
 export function Avatar({
   character,
   size = 36,
@@ -73,7 +73,7 @@ export function Avatar({
 }
 
 /**
- * Villa map sticker — real logo, die-cut white rim, hard offset shadow.
+ * Villa map sticker, real logo, die-cut white rim, hard offset shadow.
  */
 export function BeanSprite({
   character,

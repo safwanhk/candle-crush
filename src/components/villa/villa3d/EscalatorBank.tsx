@@ -63,7 +63,7 @@ function EscalatorRun({ link }: { link: EscalatorLink }) {
 
   return (
     <group>
-      {/* ——— Structural truss ——— */}
+      {/* --- Structural truss --- */}
       <mesh
         position={[ESCALATOR_X, midY - 0.06, midZ]}
         rotation={[pitch, 0, 0]}
@@ -87,7 +87,7 @@ function EscalatorRun({ link }: { link: EscalatorLink }) {
         </mesh>
       ))}
 
-      {/* ——— Side skirts + aluminum kick + panel divisions ——— */}
+      {/* --- Side skirts + aluminum kick + panel divisions --- */}
       {([-1, 1] as const).map((side) => (
         <group key={`skirt-${side}`}>
           <mesh
@@ -146,7 +146,7 @@ function EscalatorRun({ link }: { link: EscalatorLink }) {
         </group>
       ))}
 
-      {/* ——— Individual level steps with grooves + yellow nose ——— */}
+      {/* --- Individual level steps with grooves + yellow nose --- */}
       <group>
         {Array.from({ length: STEP_COUNT }).map((_, i) => {
           const t = (i + 0.5) / STEP_COUNT;
@@ -192,7 +192,7 @@ function EscalatorRun({ link }: { link: EscalatorLink }) {
         })}
       </group>
 
-      {/* ——— Glass balustrades + slim metal frames ——— */}
+      {/* --- Glass balustrades + slim metal frames --- */}
       {([-1, 1] as const).map((side) => (
         <group key={`glass-${side}`}>
           <mesh

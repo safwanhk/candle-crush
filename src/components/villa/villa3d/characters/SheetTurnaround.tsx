@@ -42,7 +42,7 @@ function cutout(map: THREE.Texture) {
 }
 
 /**
- * Premium sheet turnaround — faces the camera and swaps to the matching
+ * Premium sheet turnaround, faces the camera and swaps to the matching
  * angle so you see the real front / side / back from the design sheet.
  */
 export function SheetTurnaround({
@@ -97,7 +97,7 @@ export function SheetTurnaround({
       meshRef.scale.x = HEIGHT * aspects[idx];
     }
 
-    // Soft idle breathe (agent group already bobs slightly — keep this subtle)
+    // Soft idle breathe (agent group already bobs slightly, keep this subtle)
     const breathe = Math.sin(clock.elapsedTime * 2.05 + phase * 6) * 0.01;
     meshRef.position.y = HEIGHT / 2 + breathe;
   });

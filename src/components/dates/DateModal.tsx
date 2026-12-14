@@ -72,7 +72,7 @@ export function DateModal() {
               {a.name} & {b.name}
             </div>
             <div className="mt-1 text-dim">
-              No filmed assets — dialogue is the show
+              No filmed assets, dialogue is the show
             </div>
           </div>
         </div>

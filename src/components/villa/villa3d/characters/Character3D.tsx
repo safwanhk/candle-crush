@@ -129,7 +129,7 @@ function prepareGeometry(root: THREE.Object3D) {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || !mesh.geometry) return;
     const g = mesh.geometry;
-    // TRELLIS / image-to-3D often ships without normals — flat lighting vs Wojak/Meshy.
+    // TRELLIS / image-to-3D often ships without normals, flat lighting vs Wojak/Meshy.
     if (!g.getAttribute("normal")) {
       g.computeVertexNormals();
     }
@@ -164,7 +164,7 @@ function prepareMaterials(
       if (base.emissiveMap) {
         base.emissiveMap.colorSpace = THREE.SRGBColorSpace;
       }
-      // TRELLIS exports metallicFactor unset / roughness 1 — force toy-vinyl like Wojak.
+      // TRELLIS exports metallicFactor unset / roughness 1, force toy-vinyl like Wojak.
       if (typeof base.metalness !== "number" || base.metalness > 0.35) {
         base.metalness = 0.04;
       }
@@ -456,7 +456,7 @@ class LoadErrorBoundary extends Component<
   }
 }
 
-/** Real GLB character — meshopt via drei useGLTF; scene cloned for instances. */
+/** Real GLB character, meshopt via drei useGLTF; scene cloned for instances. */
 export function Character3D(props: Character3DProps) {
   return (
     <LoadErrorBoundary fallback={<Character3DError />}>

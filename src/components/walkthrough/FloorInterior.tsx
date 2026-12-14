@@ -73,7 +73,7 @@ export function FloorInterior({ space }: { space: FloorSpace }) {
       >
         <planeGeometry args={[W, D]} />
       </mesh>
-      {/* Ceiling (skip open rooftop feel — keep low) */}
+      {/* Ceiling (skip open rooftop feel, keep low) */}
       {space.id !== "rooftop" ? (
         <mesh
           rotation={[Math.PI / 2, 0, 0]}

@@ -93,7 +93,103 @@ export function stoneTex(hex = "#3d3935") {
   );
 }
 
-/** Soft grey checkered lounge floor — Singularity commons */
+/** Craggy cliff rock skin, layered strata + cracks */
+export function cliffRockTex() {
+  return canvasTex(
+    "cliff-rock-v2",
+    512,
+    512,
+    (g, W, H) => {
+      g.fillStyle = "#6a7178";
+      g.fillRect(0, 0, W, H);
+      let a = 91 >>> 0;
+      const rnd = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let y = 0; y < H; y += 7) {
+        const shade = 88 + ((y / H) * 40) | 0;
+        g.fillStyle = `rgb(${shade},${shade + 4},${shade + 8})`;
+        g.fillRect(0, y, W, 5 + rnd() * 4);
+        g.fillStyle = `rgba(40,44,48,${0.08 + rnd() * 0.12})`;
+        g.fillRect(0, y + 3, W, 2);
+      }
+      for (let i = 0; i < 120; i++) {
+        const x = rnd() * W;
+        const y = rnd() * H;
+        g.fillStyle = `rgba(${90 + rnd() * 50},${95 + rnd() * 40},${90 + rnd() * 35},${0.15 + rnd() * 0.25})`;
+        g.beginPath();
+        g.ellipse(x, y, 8 + rnd() * 28, 4 + rnd() * 14, rnd() * 2, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.strokeStyle = "rgba(30,32,36,0.35)";
+      g.lineWidth = 1.2;
+      for (let i = 0; i < 28; i++) {
+        g.beginPath();
+        g.moveTo(rnd() * W, rnd() * H);
+        g.lineTo(rnd() * W, rnd() * H);
+        g.stroke();
+      }
+      // moss stains
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `rgba(70,120,55,${0.08 + rnd() * 0.14})`;
+        g.beginPath();
+        g.ellipse(rnd() * W, rnd() * H * 0.45, 6 + rnd() * 18, 4 + rnd() * 10, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+    2.2,
+    3.4,
+  );
+}
+
+/** Lush meadow grass top */
+export function grassMeadowTex() {
+  return canvasTex(
+    "grass-meadow-v2",
+    512,
+    512,
+    (g, W, H) => {
+      g.fillStyle = "#3f8f3a";
+      g.fillRect(0, 0, W, H);
+      let a = 44 >>> 0;
+      const rnd = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let i = 0; i < 9000; i++) {
+        const x = rnd() * W;
+        const y = rnd() * H;
+        const tone = rnd();
+        g.strokeStyle =
+          tone > 0.66
+            ? "rgba(120,190,70,0.55)"
+            : tone > 0.33
+              ? "rgba(45,110,40,0.5)"
+              : "rgba(30,80,35,0.45)";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + (rnd() - 0.5) * 3, y - 3 - rnd() * 7);
+        g.stroke();
+      }
+      for (let i = 0; i < 80; i++) {
+        g.fillStyle = `rgba(70,140,50,${0.12 + rnd() * 0.18})`;
+        g.beginPath();
+        g.ellipse(rnd() * W, rnd() * H, 10 + rnd() * 30, 8 + rnd() * 22, rnd(), 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+    6,
+    6,
+  );
+}
+
+/** Soft grey checkered lounge floor, Singularity commons */
 export function checkerTex(a = "#6e6e74", b = "#4a4a50") {
   return canvasTex(
     `checker:${a}:${b}`,

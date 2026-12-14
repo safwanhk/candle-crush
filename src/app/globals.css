@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* —— CASTORIA brand —— blue cube identity */
+  /* -- CASTORIA brand -- blue cube identity */
   --castoria-blue: #3c3cfa;
   --castoria-blue-light: #4158ff;
   --castoria-blue-deep: #2424c8;
@@ -12,7 +12,7 @@
   --castoria-grey: #8b8ba3;
   --castoria-grey-soft: #c4c4d6;
 
-  /* Surfaces — deep charcoal, architectural */
+  /* Surfaces, deep charcoal, architectural */
   --bg: var(--castoria-black);
   --panel: #0c0c14;
   --panel2: #12121c;
@@ -42,7 +42,7 @@
   --candle-down: var(--danger);
   --chalk: var(--text);
 
-  /* Shadows — precise, quiet (not comic offset) */
+  /* Shadows, precise, quiet (not comic offset) */
   --shadow-soft: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
     0 12px 40px rgba(0, 0, 0, 0.45);
   --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -54,7 +54,7 @@
   --shadow-md: var(--shadow-lift);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
 
-  /* Radii — architectural restraint */
+  /* Radii, architectural restraint */
   --radius-chip: 2px;
   --radius-panel: 4px;
   --radius-avatar: 9999px;
@@ -87,7 +87,7 @@
   --mono: var(--font-sans);
   --hand: var(--font-serif);
 
-  /* Type scale — tight, intentional */
+  /* Type scale, tight, intentional */
   --text-11: 0.6875rem;
   --text-12: 0.75rem;
   --text-13: 0.8125rem;
@@ -156,7 +156,7 @@ body {
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  overflow: auto;
 }
 
 a {
@@ -248,7 +248,7 @@ select:focus-visible {
   background: var(--faint);
 }
 
-/* —— Motion —— */
+/* -- Motion -- */
 @keyframes cc-in {
   from {
     opacity: 0;
@@ -403,7 +403,7 @@ select:focus-visible {
   animation-delay: 0.3s;
 }
 
-/* Panels — quiet architectural surfaces */
+/* Panels, quiet architectural surfaces */
 .cc-panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -695,5 +695,293 @@ select:focus-visible {
 @media (max-width: 980px) {
   .lounge {
     position: relative;
+  }
+}
+
+/* -- Home: liquid glass + Magic UI motion -- */
+.home-page {
+  background:
+    radial-gradient(
+      ellipse 90% 50% at 50% -10%,
+      rgba(60, 60, 250, 0.16),
+      transparent 55%
+    ),
+    var(--bg);
+}
+
+.home-main {
+  overflow: visible;
+}
+
+.liquid-glass {
+  background:
+    linear-gradient(
+      145deg,
+      rgba(60, 60, 250, 0.14) 0%,
+      rgba(255, 255, 255, 0.05) 42%,
+      rgba(12, 12, 20, 0.55) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(60, 60, 250, 0.18),
+    0 20px 60px rgba(60, 60, 250, 0.22),
+    0 8px 28px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.liquid-blob {
+  position: absolute;
+  border-radius: 60% 40% 55% 45% / 45% 55% 45% 55%;
+  filter: blur(36px);
+  opacity: 0.5;
+  will-change: transform;
+  animation: liquid-morph 16s var(--ease-in-out) infinite;
+}
+
+.liquid-blob--a {
+  width: min(58vw, 620px);
+  height: min(58vw, 620px);
+  top: -12%;
+  left: 18%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(65, 88, 255, 0.75),
+    rgba(60, 60, 250, 0.2) 55%,
+    transparent 70%
+  );
+  box-shadow: 0 0 80px rgba(60, 60, 250, 0.35);
+}
+
+.liquid-blob--b {
+  width: min(48vw, 480px);
+  height: min(48vw, 480px);
+  top: 28%;
+  right: -8%;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(139, 147, 255, 0.45),
+    rgba(36, 36, 200, 0.18) 60%,
+    transparent 72%
+  );
+  animation-duration: 18s;
+  animation-direction: reverse;
+  opacity: 0.4;
+}
+
+.liquid-blob--c {
+  width: min(42vw, 400px);
+  height: min(36vw, 340px);
+  bottom: 4%;
+  left: -6%;
+  background: radial-gradient(
+    circle at 40% 50%,
+    rgba(60, 60, 250, 0.4),
+    transparent 68%
+  );
+  animation-duration: 16s;
+  animation-delay: -4s;
+  opacity: 0.35;
+}
+
+@keyframes liquid-morph {
+  0%,
+  100% {
+    border-radius: 60% 40% 55% 45% / 45% 55% 45% 55%;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    border-radius: 45% 55% 40% 60% / 55% 40% 60% 45%;
+    transform: translate3d(3%, -2%, 0) scale(1.04);
+  }
+  66% {
+    border-radius: 55% 45% 60% 40% / 40% 60% 45% 55%;
+    transform: translate3d(-2%, 3%, 0) scale(0.97);
+  }
+}
+
+@keyframes shimmer-slide {
+  to {
+    transform: translate(calc(100cqw - 100%), 0);
+  }
+}
+
+@keyframes spin-around {
+  0% {
+    transform: translateZ(0) rotate(0);
+  }
+  15%,
+  35% {
+    transform: translateZ(0) rotate(90deg);
+  }
+  65%,
+  85% {
+    transform: translateZ(0) rotate(270deg);
+  }
+  100% {
+    transform: translateZ(0) rotate(360deg);
+  }
+}
+
+@keyframes shiny-text {
+  0%,
+  90%,
+  100% {
+    background-position: calc(-100% - var(--shiny-width)) 0;
+  }
+  30%,
+  60% {
+    background-position: calc(100% + var(--shiny-width)) 0;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+
+@keyframes orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) * 1deg))
+      translateY(calc(var(--radius) * 1px))
+      rotate(calc(var(--angle) * -1deg));
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(calc(var(--angle) * 1deg + 360deg))
+      translateY(calc(var(--radius) * 1px))
+      rotate(calc((var(--angle) * -1deg) - 360deg));
+  }
+}
+
+@keyframes meteor {
+  0% {
+    transform: rotate(var(--angle)) translateX(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateX(-520px);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.12;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes logo-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0) rotate(4deg) scale(1.06);
+  }
+}
+
+@keyframes logo-drift-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(8deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 20px, 0) rotate(-5deg) scale(1.05);
+  }
+}
+
+.animate-shimmer-slide {
+  animation: shimmer-slide var(--speed, 3s) ease-in-out infinite alternate;
+}
+
+.animate-spin-around {
+  animation: spin-around calc(var(--speed, 3s) * 2) infinite linear;
+}
+
+.animate-shiny-text {
+  animation: shiny-text 5s infinite;
+}
+
+.animate-marquee {
+  animation: marquee var(--duration) linear infinite;
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration) linear infinite;
+}
+
+.animate-orbit {
+  animation: orbit calc(var(--duration) * 1s) linear infinite;
+  transform-origin: center;
+}
+
+.animate-meteor {
+  animation: meteor linear infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 3.6s ease-out infinite;
+}
+
+.animate-logo-drift {
+  animation: logo-drift 14s ease-in-out infinite;
+}
+
+.animate-logo-drift-alt {
+  animation: logo-drift-alt 18s ease-in-out infinite;
+}
+
+@keyframes corona-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-corona-spin {
+  animation: corona-spin 8s linear infinite;
+}
+
+.animate-corona-spin-rev {
+  animation: corona-spin 14s linear infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-blob,
+  .animate-shimmer-slide,
+  .animate-spin-around,
+  .animate-shiny-text,
+  .animate-meteor,
+  .animate-pulse-ring,
+  .animate-logo-drift,
+  .animate-logo-drift-alt,
+  .animate-corona-spin,
+  .animate-corona-spin-rev {
+    animation: none !important;
   }
 }

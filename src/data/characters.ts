@@ -90,7 +90,7 @@ export const CHARACTERS: Character[] = [
     ageLine: "Young enough to bonk first, ask later",
     tagline: "I turn tension into a cartoon sound effect",
     about:
-      "If the vibe dips, I bonk it back to life. Serious topics welcome — bring helmets.",
+      "If the vibe dips, I bonk it back to life. Serious topics welcome. Bring helmets.",
     lookingFor: "Someone who can take a joke and keep the bat",
     prompts: [
       { q: "First move", a: "A gentle bonk and a better question." },
@@ -171,7 +171,7 @@ export const CHARACTERS: Character[] = [
     ageLine: "Chronically online, selectively present",
     tagline: "Aura first. Small talk later.",
     about:
-      "I don't chase — I orbit. If our vibes collide, the room notices before we do.",
+      "I don't chase. I orbit. If our vibes collide, the room notices before we do.",
     lookingFor: "Someone unbothered and slightly dangerous",
     prompts: [
       { q: "Style", a: "Quiet fit, loud presence." },

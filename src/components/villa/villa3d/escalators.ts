@@ -7,7 +7,7 @@ function floorY(index: BuildingFloorIndex) {
   return index * floorH;
 }
 
-/** East-bank escalators — visible in the cutaway */
+/** East-bank escalators, visible in the cutaway */
 export const ESCALATOR_X = x1 - 3.2;
 export const ESCALATOR_WIDTH = 2.4;
 export const ESCALATOR_RUN = 5.6;
@@ -77,7 +77,7 @@ export function ridePoint(
 
 const LANDING_R = 1.7;
 
-/** One shaft for every floor — player calls it from the floor panel. */
+/** One shaft for every floor, player calls it from the floor panel. */
 export const ELEVATOR = {
   x: x1 - 2.15,
   z: cz + 4.6,
@@ -135,7 +135,7 @@ export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
   );
   const u = Math.random();
   const v = Math.random();
-  // Floor 0 café — bar stools / tables / entrance
+  // Floor 0 café, bar stools / tables / entrance
   if (floor === 0) {
     const zones = [
       { x: cx - 1.5, z: cz - 2.2, w: 8, d: 2.5 }, // along bar
@@ -149,7 +149,7 @@ export function floorWanderSpot(floor: BuildingFloorIndex, seed: number) {
       z: zone.z - zone.d / 2 + v * zone.d,
     };
   }
-  // Floor 1 gym — roam bags / weights / apron, not just void
+  // Floor 1 gym, roam bags / weights / apron, not just void
   if (floor === 1) {
     const zones = [
       { x: cx - 6, z: cz - 3, w: 8, d: 4 }, // bag wall

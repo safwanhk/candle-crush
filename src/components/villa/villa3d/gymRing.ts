@@ -2,7 +2,7 @@ import { BUILDING } from "@/data/venues";
 
 const { cx, cz } = BUILDING;
 
-/** Floor 1 boxing ring — shared by gym mesh + fight AI */
+/** Floor 1 boxing ring, shared by gym mesh + fight AI */
 export const GYM_RING = {
   /** Ring canvas center */
   cx: cx - 1.2,

@@ -1,6 +1,6 @@
 /**
  * Build confessional / chat events from each character's coin-chart mood.
- * Entertainment only — never trading advice.
+ * Entertainment only, never trading advice.
  */
 import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
 import type { Character, FeedEvent, FeedKind, VillaRoom } from "@/lib/types";
@@ -39,7 +39,7 @@ export function moodFeedEvent(
       ? "The Commons"
       : ROOM_LABEL[character.room] ?? character.room;
 
-  // Deterministic engagement from id hash — avoids SSR/client hydration drift
+  // Deterministic engagement from id hash, avoids SSR/client hydration drift
   let hash = 0;
   for (let i = 0; i < character.id.length; i++) {
     hash = (hash * 31 + character.id.charCodeAt(i)) >>> 0;

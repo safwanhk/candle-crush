@@ -30,7 +30,7 @@ const newsreader = Newsreader({
 });
 
 const siteDescription =
-  "CASTORIA — 3D Floors & Environments. A meme-coin reality show inside a living building. Fictional entertainment — never financial advice.";
+  "CASTORIA, 3D Floors & Environments. A meme-coin reality show inside a living building. Fictional entertainment, never financial advice.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://castoria.app"),

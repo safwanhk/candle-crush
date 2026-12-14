@@ -26,7 +26,7 @@ const FILTERS_AFTER: { id: FeedKind | "all"; label: string }[] = [
   { id: "couples", label: "Couples" },
 ];
 
-/** Castoria feed tokens — architectural dark, brand blue */
+/** Castoria feed tokens, architectural dark, brand blue */
 const X = {
   text: "var(--text)",
   muted: "var(--faint)",
@@ -259,7 +259,7 @@ function TweetCard({
             direction={candle.direction}
             intensity={candle.intensity}
             size={11}
-            title={`Mood · mock ${snap?.change24h?.toFixed(1) ?? "—"}%`}
+            title={`Mood · mock ${snap?.change24h?.toFixed(1) ?? "-"}%`}
           />
           <button
             type="button"
@@ -416,7 +416,7 @@ export function Confessionals() {
       } else if (!e.replyTo) {
         roots.push(e);
       } else {
-        // Parent filtered out — still show reply as standalone
+        // Parent filtered out, still show reply as standalone
         roots.push(e);
       }
     }
@@ -444,7 +444,7 @@ export function Confessionals() {
               likes: Math.max(0, (cur.likes ?? 0) - 1),
             }
           : applyCharacterLike(cur, "viewer");
-        // applyCharacterLike skips if already liked by viewer id — force bump when adding
+        // applyCharacterLike skips if already liked by viewer id, force bump when adding
         const patched = liked
           ? updated
           : {

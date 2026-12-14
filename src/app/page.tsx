@@ -1,13 +1,27 @@
 "use client";
 
-import { Confessionals } from "@/components/feed/Confessionals";
-import { VillaStage } from "@/components/villa/VillaStage";
+import { HomeCharacters } from "@/components/home/HomeCharacters";
+import { HomeClash } from "@/components/home/HomeClash";
+import { HomeEnter } from "@/components/home/HomeEnter";
+import { HomeFloors } from "@/components/home/HomeFloors";
+import { HomeHero } from "@/components/home/HomeHero";
+import { HomeNarrative } from "@/components/home/HomeNarrative";
+import { LazyVillaSection } from "@/components/home/LazyVillaSection";
+import { useWorld } from "@/context/WorldContext";
 
-export default function VillaPage() {
+export default function HomePage() {
+  const { world } = useWorld();
+  const s = world.site;
+
   return (
-    <section className="lounge grid h-full grid-cols-[1fr_380px] max-[980px]:grid-cols-1 max-[980px]:h-full">
-      <VillaStage />
-      <Confessionals />
-    </section>
+    <div className="home-page">
+      <HomeHero siteName={s.siteName} tagline={s.tagline} />
+      <HomeNarrative />
+      <HomeFloors />
+      <HomeCharacters />
+      <HomeClash />
+      <LazyVillaSection />
+      <HomeEnter />
+    </div>
   );
 }

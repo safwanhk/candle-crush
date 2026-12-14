@@ -9,11 +9,11 @@ export function VillaPostFX({ enabled }: { enabled: boolean }) {
     <EffectComposer enableNormalPass={false} multisampling={0}>
       <Bloom
         luminanceThreshold={0.88}
-        luminanceSmoothing={0.28}
-        intensity={0.18}
+        luminanceSmoothing={0.35}
+        intensity={0.16}
         mipmapBlur
       />
-      <Vignette eskil={false} offset={0.32} darkness={0.38} />
+      <Vignette eskil={false} offset={0.2} darkness={0.14} />
     </EffectComposer>
   );
 }

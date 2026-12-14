@@ -209,7 +209,7 @@ export function MeshyCharacter({
   );
 }
 
-/** Preload known GLBs that exist — call from CharacterMarkers after registry probe */
+/** Preload known GLBs that exist, call from CharacterMarkers after registry probe */
 export function preloadCharacterGlb(id: CharacterGlbId) {
   useGLTF.preload(CHARACTER_GLB[id].url);
 }

@@ -20,13 +20,13 @@ function vibe(c: Character) {
 export function noticeLine(c: Character): string {
   const v = vibe(c);
   const lines = [
-    `Wait — is that a guest? Hey. I'm ${c.name}.`,
+    `Wait. Is that a guest? Hey. I'm ${c.name}.`,
     `Oh. You walked right up to me. Bold.`,
     `I see you. Camera's rolling. Don't make it weird.`,
     `${c.name} clocked you. Chart mood: ${v.feelingLabel.toLowerCase()}.`,
     `You look lost in the best way. Come talk.`,
     `Finally, someone who isn't another meme legend. Hi.`,
-    `Hold up — new face in the villa. Spill.`,
+    `Hold up. New face in the villa. Spill.`,
     `${v.emoji} Guest spotted. ${c.ticker} is watching.`,
   ];
   return lines[hash(c.id + "notice") % lines.length];
@@ -37,13 +37,13 @@ export function greetingLine(c: Character): string {
   const v = vibe(c);
   const lines = [
     `Okay, you've got my attention. What's up?`,
-    `Speak. ${c.name} is listening — for now.`,
+    `Speak. ${c.name} is listening for now.`,
     `Don't ask for financial advice. Ask for drama.`,
     v.line,
     `I'm ${c.name}. ${c.tagline}`,
     `You approached me on purpose. So… talk.`,
     `Pull up a seat. Confessional's always rolling.`,
-    `${v.emoji} Live from the villa — hit me.`,
+    `${v.emoji} Live from the villa. Hit me.`,
   ];
   return lines[hash(c.id + "greet" + v.feeling) % lines.length];
 }
@@ -66,7 +66,7 @@ export function castBanterLine(
     ],
     [
       `You always show up when the candles get spicy.`,
-      `${other.name}, be honest — you checking the board?`,
+      `${other.name}, be honest. You checking the board?`,
       `If this ends up in the feed, I'm blaming you.`,
       `Say less. The villa already heard.`,
       `You're lucky I like your vibe today.`,
@@ -93,7 +93,7 @@ export function replyToUser(c: Character, userText: string): string {
 
   if (/hello|hi\b|hey|yo\b/.test(t)) {
     const a = [
-      `Hey. ${c.name} in the flesh — well, in the feed.`,
+      `Hey. ${c.name} in the flesh. Well, in the feed.`,
       `Hi. Don't waste the take.`,
       `Yo. Chart's ${v.feelingLabel.toLowerCase()} today, FYI.`,
       `${v.emoji} What's good, guest?`,
@@ -130,7 +130,7 @@ export function replyToUser(c: Character, userText: string): string {
   if (/pepe|doge|wojak|mog|brett|bonk|shib|floki/.test(t)) {
     const a = [
       `Name-dropping the cast? Bold. They can hear you.`,
-      `Careful — alliances shift every candle.`,
+      `Careful. Alliances shift every candle.`,
       `I'll pretend I didn't hear that rival talk.`,
     ];
     return a[h % a.length];

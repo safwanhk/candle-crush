@@ -39,7 +39,7 @@ function Box({
   );
 }
 
-/** Thin Singularity platform under the lounge — no dollhouse tower shell */
+/** Thin Singularity platform under the lounge, no dollhouse tower shell */
 function LoungePlatform({ y }: { y: number }) {
   const pad = useMemo(
     () => mat("#1a1c22", { roughness: 0.92, metalness: 0.05 }),
@@ -89,7 +89,7 @@ export function Building({ children }: { children: ReactNode }) {
 
   return (
     <group>
-      {/* Invisible walk slabs on other floors — gameplay only */}
+      {/* Invisible walk slabs on other floors, gameplay only */}
       {[0, 1, 3].map((i) => (
         <mesh
           key={`walk-slab-${i}`}
@@ -129,7 +129,7 @@ export function Building({ children }: { children: ReactNode }) {
       {/* Floor 2 Singularity lounge */}
       <group position={[0, loungeY, 0]}>{children}</group>
 
-      {/* Floor enter markers — east edge pills */}
+      {/* Floor enter markers, east edge pills */}
       {[0, 1, 2, 3].map((i) => (
         <mesh
           key={`mark-${i}`}
@@ -161,7 +161,7 @@ export function Building({ children }: { children: ReactNode }) {
 
       <ElevatorShaft />
 
-      {/* Cast still hops on the old bank — kept out of the shot */}
+      {/* Cast still hops on the old bank, kept out of the shot */}
       <group visible={false}>
         <EscalatorBank />
       </group>

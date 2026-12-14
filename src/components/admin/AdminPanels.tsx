@@ -100,7 +100,7 @@ export function AdminPanels({
       <div className="grid w-full gap-5">
         <SectionCard
           title="Derived pulse"
-          hint="Computed from current draft data — save syncs residents/couples/moved-in into nav stats."
+          hint="Computed from current draft data, save syncs residents/couples/moved-in into nav stats."
         >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
             <MetricTile value={draft.characters.length} label="residents" />

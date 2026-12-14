@@ -263,7 +263,7 @@ function RoomPlate({
         <RoomProps id={room.id} />
       </div>
 
-      {/* Wall-edge name plate — reserved label zone */}
+      {/* Wall-edge name plate, reserved label zone */}
       <div
         className="absolute top-0 left-0 right-0 z-[2] flex justify-start px-1.5 pt-1.5"
         style={{ height: `${LABEL_BAND * 100}%` }}

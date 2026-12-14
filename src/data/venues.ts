@@ -24,7 +24,7 @@ export interface VenueRect {
   h: number;
 }
 
-/** CANDLE CRUSH venues — same grid structure, original names */
+/** CANDLE CRUSH venues, same grid structure, original names */
 export const VENUES: VenueRect[] = [
   { id: "candle-deck", name: "Candle Deck", x: 105, y: 92, w: 368, h: 251 },
   { id: "wick-cafe", name: "Wick Café", x: 617, y: 92, w: 368, h: 251 },
@@ -43,7 +43,7 @@ export const COMMONS_WORLD = {
   z1: wz(LAYOUT.commons.y + LAYOUT.commons.h),
 };
 
-/** Multi-story villa shell — current lounge lives on Floor 2 */
+/** Multi-story villa shell, current lounge lives on Floor 2 */
 export const BUILDING = {
   floorH: 3.45,
   loungeFloor: 2,

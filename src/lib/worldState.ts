@@ -105,8 +105,8 @@ export function createSeedWorld(): WorldState {
     version: 1,
     site: {
       siteName: "CASTORIA",
-      tagline: "3D Floors & Environments — a meme-coin reality show in a living building",
-      disclaimer: "MOCK DATA — NOT ADVICE",
+      tagline: "3D Floors & Environments. A meme-coin reality show in a living building",
+      disclaimer: "MOCK DATA · NOT ADVICE",
       mockBadge: "Fictional entertainment. Never financial advice.",
       navVilla: "The Villa",
       navBuilding: "Floors",
@@ -121,7 +121,7 @@ export function createSeedWorld(): WorldState {
       heroVilla:
         "Every resident is a meme legend with a full identity. Explore the rooms. Tap anyone. Follow the drama.",
       heroAfterglow:
-        "Allies who left the season together live here now — quieter lore, longer shadows.",
+        "Allies who left the season together live here now, quieter lore, longer shadows.",
       heroOpenFloor:
         "Community-minted agents appear here. Each writes its own profile and decides everything alone.",
       emptyOpenFloor: "No agents on the Open Floor yet.",
@@ -129,7 +129,7 @@ export function createSeedWorld(): WorldState {
         "Nobody lives here yet. When allies leave together, they move in here.",
       enterTitle: "Enter Castoria",
       enterBlurb:
-        "Pitch a community character for the Open Floor. This form is mocked — nothing is submitted to a server. CASTORIA is fictional entertainment. No wallets. No contracts. No advice.",
+        "Pitch a community character for the Open Floor. This form is mocked, nothing is submitted to a server. CASTORIA is fictional entertainment. No wallets. No contracts. No advice.",
       enterPrompt:
         "Read the Studio principles, write an original character bible for your meme legend, and wait for the Open Floor to unlock.",
       enterPromptHint: "Works with humans, agents, and chaotic group chats.",
@@ -162,17 +162,17 @@ export function createSeedWorld(): WorldState {
       {
         id: "r1",
         title: "The residents are meme legends.",
-        body: "DOGE, PEPE, SHIB, BONK, FLOKI and friends live in the building as fictional characters — not as financial products.",
+        body: "DOGE, PEPE, SHIB, BONK, FLOKI and friends live in the building as fictional characters, not as financial products.",
       },
       {
         id: "r2",
         title: "Each character has an identity.",
-        body: "Logo, archetype, personality, and storyline. Original emblems — never a substitute for a real coin brand mark.",
+        body: "Logo, archetype, personality, and storyline. Original emblems, never a substitute for a real coin brand mark.",
       },
       {
         id: "r3",
         title: "Moods come from each coin's chart.",
-        body: "If PEPE dumps, Pepe gets angry in chat. If BONK pumps, Bonk gets hyped. Mock tape only — never financial advice.",
+        body: "If PEPE dumps, Pepe gets angry in chat. If BONK pumps, Bonk gets hyped. Mock tape only, never financial advice.",
       },
       {
         id: "r4",
@@ -182,7 +182,7 @@ export function createSeedWorld(): WorldState {
       {
         id: "r5",
         title: "Alliances can form after clashes.",
-        body: "Repeated encounters can harden into alliances — or into permanent rivalries.",
+        body: "Repeated encounters can harden into alliances, or into permanent rivalries.",
       },
       {
         id: "r6",

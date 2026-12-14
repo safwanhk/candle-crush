@@ -166,7 +166,7 @@ export function readPersonality(
       behavior: "Disconnected",
       intensity: 20,
       drivers: ["No market snapshot available"],
-      blurb: "Signal lost — character is improvising off-camera.",
+      blurb: "Signal lost, character is improvising off-camera.",
       line: "No tape. No mood. Just vibes pending.",
       asOf,
       source,
@@ -263,7 +263,7 @@ function personalityBlurb(
   feeling: ChartFeeling,
 ): string {
   if (feeling === "angry") {
-    return `${symbol} chart is bleeding — ${symbol} is furious in the villa.`;
+    return `${symbol} chart is bleeding, ${symbol} is furious in the villa.`;
   }
   switch (behavior) {
     case "Excited":
@@ -283,7 +283,7 @@ function personalityBlurb(
     case "Quiet":
       return `${symbol} is watching from the back of the lobby.`;
     case "Disconnected":
-      return `${symbol} missed call time — lore pending.`;
+      return `${symbol} missed call time, lore pending.`;
     case "Energetic":
       return `${symbol} is collecting audiences like stickers.`;
     case "Attention-seeking":
@@ -320,7 +320,7 @@ const MOOD_LINES: Record<ChartFeeling, string[]> = {
   ],
   hyped: [
     "Feeling myself. Chart agrees. Next.",
-    "{pct} today — soft launch my confidence.",
+    "{pct} today, soft launch my confidence.",
     "Uptick mood: snacks, swagger, zero apologies.",
   ],
   chill: [
@@ -354,7 +354,7 @@ const PERSONAL_MOOD_LINES: Partial<
     angry: [
       "This red candle is mid. I am mid-furious. Rare rage only. 😡",
       "{pct} on PEPE and you want me to smile? Absolutely not.",
-      "Wick Café better have strong foam — my chart is a war crime.",
+      "Wick Café better have strong foam, my chart is a war crime.",
     ],
     hyped: ["Rare greens. Rare smirk. Do not ruin it."],
     salty: ["Soft red. Soft rage. Still not talking soft."],
@@ -389,7 +389,7 @@ const PERSONAL_MOOD_LINES: Partial<
   mog: {
     angry: [
       "Aura only. Angry aura. Do not smile at me. 😡",
-      "{pct} and still cooler than your cope — somehow furious.",
+      "{pct} and still cooler than your cope, somehow furious.",
     ],
   },
   shib: {
@@ -407,7 +407,7 @@ const PERSONAL_MOOD_LINES: Partial<
   },
   popcat: {
     angry: ["Pop. That meant NO. Chart ruined the bit. 😡"],
-    hyped: ["Pop pop — greens. Keep up."],
+    hyped: ["Pop pop, greens. Keep up."],
   },
   brett: {
     angry: [

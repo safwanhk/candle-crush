@@ -38,7 +38,7 @@ function humanWalk(t: number, fight: boolean) {
 /**
  * Cast figure from the vinyl lineup still. Front is the real toy photo;
  * a humanoid walk cycle drives hips / opposite-arm swing / weight shift
- * so they move through the villa like people — not sliding stickers.
+ * so they move through the villa like people, not sliding stickers.
  */
 export function LineupHero({
   character,

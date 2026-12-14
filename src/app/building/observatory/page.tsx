@@ -17,7 +17,7 @@ export default function ObservatoryFloorPage() {
         <p className="m-0 border border-line2 bg-panel px-4 py-3 text-[13px] text-dim">
           Personality readings are mapped from{" "}
           <span className="text-gold">MOCK</span> market snapshots for
-          entertainment only — not advice, not predictions. Tape as of{" "}
+          entertainment only, not advice, not predictions. Tape as of{" "}
           <span className="font-mono text-faint">
             {new Date(MARKET_AS_OF).toUTCString()}
           </span>

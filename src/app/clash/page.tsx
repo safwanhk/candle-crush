@@ -54,7 +54,7 @@ export default function ClashPage() {
             Coin Clash
           </h1>
           <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-dim">
-            Meme legends face off in cinematic confrontations. Fiction only —
+            Meme legends face off in cinematic confrontations. Fiction only,
             never financial advice.
           </p>
           <div className="mt-5">

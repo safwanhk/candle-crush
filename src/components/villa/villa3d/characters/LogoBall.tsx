@@ -14,7 +14,7 @@ import { CHARACTER_LOGOS } from "@/data/logos";
 import type { Character } from "@/lib/types";
 import { useWorld } from "@/context/WorldContext";
 
-/** Compact medium size — same for every cast member */
+/** Compact medium size, same for every cast member */
 const BALL_R = 0.48;
 const _wp = new THREE.Vector3();
 const TEX_CACHE = new Map<string, THREE.Texture>();
@@ -86,7 +86,7 @@ function loadRoundLogo(src: string): Promise<THREE.Texture> {
         return;
       }
 
-      // Full-bleed logo for sphere UV — wraps 360° around the ball
+      // Full-bleed logo for sphere UV, wraps 360° around the ball
       const scale = Math.max(size / bw, size / bh) * 1.08;
       const dw = bw * scale;
       const dh = bh * scale;
@@ -214,7 +214,7 @@ export function LogoBall({
       b.rotation.y += dt * 0.55;
     }
 
-    // Hover above the floor — floats through furniture instead of clipping
+    // Hover above the floor, floats through furniture instead of clipping
     const hover = 0.28 + Math.sin(t * 1.65 + phase) * 0.07;
     if (moving) {
       const bounce = Math.abs(Math.sin(t * 8.4)) * 0.1;

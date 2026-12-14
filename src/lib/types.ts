@@ -49,7 +49,7 @@ export type ClashKind =
   | "special";
 
 export interface MarketSnap {
-  /** MOCK ONLY — fictional entertainment numbers, not advice */
+  /** MOCK ONLY, fictional entertainment numbers, not advice */
   symbol: string;
   price: number;
   change24h: number;
@@ -125,7 +125,7 @@ export interface LiveClash {
   status?: "live" | "upcoming" | "ended";
 }
 
-/** @deprecated prefer LiveClash — kept for WorldState field name liveDates */
+/** @deprecated prefer LiveClash, kept for WorldState field name liveDates */
 export type LiveDate = LiveClash;
 
 export interface ClashEpisode {

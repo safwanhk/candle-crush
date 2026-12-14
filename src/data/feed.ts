@@ -107,7 +107,7 @@ export const INITIAL_FEED: FeedEvent[] = [
     kind: "dates",
     from: "pepe",
     to: "bonk",
-    text: "Date in progress at Wick Café — rare smirks detected.",
+    text: "Date in progress at Wick Café, rare smirks detected.",
     at: "20:29",
     where: "Wick Café",
     ...engagement(203, 5, 42, 12800, ["floki", "mog", "wojak", "shib"]),

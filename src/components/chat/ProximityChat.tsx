@@ -5,7 +5,7 @@ import { Avatar } from "@/components/characters/Avatar";
 import { useTalkOptional } from "@/context/TalkContext";
 import { useWorld } from "@/context/WorldContext";
 
-/** Floating talk panel — open when you approach (3D) or tap a cast member (2D). */
+/** Floating talk panel, open when you approach (3D) or tap a cast member (2D). */
 export function ProximityChat() {
   const talk = useTalkOptional();
   const { findCharacter } = useWorld();

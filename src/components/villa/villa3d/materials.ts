@@ -23,7 +23,7 @@ function physical(
   return m;
 }
 
-/** Brushed stainless — escalator skirts, comb plates, trim */
+/** Brushed stainless, escalator skirts, comb plates, trim */
 export const brushedSteel = physical("brushedSteel", {
   color: "#9aa3ad",
   metalness: 0.92,
@@ -39,7 +39,7 @@ export const darkMetal = physical("darkMetal", {
   envMapIntensity: 0.95,
 });
 
-/** Soft matte black — handrail rubber belt */
+/** Soft matte black, handrail rubber belt */
 export const rubberBlack = physical("rubberBlack", {
   color: "#0c0c0e",
   metalness: 0.05,
@@ -92,7 +92,7 @@ export const concrete = mat("#6a6560", {
   envMapIntensity: 0.45,
 });
 
-/** Cool architectural trim — penthouse charcoal, not cream */
+/** Cool architectural trim, penthouse charcoal, not cream */
 export const plasterWarm = mat("#3a3848", {
   roughness: 0.62,
   metalness: 0.08,
@@ -135,7 +135,7 @@ export const glassBalustrade = physical("glassBalustrade", {
   envMapIntensity: 1.55,
 });
 
-/** Storefront / window glass (Standard fallback — more stable on many panes) */
+/** Storefront / window glass (Standard fallback, more stable on many panes) */
 export const glassWindow = new THREE.MeshStandardMaterial({
   color: "#cfe0f4",
   roughness: 0.1,
@@ -146,7 +146,7 @@ export const glassWindow = new THREE.MeshStandardMaterial({
   envMapIntensity: 1.35,
 });
 
-/** Roof panes — a light veil so orbit viewers see the rooms underneath */
+/** Roof panes, a light veil so orbit viewers see the rooms underneath */
 export const glassRoof = new THREE.MeshBasicMaterial({
   color: "#e7f3ff",
   transparent: true,

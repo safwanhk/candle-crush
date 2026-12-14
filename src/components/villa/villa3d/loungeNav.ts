@@ -95,7 +95,7 @@ function inDoorThroat(x: number, z: number, d: DoorInfo) {
 }
 
 /**
- * Room interior — door-edge strip is blocked except the centered gap.
+ * Room interior, door-edge strip is blocked except the centered gap.
  */
 function inRoomWalkable(x: number, z: number, d: DoorInfo, r: number) {
   const b = d.room;
@@ -131,7 +131,7 @@ export function isWalkable(x: number, z: number, r = NAV_R): boolean {
 }
 
 /**
- * Move with wall sliding. Never tunnels through solid walls —
+ * Move with wall sliding. Never tunnels through solid walls -
  * only door gaps connect rooms ↔ commons.
  */
 export function resolveMove(

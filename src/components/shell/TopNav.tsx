@@ -72,7 +72,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
         href="/building"
         className="group flex shrink-0 items-center gap-3"
         onClick={() => setMenuOpen(false)}
-        aria-label={`${brand} home — 3D Floors & Environments`}
+        aria-label={`${brand} home, 3D Floors & Environments`}
       >
         <BrandMark />
         <span className="flex flex-col leading-none">

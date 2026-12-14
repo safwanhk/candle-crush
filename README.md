@@ -1,6 +1,6 @@
 # CASTORIA
 
-**3D Floors & Environments** — a meme-coin reality show inside a living building. Fictional entertainment. Never financial advice.
+**3D Floors & Environments**, a meme-coin reality show inside a living building. Fictional entertainment. Never financial advice.
 
 ## Stack
 

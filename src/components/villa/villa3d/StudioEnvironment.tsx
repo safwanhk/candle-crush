@@ -13,7 +13,7 @@ export function StudioEnvironment({
   const villa = rig === "villa";
   return (
     <Environment
-      resolution={villa ? 256 : 192}
+      resolution={villa ? 128 : 160}
       frames={1}
       background={false}
       environmentIntensity={villa ? 0.62 : 0.88}
@@ -37,14 +37,14 @@ export function StudioEnvironment({
         position={villa ? [-14, 4, -8] : [-5, 1.6, -2.5]}
         rotation-y={1.25}
         scale={villa ? [10, 7, 1] : [6, 4, 1]}
-        color="#3c3cfa"
+        color={villa ? "#9945FF" : "#3c3cfa"}
       />
       <Lightformer
-        intensity={villa ? 2.6 : 3.4}
+        intensity={villa ? 2.8 : 3.4}
         position={villa ? [14, 3.5, -6] : [5, 1.6, -2.5]}
         rotation-y={-1.25}
         scale={villa ? [9, 6, 1] : [6, 4, 1]}
-        color="#ffd8b8"
+        color={villa ? "#14F195" : "#ffd8b8"}
       />
       <Lightformer
         intensity={4.4}

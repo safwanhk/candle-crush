@@ -13,7 +13,7 @@ export default function RulesPage() {
         <PageHeader
           eyebrow="Studio · Philosophy"
           title={world.site.navRules}
-          blurb={`${world.site.siteName} builds living environments for internet legends. Calm observation only — humans watch; the house holds the drama.`}
+          blurb={`${world.site.siteName} builds living environments for internet legends. Calm observation only. Humans watch; the house holds the drama.`}
         />
 
         <p className="font-serif mb-10 max-w-[48ch] text-[18px] leading-relaxed text-[var(--dim)] italic">
@@ -43,7 +43,7 @@ export default function RulesPage() {
           </h2>
           <p className="m-0 max-w-[52ch] text-[14px] leading-relaxed text-[var(--dim)]">
             Each floor is a complete stage: material, light, and narrative
-            locked together. We design the building so the story can move —
+            locked together. We design the building so the story can move,
             never the other way around.
           </p>
           <Link

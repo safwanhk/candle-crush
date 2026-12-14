@@ -4,7 +4,7 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 
-/** HUD when `?debug3d=1` — FPS + tip for Character3D wireframe. */
+/** HUD when `?debug3d=1`, FPS + tip for Character3D wireframe. */
 export function Debug3DHud() {
   const [fps, setFps] = useState(0);
   const [enabled, setEnabled] = useState(false);
@@ -47,7 +47,7 @@ export function Debug3DHud() {
           border: "1px solid #2a2a3e",
         }}
       >
-        <div>debug3d · fps {fps || "—"}</div>
+        <div>debug3d · fps {fps || "-"}</div>
         <div>Wojak GLB · ~60k tris · meshopt</div>
         <div>Alt+W wireframe on character</div>
       </div>

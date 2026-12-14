@@ -79,7 +79,7 @@ function Tree({
 }) {
   const leaf = useMemo(() => mat("#3d8a48", { roughness: 0.78 }), []);
   const trunk = useMemo(() => mat("#5a3d28", { roughness: 0.95 }), []);
-  // Cloud-cluster canopy — Singularity stylized trees
+  // Cloud-cluster canopy, Singularity stylized trees
   const blobs = [
     [0, 1.55, 0, 0.42],
     [0.28, 1.7, 0.1, 0.32],
@@ -100,7 +100,7 @@ function Tree({
   );
 }
 
-/** Mesh text zone chip — no Html portals (avoids unmount races) */
+/** Mesh text zone chip, no Html portals (avoids unmount races) */
 function ZoneLabel({
   position,
   label,
@@ -244,7 +244,7 @@ function RoomShell({
           {/* door wall with gap */}
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[-(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
           <B args={[(w - 1.9) / 2, 2.7, 0.14]} position={[(w + 1.9) / 4, 1.35, -0.07]} material={wallM} />
-          {/* baseboard trim — reads as interior architecture */}
+          {/* baseboard trim, reads as interior architecture */}
           <B
             args={[w - 0.2, 0.08, 0.04]}
             position={[0, 0.06, -D + 0.12]}
@@ -801,7 +801,7 @@ function Commons() {
         <planeGeometry args={[2.4, 9]} />
       </mesh>
 
-      {/* Soft floor glow discs — Singularity light pools */}
+      {/* Soft floor glow discs, Singularity light pools */}
       {[
         [-3.5, cz - 1.2],
         [2.2, cz + 0.8],
@@ -823,7 +823,7 @@ function Commons() {
         </mesh>
       ))}
 
-      {/* Lounge key / fill / brand rim — local only, no architecture rebuild */}
+      {/* Lounge key / fill / brand rim, local only, no architecture rebuild */}
       <pointLight
         position={[x0 + 2.4, 2.6, cz]}
         intensity={2.8}
@@ -1050,15 +1050,6 @@ function Lounge() {
 export function House() {
   return (
     <group>
-      {/* Void sits under the cloud bank so the cliff can float */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -70, 0]}
-        receiveShadow
-        material={mat("#0a0b10", { roughness: 1 })}
-      >
-        <planeGeometry args={[220, 220]} />
-      </mesh>
       <FloatingIsland />
       <Building>
         <Lounge />

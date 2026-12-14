@@ -21,7 +21,7 @@ export default function BuildingLobbyPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      {/* —— Cinematic hero —— */}
+      {/* -- Cinematic hero -- */}
       <section className="relative flex min-h-[min(92vh,880px)] flex-col justify-end overflow-hidden border-b border-[var(--line)]">
         <div
           className="pointer-events-none absolute inset-0"
@@ -58,8 +58,8 @@ export default function BuildingLobbyPage() {
               3D Floors &amp; Environments
             </p>
             <p className="anim-hero anim-hero-delay-3 mt-5 max-w-[42ch] text-[16px] leading-relaxed text-[var(--dim)]">
-              An architectural walkthrough of the Castoria tower. Pick a floor —
-              the camera zooms in, then you enter that experience.
+              An architectural walkthrough of the Castoria tower. Pick a floor.
+              The camera zooms in, then you enter that experience.
             </p>
             <div className="anim-hero anim-hero-delay-3 mt-8 flex flex-wrap items-center gap-3">
               <a
@@ -209,7 +209,7 @@ export default function BuildingLobbyPage() {
                   },
                   {
                     t: "Open Floor casting",
-                    d: "Pitch an original character — mocked, never submitted.",
+                    d: "Pitch an original character, mocked, never submitted.",
                   },
                 ].map((item) => (
                   <li key={item.t} className="border-t border-[var(--line)] pt-4 first:border-t-0 first:pt-0">
