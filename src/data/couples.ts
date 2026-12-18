@@ -46,7 +46,7 @@ export const COUPLES: RelationEdge[] = [
   },
   {
     a: "wojak",
-    b: "andy",
+    b: "pistacio",
     status: "left_together",
     dates: 3,
     leftAt: "2026-11-28 19:40 UTC",

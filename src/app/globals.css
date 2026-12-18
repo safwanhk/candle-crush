@@ -601,7 +601,6 @@ select:focus-visible {
 }
 
 .scoreboard {
-  display: flex;
   align-items: baseline;
   gap: 16px;
 }
@@ -707,6 +706,36 @@ select:focus-visible {
       transparent 55%
     ),
     var(--bg);
+}
+
+.hero-architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(
+    ellipse 88% 72% at 50% 24%,
+    #000 32%,
+    rgba(0, 0, 0, 0.45) 68%,
+    transparent 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 88% 72% at 50% 24%,
+    #000 32%,
+    rgba(0, 0, 0, 0.45) 68%,
+    transparent 100%
+  );
+}
+
+.villa-showcase-halo {
+  background:
+    radial-gradient(
+      ellipse 68% 58% at 50% 100%,
+      rgba(99, 102, 241, 0.56) 0%,
+      rgba(60, 60, 250, 0.36) 34%,
+      rgba(139, 92, 246, 0.18) 58%,
+      transparent 78%
+    );
 }
 
 .home-main {

@@ -2,8 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from "react";
 import { MusicMuteButton } from "@/components/shell/MusicMuteButton";
 import { useWorld } from "@/context/WorldContext";
 
@@ -15,8 +22,16 @@ function useHydrated() {
   );
 }
 
+function scrollToVilla() {
+  const el = document.getElementById("villa");
+  if (!el) return false;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  return true;
+}
+
 export function TopNav({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { stats, world, liveDates } = useWorld();
   const s = world.site;
   const ready = useHydrated();
@@ -25,9 +40,42 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
   const isVilla = pathname === "/";
   const brand = /candle\s*crush/i.test(s.siteName) ? "CASTORIA" : s.siteName;
 
+  const goVilla = useCallback(
+    (e: MouseEvent<HTMLAnchorElement>) => {
+      setMenuOpen(false);
+      if (pathname === "/") {
+        e.preventDefault();
+        if (!scrollToVilla()) {
+          // Section not mounted yet — jump via hash after a tick
+          window.location.hash = "villa";
+          requestAnimationFrame(() => scrollToVilla());
+        }
+        return;
+      }
+      e.preventDefault();
+      router.push("/#villa");
+    },
+    [pathname, router],
+  );
+
+  // After landing on /#villa from another route, scroll once the section exists
+  useEffect(() => {
+    if (pathname !== "/") return;
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#villa") return;
+    const tryScroll = () => scrollToVilla();
+    if (tryScroll()) return;
+    const t = window.setTimeout(tryScroll, 80);
+    const t2 = window.setTimeout(tryScroll, 320);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(t2);
+    };
+  }, [pathname]);
+
   const links = [
     { href: "/building", label: s.navBuilding ?? "Floors" },
-    { href: "/", label: s.navVilla },
+    { href: "/#villa", label: s.navVilla },
     { href: "/characters", label: s.navCharacters },
     { href: "/clash", label: s.navClash ?? s.navDates },
     { href: "/couples", label: s.navCouples },
@@ -49,7 +97,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onDoc = (e: MouseEvent) => {
+    const onDoc = (e: globalThis.MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -69,7 +117,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
       style={{ height: "var(--top)" }}
     >
       <Link
-        href="/building"
+        href="/"
         className="group flex shrink-0 items-center gap-3"
         onClick={() => setMenuOpen(false)}
         aria-label={`${brand} home, 3D Floors & Environments`}
@@ -94,9 +142,9 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
             <Link
               key={l.href}
               href={l.href}
-              onClick={() => setMenuOpen(false)}
-              className={`px-3 py-1.5 text-[13px] transition-colors duration-[var(--dur-fast)] max-[720px]:px-2 ${
-                on(l.href)
+              onClick={l.href === "/#villa" ? goVilla : () => setMenuOpen(false)}
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-[13px] transition-colors duration-[var(--dur-fast)] max-[720px]:px-2 ${
+                on(l.href === "/#villa" ? "/" : l.href)
                   ? "font-medium text-[var(--text)]"
                   : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
               }`}
@@ -116,7 +164,8 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
             {s.navBuilding ?? "Floors"}
           </Link>
           <Link
-            href="/"
+            href="/#villa"
+            onClick={goVilla}
             className={`text-[13px] ${
               isVilla
                 ? "font-medium text-[var(--text)]"

@@ -80,12 +80,12 @@ export const IDENTITIES: Record<string, CharacterIdentity> = {
       "BRETT keeps it light until it matters, then keeps it lighter on purpose.",
     bio: "Blue-hour philosopher. Remembers weird details. No performative cruelty.",
   },
-  andy: {
-    archetype: "The Co-Star",
-    personality: "Supportive, awkward-fun, loyal, aux and apology ready.",
+  pistacio: {
+    archetype: "The Unbothered Shell",
+    personality: "Round, green, quiet conviction, vertical candle energy.",
     storyline:
-      "ANDY refuses background status. Mutual main-character moments only.",
-    bio: "Always somehow in the group chat. Looking for a co-star, not an audience.",
+      "PISTACIO showed up with crazy volume and refused to move. Flies orbit, charts print.",
+    bio: "Freshly cracked and somehow everywhere. Holds through the silence.",
   },
   spx: {
     archetype: "The Believer",

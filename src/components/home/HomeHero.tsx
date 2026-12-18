@@ -2,20 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import { LazyVillaSection } from "@/components/home/LazyVillaSection";
 import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
-import { BlurFade } from "@/components/ui/blur-fade";
 import { Floating3DParticles } from "@/components/ui/floating-3d-particles";
-import { MorphingText } from "@/components/ui/morphing-text";
-import { ShimmerButton } from "@/components/ui/shimmer-button";
-import { LiquidGlassField, LiquidGlassPanel } from "@/components/home/LiquidGlass";
-
-const NARRATIVE = [
-  "Watch the floors",
-  "Follow the clash",
-  "Ally with legends",
-  "Live in the building",
-];
+import { useWorld } from "@/context/WorldContext";
 
 export function HomeHero({
   siteName,
@@ -25,125 +17,134 @@ export function HomeHero({
   tagline: string;
 }) {
   const reduce = useReducedMotion();
+  const { world, stats, openCharacter } = useWorld();
+
+  const avatarIds = ["pistacio", "doge", "pepe", "shib", "bonk"];
+  const castAvatars = avatarIds
+    .map((id) => world.characters.find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+  const scrollToVilla = () => {
+    document.getElementById("villa")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
 
   return (
-    <section className="home-hero relative isolate flex min-h-[calc(100dvh-var(--top))] flex-col justify-end overflow-hidden px-6 pb-10 pt-16 max-[980px]:px-4 max-[980px]:pb-8 max-[980px]:pt-12">
-      <LiquidGlassField />
+    <div className="home-hero relative isolate overflow-x-clip">
+      {/* Subtle architectural grid & zenith cobalt-violet atmosphere */}
+      <div
+        className="hero-architectural-grid pointer-events-none absolute inset-x-0 top-0 z-0 h-[920px]"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 -top-24 z-0 h-[560px] bg-[radial-gradient(ellipse_70%_58%_at_50%_0%,rgba(65,88,255,0.28),rgba(99,102,241,0.12)_42%,transparent_72%)]"
+        aria-hidden
+      />
       {!reduce ? (
         <Floating3DParticles
-          className="z-[1] opacity-80"
-          color="#3c3cfa"
-          quantity={120}
-          size={3.2}
-          opacity={0.3}
-          drift={0.42}
-          depth={0.6}
+          className="pointer-events-none z-[1] opacity-55"
+          color="#5b6bff"
+          quantity={56}
+          size={2.6}
+          opacity={0.26}
+          drift={0.32}
+          depth={0.5}
         />
       ) : null}
 
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[55%] bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(60,60,250,0.28),transparent_70%)]"
-        aria-hidden
-      />
+      {/* Centered Hero Header Stack */}
+      <section className="relative z-[2] mx-auto flex w-full max-w-[920px] flex-col items-center px-6 pt-12 pb-12 text-center max-[980px]:px-4 max-[980px]:pt-8 max-[980px]:pb-8">
+        {/* Top Live Badge Pill */}
+        <button
+          type="button"
+          onClick={scrollToVilla}
+          className="group mb-7 inline-flex items-center gap-2.5 rounded-full border border-white/[0.11] bg-[rgba(11,11,22,0.72)] py-1 pr-3.5 pl-1.5 shadow-[0_8px_32px_rgba(60,60,250,0.22),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition-colors hover:border-[rgba(124,133,255,0.45)]"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#5a66ff_0%,#3c3cfa_100%)] px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.04em] text-white shadow-[0_0_14px_rgba(60,60,250,0.65)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+            LIVE
+          </span>
+          <AnimatedShinyText className="text-[12.5px] font-medium tracking-[-0.01em] text-[var(--dim)]">
+            Inside the Castoria Tower · 24/7 Villa Broadcast
+          </AnimatedShinyText>
+          <span
+            className="text-[12px] text-[var(--faint)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--text)]"
+            aria-hidden
+          >
+            ›
+          </span>
+        </button>
 
-      <div className="relative z-[2] mx-auto flex w-full max-w-[920px] flex-col items-center text-center">
-        <BlurFade delay={0.05} offset={14}>
-          <div className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-[rgba(60,60,250,0.28)] bg-[rgba(12,12,20,0.45)] px-3.5 py-1.5 shadow-[0_8px_32px_rgba(60,60,250,0.22)] backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)] shadow-[0_0_12px_rgba(60,60,250,0.9)]" />
-            <AnimatedShinyText className="text-[12px] font-medium tracking-[0.08em] uppercase">
-              Live inside the tower
-            </AnimatedShinyText>
+        {/* Monumental Two-Line Display Headline */}
+        <h1 className="font-display m-0 max-w-[16ch] text-[clamp(2.55rem,6.4vw,4.65rem)] font-semibold leading-[1.03] tracking-[-0.042em] text-[var(--text)]">
+          <span className="block">{siteName}</span>
+          <span className="block bg-gradient-to-b from-white via-[#d6dcff] to-[#7d8eff] bg-clip-text text-transparent">
+            live villa experience
+          </span>
+        </h1>
+
+        {/* Crisp Subtitle */}
+        <p className="m-0 mx-auto mt-5 max-w-[50ch] text-[15.5px] leading-relaxed text-[var(--dim)] max-[980px]:mt-4 max-[980px]:text-[14px]">
+          {tagline}
+        </p>
+
+        {/* Overlapping Coin Avatar Stack + Live Telemetry */}
+        {castAvatars.length > 0 ? (
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="flex items-center -space-x-2.5">
+              {castAvatars.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => openCharacter(c.id)}
+                  title={`${c.name} ($${c.ticker})`}
+                  className="relative rounded-full ring-2 ring-[#07070e] transition-transform duration-200 hover:z-10 hover:-translate-y-0.5 focus-visible:z-10"
+                >
+                  <CharacterLogo character={c} size={34} rounded="full" />
+                </button>
+              ))}
+            </div>
+            <p className="m-0 text-[13.5px] font-medium text-[var(--dim)] tabular-nums">
+              <span className="font-semibold text-[var(--text)]">
+                {stats.residents} coins
+              </span>{" "}
+              live · {stats.dates} clashes · {stats.couples} alliances
+            </p>
           </div>
-        </BlurFade>
+        ) : null}
 
-        <BlurFade delay={0.12} offset={18}>
-          <div className="mb-5 flex flex-col items-center gap-4">
+        {/* Luminous Primary CTA + Secondary Action */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={scrollToVilla}
+            className="group relative inline-flex h-12 items-center gap-2.5 rounded-[12px] bg-gradient-to-b from-white via-[#f5f6ff] to-[#dfe4ff] px-6 text-[14px] font-semibold tracking-[-0.015em] text-[#070712] shadow-[0_0_0_1px_rgba(255,255,255,0.7),0_14px_42px_rgba(74,90,255,0.45),0_4px_12px_rgba(0,0,0,0.4)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(255,255,255,0.9),0_18px_52px_rgba(92,108,255,0.62)] active:translate-y-0"
+          >
             <Image
               src="/castoria-logo.png"
               alt=""
-              width={72}
-              height={72}
+              width={20}
+              height={20}
               priority
-              className="h-[72px] w-[72px] object-cover drop-shadow-[0_16px_48px_rgba(60,60,250,0.55)] max-[980px]:h-14 max-[980px]:w-14"
+              className="h-5 w-5 rounded-[5px] object-cover"
               aria-hidden
             />
-            <h1 className="font-display m-0 text-[clamp(3.25rem,10vw,6.5rem)] font-semibold tracking-[-0.045em] text-[var(--text)] drop-shadow-[0_12px_40px_rgba(60,60,250,0.35)]">
-              {siteName}
-            </h1>
-          </div>
-        </BlurFade>
+            <span>Enter the Villa</span>
+          </button>
 
-        <BlurFade delay={0.22} offset={16} className="w-full">
-          <div className="mb-5 min-h-[1.3em]">
-            {!reduce ? (
-              <MorphingText texts={NARRATIVE} />
-            ) : (
-              <p className="font-display m-0 text-[clamp(1.5rem,4vw,2.5rem)] font-semibold">
-                {NARRATIVE[0]}
-              </p>
-            )}
-          </div>
-        </BlurFade>
+          <Link
+            href="/building"
+            className="inline-flex h-12 items-center justify-center rounded-[12px] border border-white/[0.12] bg-[rgba(14,14,26,0.6)] px-5 text-[14px] font-medium text-[var(--text)] shadow-[0_8px_28px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-colors hover:border-[rgba(124,133,255,0.45)] hover:bg-[rgba(60,60,250,0.16)]"
+          >
+            Explore Floors
+          </Link>
+        </div>
+      </section>
 
-        <BlurFade delay={0.3} offset={12}>
-          <p className="m-0 mx-auto mb-9 max-w-[42ch] text-[15px] leading-relaxed text-[var(--dim)] max-[980px]:text-[14px]">
-            {tagline}
-          </p>
-        </BlurFade>
-
-        <BlurFade delay={0.38} offset={10}>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <ShimmerButton
-              className="h-12 px-7 text-[14px]"
-              background="var(--castoria-blue)"
-              borderRadius="6px"
-              shimmerColor="#c8cbff"
-              onClick={() => {
-                document.getElementById("villa")?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "start",
-                });
-              }}
-            >
-              Enter the Villa
-            </ShimmerButton>
-            <Link
-              href="/building"
-              className="inline-flex h-12 items-center justify-center border border-[rgba(255,255,255,0.12)] bg-[rgba(12,12,20,0.4)] px-6 text-[14px] font-medium text-[var(--text)] shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur-md transition-colors hover:border-[rgba(60,60,250,0.45)] hover:bg-[rgba(60,60,250,0.12)]"
-            >
-              Explore floors
-            </Link>
-          </div>
-        </BlurFade>
-
-        <BlurFade delay={0.48} offset={8} className="mt-10 w-full max-w-[640px]">
-          <LiquidGlassPanel className="px-5 py-4 text-left max-[980px]:px-4">
-            <p className="label m-0 mb-2 text-[var(--accent-hover)]">
-              The story in one breath
-            </p>
-            <p className="m-0 text-[13.5px] leading-relaxed text-[var(--dim)]">
-              Meme legends live as characters in a 3D building. Moods swing with
-              the mock tape. Coin Clash is the confrontation floor. You watch.
-              The house holds the drama.
-            </p>
-          </LiquidGlassPanel>
-        </BlurFade>
-
-        <motion.a
-          href="#villa"
-          className="scroll-cue mt-10 inline-flex flex-col items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-[var(--faint)]"
-          aria-label="Scroll to the villa"
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.5 }}
-        >
-          <span>Scroll into the house</span>
-          <span
-            className="block h-8 w-px bg-gradient-to-b from-[var(--accent)] to-transparent"
-            aria-hidden
-          />
-        </motion.a>
-      </div>
-    </section>
+      {/* THE VILLA — Flagship Top Showcase directly beneath CTA */}
+      <LazyVillaSection immediate />
+    </div>
   );
 }

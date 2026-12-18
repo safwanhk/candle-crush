@@ -53,7 +53,7 @@ export const FLOOR_SPACES: Record<FloorId, FloorSpace> = {
     wallColor: "#2a221c",
     accent: "#f0b45a",
     fog: "#0c0a08",
-    residents: ["doge", "neiro", "andy"],
+    residents: ["doge", "neiro", "pistacio"],
     zones: [
       {
         id: "desk",
@@ -165,7 +165,7 @@ export const FLOOR_SPACES: Record<FloorId, FloorSpace> = {
     wallColor: "#221a28",
     accent: "#d6a3ff",
     fog: "#0a0810",
-    residents: ["wojak", "mog", "pepe", "andy"],
+    residents: ["wojak", "mog", "pepe", "pistacio"],
     zones: [
       {
         id: "booth-a",

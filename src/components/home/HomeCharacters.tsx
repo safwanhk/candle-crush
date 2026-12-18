@@ -26,7 +26,9 @@ import { Marquee } from "@/components/ui/marquee";
 import { Meteors } from "@/components/ui/meteors";
 import { OrbitingCircles } from "@/components/ui/orbiting-circles";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
+import { SparklinePill } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
+import { MOCK_MARKET, mockSparkline } from "@/data/market";
 import type { Character } from "@/lib/types";
 
 function LogoChip({
@@ -606,14 +608,27 @@ export function HomeCharacters() {
               >
                 {featured ? (
                   <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="label m-0 mb-1">Now in the spotlight</p>
-                      <h3 className="font-display m-0 text-[clamp(1.35rem,3vw,1.75rem)] font-semibold tracking-[-0.025em]">
-                        {featured.name}
-                      </h3>
-                      <p className="m-0 mt-1 text-[13px] text-[var(--faint)]">
-                        ${featured.ticker} · {featured.tagline}
-                      </p>
+                    <div className="min-w-0 flex-1">
+                      <p className="label m-0 mb-2">Now in the spotlight</p>
+                      <SparklinePill
+                        id={featured.id}
+                        name={featured.name}
+                        ticker={featured.ticker}
+                        price={MOCK_MARKET[featured.id]?.price ?? 0}
+                        changePct={MOCK_MARKET[featured.id]?.change24h ?? 0}
+                        points={mockSparkline(
+                          featured.id,
+                          MOCK_MARKET[featured.id],
+                        )}
+                        density="spotlight"
+                        avatar={
+                          <CharacterLogo
+                            character={featured}
+                            size={36}
+                            rounded="full"
+                          />
+                        }
+                      />
                       <p className="m-0 mt-3 line-clamp-2 text-[14px] leading-relaxed text-[var(--dim)]">
                         {featured.about}
                       </p>

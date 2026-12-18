@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 
 export function HomeClash() {
+  const router = useRouter();
+
   return (
     <section className="relative z-[2] px-6 py-16 max-[980px]:px-4 max-[980px]:py-12">
       <BlurFade delay={0.05}>
@@ -26,16 +29,15 @@ export function HomeClash() {
             couples, and follow who leaves together.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/clash" className="inline-flex">
-              <ShimmerButton
-                className="h-11 px-6 text-[13px]"
-                background="var(--castoria-blue)"
-                borderRadius="6px"
-                shimmerColor="#c8cbff"
-              >
-                Open Coin Clash
-              </ShimmerButton>
-            </Link>
+            <ShimmerButton
+              className="h-11 px-6 text-[13px]"
+              background="var(--castoria-blue)"
+              borderRadius="6px"
+              shimmerColor="#c8cbff"
+              onClick={() => router.push("/clash")}
+            >
+              Open Coin Clash
+            </ShimmerButton>
             <Link
               href="/couples"
               className="inline-flex h-11 items-center border border-[rgba(255,255,255,0.12)] bg-[rgba(12,12,20,0.45)] px-5 text-[13px] font-medium backdrop-blur-sm transition-colors hover:border-[rgba(60,60,250,0.4)]"

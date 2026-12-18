@@ -6,7 +6,6 @@ import { HomeEnter } from "@/components/home/HomeEnter";
 import { HomeFloors } from "@/components/home/HomeFloors";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HomeNarrative } from "@/components/home/HomeNarrative";
-import { LazyVillaSection } from "@/components/home/LazyVillaSection";
 import { useWorld } from "@/context/WorldContext";
 
 export default function HomePage() {
@@ -20,7 +19,6 @@ export default function HomePage() {
       <HomeFloors />
       <HomeCharacters />
       <HomeClash />
-      <LazyVillaSection />
       <HomeEnter />
     </div>
   );

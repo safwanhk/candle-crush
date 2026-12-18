@@ -1,28 +1,36 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE = "candle-crush.admin";
 const MAX_AGE_SEC = 60 * 60 * 12; // 12 hours
 
-function getPin(): string {
-  return process.env.ADMIN_PIN || "crush";
+function getPin(): string | null {
+  if (process.env.ADMIN_PIN) return process.env.ADMIN_PIN;
+  if (process.env.NODE_ENV === "production") return null;
+  return "crush";
 }
 
-function getSecret(): string {
-  return process.env.ADMIN_SESSION_SECRET || getPin();
+function getSecret(): string | null {
+  if (process.env.ADMIN_SESSION_SECRET) return process.env.ADMIN_SESSION_SECRET;
+  if (process.env.NODE_ENV === "production") return null;
+  return getPin();
 }
 
-function sign(value: string): string {
-  return createHmac("sha256", getSecret()).update(value).digest("hex");
+function sha256(value: string): Buffer {
+  return createHash("sha256").update(value).digest();
+}
+
+function sign(value: string): string | null {
+  const secret = getSecret();
+  if (!secret) return null;
+  return createHmac("sha256", secret).update(value).digest("hex");
 }
 
 export function verifyPin(pin: string): boolean {
   const expected = getPin();
+  if (!expected) return false;
   try {
-    const a = Buffer.from(pin);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length) return false;
-    return timingSafeEqual(a, b);
+    return timingSafeEqual(sha256(pin), sha256(expected));
   } catch {
     return false;
   }
@@ -30,7 +38,11 @@ export function verifyPin(pin: string): boolean {
 
 export function createSessionToken(): string {
   const issued = Date.now().toString(36);
-  return `${issued}.${sign(issued)}`;
+  const sig = sign(issued);
+  if (!sig) {
+    throw new Error("ADMIN_SESSION_SECRET is required in production");
+  }
+  return `${issued}.${sig}`;
 }
 
 export function isValidSessionToken(token: string | undefined): boolean {
@@ -38,11 +50,9 @@ export function isValidSessionToken(token: string | undefined): boolean {
   const [issued, sig] = token.split(".");
   if (!issued || !sig) return false;
   const expected = sign(issued);
+  if (!expected) return false;
   try {
-    const a = Buffer.from(sig);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length) return false;
-    if (!timingSafeEqual(a, b)) return false;
+    if (!timingSafeEqual(sha256(sig), sha256(expected))) return false;
   } catch {
     return false;
   }

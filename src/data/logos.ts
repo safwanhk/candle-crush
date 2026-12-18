@@ -10,12 +10,12 @@ export const CHARACTER_LOGOS: Record<string, string> = {
   popcat: "/logos/popcat.png",
   neiro: "/logos/neiro.png",
   brett: "/logos/brett.png",
-  andy: "/logos/andy.png",
+  pistacio: "/logos/pistacio.png",
   spx: "/logos/spx.png",
 };
 
 /** Cache-bust so browsers pick up replaced logo files. */
-export const LOGO_VERSION = "castoria-portrait-2";
+export const LOGO_VERSION = "castoria-portrait-3";
 
 export function characterLogoSrc(id: string): string | undefined {
   const path = CHARACTER_LOGOS[id];

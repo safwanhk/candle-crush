@@ -12,7 +12,7 @@ const CAST_CYCLE = [
   "spx",
   "popcat",
   "brett",
-  "andy",
+  "pistacio",
   "neiro",
 ] as const;
 
@@ -54,7 +54,7 @@ export const INITIAL_FEED: FeedEvent[] = [
     replyTo: "e1",
     text: "Same energy. Different frog. I felt that in my chest.",
     at: "20:30",
-    ...engagement(31, 0, 2, 890, ["pepe", "andy"]),
+    ...engagement(31, 0, 2, 890, ["pepe", "pistacio"]),
   },
   {
     id: "e2",
@@ -158,12 +158,12 @@ export const INITIAL_FEED: FeedEvent[] = [
     from: "wojak",
     text: "Library dust smells like unfinished sentences. I could live here.",
     at: "20:27",
-    ...engagement(44, 2, 3, 1500, ["andy", "pepe"]),
+    ...engagement(44, 2, 3, 1500, ["pistacio", "pepe"]),
   },
   {
     id: "e7r1",
     kind: "talk",
-    from: "andy",
+    from: "pistacio",
     to: "wojak",
     replyTo: "e7",
     text: "Missing you in the group chat. The aux feels emptier without your sighs.",
@@ -213,7 +213,7 @@ export const INITIAL_FEED: FeedEvent[] = [
   {
     id: "e10",
     kind: "system",
-    from: "andy",
+    from: "pistacio",
     text: "Server Closet ping: someone left a playlist called 'soft launch hard land'.",
     at: "20:24",
     where: "Server Closet",
@@ -223,10 +223,10 @@ export const INITIAL_FEED: FeedEvent[] = [
     id: "e11",
     kind: "life",
     from: "wojak",
-    to: "andy",
+    to: "pistacio",
     text: "Afterglow check-in: we watered the plant and argued about curtains. Peak domestic chaos.",
     at: "20:22",
-    ...engagement(64, 1, 8, 2300, ["andy", "pepe"]),
+    ...engagement(64, 1, 8, 2300, ["pistacio", "pepe"]),
   },
   {
     id: "e12",
@@ -277,7 +277,7 @@ const LINES: Omit<FeedEvent, "id" | "at">[] = [
   },
   {
     kind: "talk",
-    from: "andy",
+    from: "pistacio",
     to: "wojak",
     text: "Missing you in the group chat. The aux feels emptier.",
     ...engagement(21, 0, 1, 620, ["wojak"]),
@@ -311,7 +311,7 @@ const REPLY_LINES: { from: string; text: string }[] = [
   { from: "shib", text: "Pack heard that. Loud and clear." },
   { from: "brett", text: "Bro said the quiet part. Respect." },
   { from: "popcat", text: "Pop. Translation: facts." },
-  { from: "andy", text: "Putting this on the aux. Don't fight me." },
+  { from: "pistacio", text: "Putting this on the aux. Don't fight me." },
   { from: "spx", text: "Belief confirmed. Soft launch continues." },
 ];
 

@@ -414,7 +414,7 @@ const PERSONAL_MOOD_LINES: Partial<
       "Based take: this dump is rude and I am roasting it live. 😡",
     ],
   },
-  andy: {
+  pistacio: {
     angry: [
       "Awkward-furious. Aux off. Chart on thin ice. 😡",
     ],

@@ -90,12 +90,12 @@ export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
     volume24h: 160_000_000,
     volatility: 0.47,
   },
-  andy: {
-    symbol: "ANDY",
-    price: 0.032,
-    change24h: -1.9,
-    volume24h: 42_000_000,
-    volatility: 0.51,
+  pistacio: {
+    symbol: "PISTACIO",
+    price: 0.000116,
+    change24h: 53.55,
+    volume24h: 273_640,
+    volatility: 0.84,
   },
   spx: {
     symbol: "SPX",
@@ -105,3 +105,37 @@ export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
     volatility: 0.77,
   },
 };
+
+/** Deterministic 24h sparkline series seeded by character id (SSR-safe). */
+export function mockSparkline(
+  id: string,
+  snap?: MarketSnap,
+  count = 28,
+): number[] {
+  let seed = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    seed ^= id.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const nextRand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const change = snap?.change24h ?? 0;
+  const vol = snap?.volatility ?? 0.45;
+  const start = 100;
+  const end = start * (1 + change / 100);
+  const pts: number[] = [start];
+
+  for (let i = 1; i < count - 1; i++) {
+    const t = i / (count - 1);
+    const trend = start + (end - start) * t;
+    const wave = (nextRand() - 0.5) * 14 * vol;
+    pts.push(Math.max(10, trend + wave));
+  }
+  pts.push(Math.max(10, end));
+  return pts;
+}

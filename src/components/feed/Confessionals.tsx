@@ -2,13 +2,20 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/characters/Avatar";
+import { CharacterLogo } from "@/components/characters/CharacterLogo";
 import {
   CandleGlyph,
   candleFromChange,
 } from "@/components/ui/CandleGlyph";
+import { SparklinePill } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import { applyCharacterLike } from "@/data/feed";
-import { MARKET_AS_OF, MOCK_MARKET, readPersonality } from "@/data/market";
+import {
+  MARKET_AS_OF,
+  MOCK_MARKET,
+  mockSparkline,
+  readPersonality,
+} from "@/data/market";
 import { patchWorld } from "@/lib/worldState";
 import type { FeedEvent, FeedKind, LiveDate } from "@/lib/types";
 
@@ -321,6 +328,28 @@ function TweetCard({
         >
           {ev.text}
         </p>
+
+        {snap ? (
+          <div className="mt-2.5">
+            <SparklinePill
+              id={`${from.id}-${ev.id}`}
+              name={from.name}
+              ticker={from.ticker}
+              price={snap.price}
+              changePct={snap.change24h}
+              points={mockSparkline(from.id, snap)}
+              density="feed"
+              expandable
+              avatar={
+                <CharacterLogo
+                  character={from}
+                  size={28}
+                  rounded="full"
+                />
+              }
+            />
+          </div>
+        ) : null}
 
         <div className="mt-3 flex max-w-[425px] items-center justify-between">
           <ActionButton label="Reply" count={replies} color={X.blue}>

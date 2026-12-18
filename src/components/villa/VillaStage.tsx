@@ -49,9 +49,9 @@ export function VillaStage() {
 
   return (
     <div className="relative h-full min-h-[380px] overflow-hidden border-r border-[var(--line)] bg-[var(--pool-night)] max-[980px]:h-full max-[980px]:min-h-[100%] max-[980px]:border-r-0 max-[980px]:pb-[38vh]">
-      <h1 className="sr-only">
+      <h2 className="sr-only">
         {s.siteName}, {s.tagline}
-      </h1>
+      </h2>
       {keep3d ? (
         <div
           className={`absolute inset-0 ${show3d ? "visible z-[1]" : "invisible pointer-events-none z-0"}`}

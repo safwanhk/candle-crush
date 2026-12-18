@@ -25,7 +25,7 @@ import {
   sanitizeWorldNumerics,
 } from "@/lib/worldSchema";
 
-export const WORLD_STORAGE_KEY = "candle-crush.world.v5";
+export const WORLD_STORAGE_KEY = "candle-crush.world.v6";
 const LEGACY_STORAGE_KEY = "candle-crush.world.v4";
 const LEGACY_STORAGE_KEY_V2 = "candle-crush.world.v3";
 const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v2";

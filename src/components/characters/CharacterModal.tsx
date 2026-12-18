@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import { Avatar } from "@/components/characters/Avatar";
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
 import { ModalFrame } from "@/components/ui/primitives";
+import { SparklinePill } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import {
   MARKET_AS_OF,
   MOCK_MARKET,
   MOOD_LABEL,
+  mockSparkline,
   readPersonality,
 } from "@/data/market";
 import { statusLabel } from "@/lib/format";
@@ -125,9 +127,26 @@ export function CharacterModal() {
               background: `${reading.feelingColor}12`,
             }}
           >
-            <h4 className="mb-1.5 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
+            <h4 className="mb-2 font-mono text-[10.5px] font-medium tracking-[0.07em] text-faint uppercase">
               Chart personality · mock tape
             </h4>
+            {market ? (
+              <div className="mb-3">
+                <SparklinePill
+                  id={c.id}
+                  name={c.name}
+                  ticker={c.ticker}
+                  price={market.price}
+                  changePct={market.change24h}
+                  points={mockSparkline(c.id, market)}
+                  density="modal"
+                  expandable
+                  avatar={
+                    <CharacterLogo character={c} size={36} rounded="full" />
+                  }
+                />
+              </div>
+            ) : null}
             <p className="m-0 text-[22px] leading-none">
               {reading.emoji}{" "}
               <span
