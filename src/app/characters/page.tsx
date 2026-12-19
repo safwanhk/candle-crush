@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
 import { EmptyState } from "@/components/ui/primitives";
 import { SparklinePill } from "@/components/ui/SparklinePill";
@@ -18,12 +18,10 @@ import {
 import { statusLabel } from "@/lib/format";
 import { ProximityChat } from "@/components/chat/ProximityChat";
 
-export default function CharactersPage() {
-  const { zoneCharacters, zone, openCharacter, world } = useWorld();
-  const talk = useTalkOptional();
+function CharacterQueryOpener() {
+  const { openCharacter, world } = useWorld();
   const searchParams = useSearchParams();
   const openedRef = useRef<string | null>(null);
-  const list = zoneCharacters;
 
   useEffect(() => {
     const cId = searchParams?.get("c");
@@ -35,8 +33,19 @@ export default function CharactersPage() {
     }
   }, [searchParams, world.characters, openCharacter]);
 
+  return null;
+}
+
+export default function CharactersPage() {
+  const { zoneCharacters, zone, openCharacter, world } = useWorld();
+  const talk = useTalkOptional();
+  const list = zoneCharacters;
+
   return (
     <div className="page-shell relative">
+      <Suspense fallback={null}>
+        <CharacterQueryOpener />
+      </Suspense>
       <PageHeader
         eyebrow="Cast · Identities"
         title="Characters"
