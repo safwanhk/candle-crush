@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GawxBeatArt } from "@/components/art/GawxIllustrations";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { MagicCard } from "@/components/ui/magic-card";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -8,6 +9,7 @@ import { BorderBeam } from "@/components/ui/border-beam";
 const BEATS = [
   {
     step: "01",
+    art: "tower" as const,
     title: "Enter the tower",
     body: "Pick a floor. Walk the rooms. Every resident is a meme legend with a full identity.",
     href: "/building",
@@ -15,6 +17,7 @@ const BEATS = [
   },
   {
     step: "02",
+    art: "mood" as const,
     title: "Feel the mood",
     body: "Charts swing the personalities. When the tape dumps, the chat gets sharp. When it pumps, the house lights up.",
     href: "#villa",
@@ -22,6 +25,7 @@ const BEATS = [
   },
   {
     step: "03",
+    art: "clash" as const,
     title: "Witness the clash",
     body: "Coin Clash is the confrontation floor. Alliances, rivalries, and exits that rewrite the afterglow.",
     href: "/clash",
@@ -57,7 +61,10 @@ export function HomeNarrative() {
                 <span className="font-display text-[12px] font-semibold tracking-[0.14em] text-[var(--accent)]">
                   {beat.step}
                 </span>
-                <h3 className="font-display mt-3 mb-2 text-[18px] font-semibold tracking-[-0.02em]">
+                <div className="my-3 overflow-hidden rounded-[8px] border border-white/[0.06] bg-[rgba(7,7,18,0.65)] p-2">
+                  <GawxBeatArt variant={beat.art} className="h-[112px] w-full" />
+                </div>
+                <h3 className="font-display mt-1 mb-2 text-[18px] font-semibold tracking-[-0.02em]">
                   {beat.title}
                 </h3>
                 <p className="m-0 mb-5 flex-1 text-[13.5px] leading-relaxed text-[var(--dim)]">

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { GawxFloorArt } from "@/components/art/GawxIllustrations";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { BUILDING_FLOORS } from "@/components/villa/villa3d/floorWalk";
 
@@ -45,6 +46,13 @@ export function HomeFloors() {
                       background: floor.accent,
                       boxShadow: `0 0 12px ${floor.accent}`,
                     }}
+                  />
+                </div>
+                <div className="mb-3 overflow-hidden rounded-[8px] border border-white/[0.06] bg-[rgba(7,7,18,0.65)] p-1.5 transition-transform duration-300 group-hover:scale-[1.03]">
+                  <GawxFloorArt
+                    floorIndex={floor.index}
+                    accent={floor.accent}
+                    className="h-[76px] w-full"
                   />
                 </div>
                 <h3 className="font-display m-0 text-[16px] font-semibold tracking-[-0.02em] group-hover:text-[var(--text)]">

@@ -4,6 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
+import {
+  GawxHeroLeftCluster,
+  GawxHeroRightCluster,
+} from "@/components/art/GawxIllustrations";
 import { LazyVillaSection } from "@/components/home/LazyVillaSection";
 import { AnimatedShinyText } from "@/components/ui/animated-shiny-text";
 import { Floating3DParticles } from "@/components/ui/floating-3d-particles";
@@ -55,7 +59,18 @@ export function HomeHero({
       ) : null}
 
       {/* Centered Hero Header Stack */}
-      <section className="relative z-[2] mx-auto flex w-full max-w-[920px] flex-col items-center px-6 pt-12 pb-12 text-center max-[980px]:px-4 max-[980px]:pt-8 max-[980px]:pb-8">
+      <section className="relative z-[2] mx-auto flex w-full max-w-[1160px] flex-col items-center px-6 pt-12 pb-12 text-center max-[980px]:px-4 max-[980px]:pt-8 max-[980px]:pb-8">
+        {/* Gawx Art flanking doodle clusters (desktop) */}
+        <GawxHeroLeftCluster
+          className={`pointer-events-none absolute top-6 left-0 hidden w-[210px] drop-shadow-[0_18px_36px_rgba(60,60,250,0.28)] lg:block ${
+            reduce ? "" : "animate-logo-drift"
+          }`}
+        />
+        <GawxHeroRightCluster
+          className={`pointer-events-none absolute top-8 right-0 hidden w-[210px] drop-shadow-[0_18px_36px_rgba(153,69,255,0.28)] lg:block ${
+            reduce ? "" : "animate-logo-drift-alt"
+          }`}
+        />
         {/* Top Live Badge Pill */}
         <button
           type="button"
