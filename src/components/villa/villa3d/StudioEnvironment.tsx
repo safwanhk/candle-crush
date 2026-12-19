@@ -4,7 +4,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 
 type Rig = "villa" | "studio";
 
-/** Product-shot IBL: overhead softbox, dual rims, thin highlight strips. */
+/** Product-shot IBL: overhead cool softbox, cobalt-violet & champagne rims, emerald under-horizon, razor hairlines. */
 export function StudioEnvironment({
   rig = "villa",
 }: {
@@ -13,50 +13,64 @@ export function StudioEnvironment({
   const villa = rig === "villa";
   return (
     <Environment
-      resolution={villa ? 128 : 160}
+      resolution={villa ? 128 : 256}
       frames={1}
       background={false}
-      environmentIntensity={villa ? 0.62 : 0.88}
+      environmentIntensity={villa ? 0.78 : 1.05}
     >
+      {/* Overhead cool softbox */}
       <Lightformer
-        intensity={villa ? 3.6 : 4.4}
-        position={[0, villa ? 10 : 6, villa ? 1.2 : 1.5]}
+        intensity={villa ? 3.8 : 4.6}
+        position={[0, villa ? 12 : 6.5, villa ? 1.5 : 1.5]}
         rotation-x={Math.PI / 2}
-        scale={villa ? [22, 14, 1] : [10, 6, 1]}
-        color="#e8ecff"
+        scale={villa ? [24, 15, 1] : [11, 6.5, 1]}
+        color="#dde4ff"
+      />
+      {/* Cobalt-violet architectural left rim */}
+      <Lightformer
+        intensity={villa ? 4.4 : 5.2}
+        position={villa ? [-15, 4.5, -7] : [-5.5, 1.8, -2.5]}
+        rotation-y={1.25}
+        scale={villa ? [11, 7.5, 1] : [6.5, 4.2, 1]}
+        color={villa ? "#6a5cff" : "#9945FF"}
       />
       <Lightformer
-        intensity={villa ? 0.7 : 0.85}
-        position={[0, villa ? 5 : 3.2, villa ? 14 : 6]}
-        rotation-x={Math.PI / 6}
-        scale={villa ? [16, 5, 1] : [9, 3, 1]}
+        intensity={villa ? 2.6 : 3.2}
+        position={villa ? [-13, 6.5, 5] : [-4.8, 2.4, 2]}
+        rotation-y={1.9}
+        scale={villa ? [8, 5, 1] : [4.5, 3, 1]}
+        color="#9945FF"
+      />
+      {/* Champagne-gold warm right key strip */}
+      <Lightformer
+        intensity={villa ? 3.4 : 4.0}
+        position={villa ? [15, 4.2, -5] : [5.5, 1.8, -2.2]}
+        rotation-y={-1.25}
+        scale={villa ? [10, 6.5, 1] : [6, 4, 1]}
+        color="#ffdfa0"
+      />
+      {/* Subtle emerald under-horizon accent */}
+      <Lightformer
+        intensity={villa ? 1.45 : 1.85}
+        position={[0, villa ? -4.5 : -2.6, villa ? -10 : -4.5]}
+        rotation-x={-Math.PI / 3}
+        scale={villa ? [20, 4.5, 1] : [10, 2.5, 1]}
+        color="#14F195"
+      />
+      {/* Twin razor white specular hairline strips */}
+      <Lightformer
+        intensity={5.2}
+        position={villa ? [-4.2, 3.2, 16] : [-2.4, 1.6, 6]}
+        rotation-y={Math.PI}
+        scale={villa ? [0.42, 13, 1] : [0.35, 8.5, 1]}
         color="#ffffff"
       />
       <Lightformer
-        intensity={villa ? 4.2 : 5}
-        position={villa ? [-14, 4, -8] : [-5, 1.6, -2.5]}
-        rotation-y={1.25}
-        scale={villa ? [10, 7, 1] : [6, 4, 1]}
-        color={villa ? "#9945FF" : "#3c3cfa"}
-      />
-      <Lightformer
-        intensity={villa ? 2.8 : 3.4}
-        position={villa ? [14, 3.5, -6] : [5, 1.6, -2.5]}
-        rotation-y={-1.25}
-        scale={villa ? [9, 6, 1] : [6, 4, 1]}
-        color={villa ? "#14F195" : "#ffd8b8"}
-      />
-      <Lightformer
-        intensity={4.4}
-        position={villa ? [-4, 3, 16] : [-2.4, 1.6, 6]}
+        intensity={3.6}
+        position={villa ? [5.2, 3.2, 16] : [2.8, 1.6, 6]}
         rotation-y={Math.PI}
-        scale={villa ? [0.55, 12, 1] : [0.45, 8, 1]}
-      />
-      <Lightformer
-        intensity={2.2}
-        position={villa ? [5, 3, 16] : [2.8, 1.6, 6]}
-        rotation-y={Math.PI}
-        scale={villa ? [0.28, 10, 1] : [0.22, 8, 1]}
+        scale={villa ? [0.24, 11, 1] : [0.2, 8, 1]}
+        color="#ffffff"
       />
     </Environment>
   );

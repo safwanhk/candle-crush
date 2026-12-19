@@ -31,13 +31,6 @@ export function VillaStage() {
     if (show3d) setKeep3d(true);
   }, [show3d]);
 
-  const hero =
-    zone === "afterglow"
-      ? s.heroAfterglow
-      : zone === "open-floor"
-        ? s.heroOpenFloor
-        : s.heroVilla;
-
   const empty =
     zoneCharacters.length === 0
       ? zone === "open-floor"
@@ -79,20 +72,11 @@ export function VillaStage() {
         </div>
       )}
 
-      <div className="absolute bottom-3 left-3 z-[3] flex max-w-[min(440px,calc(100%-1.5rem))] flex-col gap-2 max-[980px]:right-3 max-[980px]:max-w-none">
-        <div className="max-w-[min(440px,calc(100%-0.5rem))] rounded-[12px] border border-[var(--line)] bg-[rgba(5,5,8,0.72)] px-3.5 py-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-md">
-          {dim === "3d" ? (
-            <p className="m-0 text-[11px] leading-relaxed tracking-[0.02em] text-[var(--faint)]">
-              Pick a floor · elevator left · WASD in walk mode · T to talk
-            </p>
-          ) : (
-            <FloorRail compact />
-          )}
-          <p className="m-0 mt-1.5 max-w-[40ch] text-[13px] leading-relaxed text-[var(--dim)]">
-            {hero}
-          </p>
+      {!show3d ? (
+        <div className="absolute bottom-3 left-3 z-[3] max-w-[calc(100%-1.5rem)] rounded-full border border-white/10 bg-[rgba(5,5,8,0.72)] px-3 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur-md">
+          <FloorRail compact />
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

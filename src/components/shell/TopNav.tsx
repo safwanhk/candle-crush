@@ -2,14 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
-  type MouseEvent,
 } from "react";
 import { MusicMuteButton } from "@/components/shell/MusicMuteButton";
 import { useWorld } from "@/context/WorldContext";
@@ -22,60 +20,18 @@ function useHydrated() {
   );
 }
 
-function scrollToVilla() {
-  const el = document.getElementById("villa");
-  if (!el) return false;
-  el.scrollIntoView({ behavior: "smooth", block: "start" });
-  return true;
-}
-
 export function TopNav({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { stats, world, liveDates } = useWorld();
   const s = world.site;
   const ready = useHydrated();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const isVilla = pathname === "/";
   const brand = /candle\s*crush/i.test(s.siteName) ? "CASTORIA" : s.siteName;
-
-  const goVilla = useCallback(
-    (e: MouseEvent<HTMLAnchorElement>) => {
-      setMenuOpen(false);
-      if (pathname === "/") {
-        e.preventDefault();
-        if (!scrollToVilla()) {
-          // Section not mounted yet — jump via hash after a tick
-          window.location.hash = "villa";
-          requestAnimationFrame(() => scrollToVilla());
-        }
-        return;
-      }
-      e.preventDefault();
-      router.push("/#villa");
-    },
-    [pathname, router],
-  );
-
-  // After landing on /#villa from another route, scroll once the section exists
-  useEffect(() => {
-    if (pathname !== "/") return;
-    if (typeof window === "undefined") return;
-    if (window.location.hash !== "#villa") return;
-    const tryScroll = () => scrollToVilla();
-    if (tryScroll()) return;
-    const t = window.setTimeout(tryScroll, 80);
-    const t2 = window.setTimeout(tryScroll, 320);
-    return () => {
-      window.clearTimeout(t);
-      window.clearTimeout(t2);
-    };
-  }, [pathname]);
 
   const links = [
     { href: "/building", label: s.navBuilding ?? "Floors" },
-    { href: "/#villa", label: s.navVilla },
+    { href: "/villa", label: s.navVilla },
     { href: "/characters", label: s.navCharacters },
     { href: "/clash", label: s.navClash ?? s.navDates },
     { href: "/couples", label: s.navCouples },
@@ -94,6 +50,8 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
     if (href === "/") return pathname === "/";
     return pathname === href || Boolean(pathname?.startsWith(href + "/"));
   };
+
+  const onVilla = ready && Boolean(pathname?.startsWith("/villa"));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -122,7 +80,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
         onClick={() => setMenuOpen(false)}
         aria-label={`${brand} home, 3D Floors & Environments`}
       >
-        <BrandMark />
+        <BrandMark highlighted={onVilla} />
         <span className="flex flex-col leading-none">
           <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[var(--text)]">
             {brand}
@@ -138,20 +96,26 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
           className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto"
           aria-label="Primary"
         >
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={l.href === "/#villa" ? goVilla : () => setMenuOpen(false)}
-              className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-[13px] transition-colors duration-[var(--dur-fast)] max-[720px]:px-2 ${
-                on(l.href === "/#villa" ? "/" : l.href)
-                  ? "font-medium text-[var(--text)]"
-                  : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
-              }`}
-            >
-              {l.label}
-            </Link>
-          ))}
+          {links.map((l) => {
+            const active = on(l.href);
+            const isVillaActive = l.href === "/villa" && onVilla;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuOpen(false)}
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-[13px] transition-all duration-[var(--dur-fast)] max-[720px]:px-2 ${
+                  isVillaActive
+                    ? "rounded-full border border-[rgba(124,133,255,0.55)] bg-[rgba(60,60,250,0.22)] font-medium text-white shadow-[0_0_20px_rgba(60,60,250,0.45)]"
+                    : active
+                      ? "font-medium text-[var(--text)]"
+                      : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
       )}
 
@@ -164,12 +128,12 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
             {s.navBuilding ?? "Floors"}
           </Link>
           <Link
-            href="/#villa"
-            onClick={goVilla}
-            className={`text-[13px] ${
-              isVilla
-                ? "font-medium text-[var(--text)]"
-                : "text-[var(--faint)]"
+            href="/villa"
+            onClick={() => setMenuOpen(false)}
+            className={`text-[13px] transition-all duration-[var(--dur-fast)] ${
+              onVilla
+                ? "rounded-full border border-[rgba(124,133,255,0.55)] bg-[rgba(60,60,250,0.22)] px-3 py-1 font-medium text-white shadow-[0_0_20px_rgba(60,60,250,0.45)]"
+                : "text-[var(--faint)] hover:text-[var(--dim)]"
             }`}
           >
             {s.navVilla}
@@ -273,18 +237,35 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function BrandMark() {
+function BrandMark({ highlighted = false }: { highlighted?: boolean }) {
   return (
-    <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-[7px] border border-[rgba(65,88,255,0.35)] bg-[rgba(60,60,250,0.12)] shadow-[0_0_0_1px_rgba(60,60,250,0.08)]">
-      <Image
-        src="/castoria-logo.png"
-        alt=""
-        width={32}
-        height={32}
-        className="block h-8 w-8 object-cover"
-        priority
-        aria-hidden
-      />
+    <span className="relative inline-flex shrink-0">
+      <span
+        className={`relative grid h-8 w-8 place-items-center overflow-hidden rounded-[7px] border transition-all duration-[var(--dur-fast)] ${
+          highlighted
+            ? "border-[#7c85ff]/80 bg-[rgba(60,60,250,0.22)] ring-2 ring-[#7c85ff]/80 shadow-[0_0_24px_rgba(60,60,250,0.7)]"
+            : "border-[rgba(65,88,255,0.35)] bg-[rgba(60,60,250,0.12)] shadow-[0_0_0_1px_rgba(60,60,250,0.08)]"
+        }`}
+      >
+        <Image
+          src="/castoria-logo.png"
+          alt=""
+          width={32}
+          height={32}
+          className="block h-8 w-8 object-cover"
+          priority
+          aria-hidden
+        />
+      </span>
+      {highlighted ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5 items-center justify-center"
+        >
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/75" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#050508] shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+        </span>
+      ) : null}
     </span>
   );
 }

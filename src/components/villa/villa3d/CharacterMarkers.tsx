@@ -3,7 +3,7 @@
 /* Agent positions are mutated each frame on purpose. */
 /* eslint-disable react-hooks/immutability */
 
-import { Html, Text } from "@react-three/drei";
+import { Billboard, Html, Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
   startTransition,
@@ -50,7 +50,6 @@ import {
 import {
   GYM_RING,
   inRing,
-  ringCenterSpot,
   ringCorner,
 } from "@/components/villa/villa3d/gymRing";
 import { PEPE_3D } from "@/config/pepe3d";
@@ -289,6 +288,67 @@ function interactionLine(
   return `${vibe.emoji} ${castBanterLine(self, other, beat)}`;
 }
 
+const FLOOR_GEO = {
+  shadow: new THREE.CircleGeometry(0.56, 28),
+  aura: new THREE.RingGeometry(0.38, 0.43, 32),
+  reticle: new THREE.RingGeometry(0.28, 0.295, 28),
+  hitSphere: new THREE.SphereGeometry(0.55, 10, 10),
+  plateBg: new THREE.PlaneGeometry(1.18, 0.34),
+  plateAccent: new THREE.PlaneGeometry(0.032, 0.34),
+};
+
+const HIT_MAT = new THREE.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+});
+
+const PLATE_BG_MAT = new THREE.MeshBasicMaterial({
+  color: "#050508",
+  transparent: true,
+  opacity: 0.76,
+  depthWrite: false,
+});
+
+let cachedFloorShadowMat: THREE.MeshBasicMaterial | null = null;
+
+/** SSR-safe cached radial-gradient soft-shadow CanvasTexture */
+function getFloorShadowMat(): THREE.MeshBasicMaterial {
+  if (cachedFloorShadowMat) return cachedFloorShadowMat;
+  if (typeof document === "undefined") {
+    return new THREE.MeshBasicMaterial({
+      color: "#020206",
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+    });
+  }
+  const size = 128;
+  const half = size / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, "rgba(2, 2, 6, 0.72)");
+    grad.addColorStop(0.48, "rgba(2, 2, 6, 0.36)");
+    grad.addColorStop(0.78, "rgba(2, 2, 6, 0.1)");
+    grad.addColorStop(1, "rgba(2, 2, 6, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cachedFloorShadowMat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+  });
+  return cachedFloorShadowMat;
+}
+
 function CharacterAgent({
   character,
   agents,
@@ -306,8 +366,11 @@ function CharacterAgent({
 }) {
   const spawn = useMemo(() => characterWorld(character), [character]);
   const vibe = useMemo(() => chartReading(character), [character]);
+  const floorShadowMat = useMemo(() => getFloorShadowMat(), []);
   const group = useRef<THREE.Group>(null);
   const labelRef = useRef<THREE.Group>(null);
+  const auraRef = useRef<THREE.Mesh>(null);
+  const auraMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const htmlRef = useRef<HTMLDivElement>(null);
   const walkRef = useRef(false);
   const motionRef = useRef<BeanMotion>("idle");
@@ -316,6 +379,18 @@ function CharacterAgent({
   const { openCharacter } = useWorld();
   const showBubble = focused || !!overlay;
   const _cam = useMemo(() => new THREE.Vector3(), []);
+
+  const auraColor = focused || dating ? character.color : vibe.feelingColor;
+  const pillAccent =
+    overlay?.kind === "fight" || overlay?.kind === "clash"
+      ? "#FF4D6D"
+      : overlay?.kind === "talk"
+        ? "#3c3cfa"
+        : overlay?.kind === "date" || dating
+          ? "#FFD166"
+          : vibe.feeling === "ecstatic"
+            ? "#14F195"
+            : character.color || vibe.feelingColor;
 
   useFrame((state) => {
     const a = agents.current.get(character.id);
@@ -345,18 +420,30 @@ function CharacterAgent({
               : Math.sin(state.clock.elapsedTime * 4 + a.pulse) * 0.01;
     g.position.y = agentWorldY(a) + bob;
 
-    // Cull labels / speech DOM when far, biggest FPS win on the cast
+    // Subtle neon pulse on outer aura ring when focused, dating, or actively interacting
+    if (auraRef.current && auraMatRef.current) {
+      const active = focused || dating || !!overlay;
+      const pulse = active
+        ? Math.sin(state.clock.elapsedTime * 4.2 + a.pulse) * 0.5 + 0.5
+        : 0;
+      const s = active ? 1 + pulse * 0.08 : 1;
+      auraRef.current.scale.set(s, s, 1);
+      auraMatRef.current.opacity = active ? 0.58 + pulse * 0.34 : 0.42;
+    }
+
+    // Distance & floor culling so faraway rooms never spam POV overlays
     state.camera.getWorldPosition(_cam);
     const dist = _cam.distanceTo(g.position);
-    const near = showBubble || dist < 28;
-    if (near !== nearCam.current) {
-      nearCam.current = near;
-      if (labelRef.current) labelRef.current.visible = near;
-      if (htmlRef.current) {
-        htmlRef.current.style.display = near && showBubble ? "block" : "none";
-      }
-    } else if (htmlRef.current) {
-      htmlRef.current.style.display = near && showBubble ? "block" : "none";
+    const pose = walkPoseRef.current;
+    const sameFloor = !pose || a.floor === pose.floor;
+    const nearLabel = sameFloor && (focused || dist < (pose ? 18 : 28));
+    const nearBubble = showBubble && sameFloor && dist < (pose ? 8.5 : 32);
+    if (nearLabel !== nearCam.current) {
+      nearCam.current = nearLabel;
+      if (labelRef.current) labelRef.current.visible = nearLabel;
+    }
+    if (htmlRef.current) {
+      htmlRef.current.style.display = nearBubble ? "block" : "none";
     }
   });
 
@@ -368,26 +455,46 @@ function CharacterAgent({
         motionRef={motionRef}
         facingYawRef={facingYawRef}
       />
-      {/* Soft contact disc + accent ring, plants the figure on the floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
-        <circleGeometry args={[0.42, 28]} />
+
+      {/* 3-Layer Unified Grounded Floor Presence */}
+      <mesh
+        geometry={FLOOR_GEO.shadow}
+        material={floorShadowMat}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.012, 0]}
+      />
+      <mesh
+        ref={auraRef}
+        geometry={FLOOR_GEO.aura}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.016, 0]}
+      >
         <meshBasicMaterial
-          color="#050508"
+          ref={auraMatRef}
+          color={auraColor}
           transparent
-          opacity={0.38}
+          opacity={focused || dating ? 0.72 : 0.42}
           depthWrite={false}
-        />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.016, 0]}>
-        <ringGeometry args={[0.26, 0.34, 24]} />
-        <meshBasicMaterial
-          color={dating ? character.color : vibe.feelingColor}
-          transparent
-          opacity={dating ? 0.55 : 0.32}
-          depthWrite={false}
+          toneMapped={false}
         />
       </mesh>
       <mesh
+        geometry={FLOOR_GEO.reticle}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.018, 0]}
+      >
+        <meshBasicMaterial
+          color={auraColor}
+          transparent
+          opacity={0.22}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      <mesh
+        geometry={FLOOR_GEO.hitSphere}
+        material={HIT_MAT}
         position={[0, 0.5, 0]}
         onClick={(e) => {
           e.stopPropagation();
@@ -402,112 +509,79 @@ function CharacterAgent({
         onPointerOut={() => {
           document.body.style.cursor = "";
         }}
-      >
-        <sphereGeometry args={[0.55, 10, 10]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      />
 
-      {/* GPU nameplate, no DOM cost */}
-      <group ref={labelRef} position={[0, 1.28, 0]}>
-        <Text
-          anchorX="center"
-          anchorY="middle"
-          fontSize={0.14}
-          color="#ffffff"
-          outlineWidth={0.012}
-          outlineColor="#0a0a12"
-          maxWidth={1.6}
-        >
-          {dating ? `${character.name} ♥` : character.name}
-        </Text>
-        <Text
-          position={[0, -0.14, 0]}
-          anchorX="center"
-          anchorY="middle"
-          fontSize={0.09}
-          color="#8b93ff"
-          outlineWidth={0.008}
-          outlineColor="#0a0a12"
-        >
-          {character.ticker}
-        </Text>
+      {/* Crisp Always-Facing 3D GPU Nameplate */}
+      <group ref={labelRef} position={[0, 1.54, 0]}>
+        <Billboard follow>
+          <mesh geometry={FLOOR_GEO.plateBg} material={PLATE_BG_MAT} />
+          <mesh geometry={FLOOR_GEO.plateAccent} position={[-0.574, 0, 0.002]}>
+            <meshBasicMaterial
+              color={character.color || "#8b93ff"}
+              toneMapped={false}
+            />
+          </mesh>
+          <Text
+            position={[0.02, 0.055, 0.004]}
+            anchorX="center"
+            anchorY="middle"
+            fontSize={0.125}
+            color="#ffffff"
+            outlineWidth={0.008}
+            outlineColor="#050508"
+            maxWidth={1.06}
+          >
+            {dating ? `${character.name} ♥` : character.name}
+          </Text>
+          <Text
+            position={[0.02, -0.075, 0.004]}
+            anchorX="center"
+            anchorY="middle"
+            fontSize={0.082}
+            color={vibe.feelingColor || "#8b93ff"}
+            outlineWidth={0.006}
+            outlineColor="#050508"
+          >
+            {`$${character.ticker}`}
+          </Text>
+        </Billboard>
       </group>
 
-      {/* Speech only, kept mounted, hidden when idle (avoids drei unmount races) */}
-      <Html
-        position={[0, 2.42, 0]}
-        center
-        distanceFactor={10}
-        style={{ pointerEvents: showBubble ? "auto" : "none" }}
-        zIndexRange={[100, 0]}
-        sprite
-      >
-        <div
-          ref={htmlRef}
-          className="flex flex-col items-center"
-          style={{ display: showBubble ? "block" : "none" }}
+      {/* Ultra-compact minimal glass chat pill (mounted only when active & capped) */}
+      {showBubble ? (
+        <Html
+          position={[0, 2.28, 0]}
+          center
+          distanceFactor={10}
+          style={{ pointerEvents: "auto" }}
+          zIndexRange={[100, 0]}
+          sprite
         >
-          <button
-            type="button"
-            className="flex flex-col items-center border-0 bg-transparent p-0"
-            tabIndex={showBubble ? 0 : -1}
-            onClick={() => {
-              onFocus(character.id);
-              openCharacter(character.id);
-            }}
-          >
-            <div
-              className="relative w-[min(200px,42vw)] rounded-[6px] border bg-[rgba(8,8,14,0.96)] px-3 py-2 text-left text-[12px] leading-snug text-[#f7f7fb] shadow-[0_10px_32px_rgba(0,0,0,0.5)]"
-              style={{
-                borderColor:
-                  overlay?.kind === "fight"
-                    ? "rgba(255,59,59,.65)"
-                    : overlay?.kind === "clash"
-                      ? "rgba(255,92,57,.55)"
-                      : vibe.feeling === "angry"
-                        ? `${vibe.feelingColor}88`
-                        : overlay?.kind === "date" || dating
-                          ? "rgba(255,79,123,.5)"
-                          : overlay?.kind === "talk"
-                            ? "rgba(60,60,250,.55)"
-                            : "rgba(65,88,255,.38)",
+          <div ref={htmlRef} className="flex flex-col items-center">
+            <button
+              type="button"
+              className="border-0 bg-transparent p-0"
+              onClick={() => {
+                onFocus(character.id);
+                openCharacter(character.id);
               }}
             >
-              <span
-                className="pointer-events-none absolute top-0 left-4 right-4 h-px bg-[linear-gradient(90deg,transparent,rgba(65,88,255,0.55),transparent)]"
-                aria-hidden
-              />
               <div
-                className="mb-1 text-[9px] font-medium tracking-[0.1em] uppercase"
-                style={{ color: vibe.feelingColor }}
-              >
-                {vibe.emoji} {character.name}
-                {dating ? " ♥" : ""}
-                {" · "}
-                {vibe.feelingLabel}
-                {overlay?.kind === "talk"
-                  ? " · chat"
-                  : overlay?.kind === "clash"
-                    ? " · clash"
-                    : overlay?.kind === "fight"
-                      ? " · fight"
-                      : ""}
-              </div>
-              {overlay?.text ?? vibe.line}
-              <span
-                className="pointer-events-none absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-r border-b bg-[rgba(8,8,14,0.95)]"
+                className="max-w-[184px] rounded-xl border bg-[rgba(7,8,14,0.82)] px-2.5 py-1.5 text-left shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-md"
                 style={{
-                  borderColor:
-                    overlay?.kind === "talk"
-                      ? "rgba(60,60,250,.45)"
-                      : "rgba(65,88,255,.28)",
+                  borderColor: `${pillAccent}44`,
+                  borderLeftColor: pillAccent,
+                  borderLeftWidth: 2,
                 }}
-                aria-hidden
-              />
-            </div>
-          </button>
-        </div>
-      </Html>
+              >
+                <p className="m-0 line-clamp-2 text-[11.5px] leading-[1.32] text-[#f4f6ff]">
+                  {overlay?.text ?? vibe.line}
+                </p>
+              </div>
+            </button>
+          </div>
+        </Html>
+      ) : null}
     </group>
   );
 }
@@ -739,16 +813,42 @@ function CharacterSim({
           a.nextSocial = t + 8 + (hashId(id) % 6);
           a.nextFight = t + 6 + (hashId(id) % 7);
         } else if (a.mode === "fight" && a.withId) {
-          // Keep circling inside the ring while the bout runs
+          // Authentic boxing ring choreography: close range (1.12-1.30) with lateral circling & footwork
           const other = map.get(a.withId);
-          if (other && t >= a.nextRepath) {
-            const spot = ringCenterSpot(hashId(id) + Math.floor(t * 3));
-            setPath(a, spot.x, spot.z);
-            a.nextRepath = t + 0.85;
-            const ca = byId.get(id);
-            const cb = byId.get(a.withId);
-            if (ca && cb && Math.floor(t * 2) % 2 === hashId(id) % 2) {
-              a.bubble = interactionLine(ca, cb, "fight");
+          if (other && other.floor === a.floor) {
+            const pKey = pairKey(id, other.id);
+            const pSeed = hashId(pKey);
+            const side = id < other.id ? 1 : -1;
+            const orbitDir = pSeed % 2 === 0 ? 1 : -1;
+            const orbitAng = t * 0.52 * orbitDir + (pSeed % 628) * 0.01;
+            // Half-separation breathes cleanly between 0.57 and 0.64 -> 1.14..1.28 units apart
+            const halfSep = 0.605 + Math.sin(t * 2.1 + pSeed) * 0.035;
+            const ringSafe = Math.max(0.7, GYM_RING.half - 0.72);
+            const driftX = Math.cos(t * 0.34 + pSeed) * 0.45;
+            const driftZ = Math.sin(t * 0.41 + pSeed) * 0.45;
+            const targetX = Math.min(
+              GYM_RING.cx + ringSafe,
+              Math.max(
+                GYM_RING.cx - ringSafe,
+                GYM_RING.cx + driftX + Math.cos(orbitAng) * halfSep * side,
+              ),
+            );
+            const targetZ = Math.min(
+              GYM_RING.cz + ringSafe,
+              Math.max(
+                GYM_RING.cz - ringSafe,
+                GYM_RING.cz + driftZ + Math.sin(orbitAng) * halfSep * side,
+              ),
+            );
+            setPath(a, targetX, targetZ);
+
+            if (t >= a.nextRepath) {
+              a.nextRepath = t + 1.45;
+              const ca = byId.get(id);
+              const cb = byId.get(a.withId);
+              if (ca && cb && Math.floor(t * 1.5) % 2 === hashId(id) % 2) {
+                a.bubble = interactionLine(ca, cb, "fight");
+              }
             }
           }
         } else if (a.withId && t >= a.nextRepath) {
@@ -1019,10 +1119,18 @@ function CharacterSim({
         a.z = resolved.z;
         a.yaw = Math.atan2(dx, dz);
       }
+      // Lock boxers face-to-face dead-on throughout the bout
+      if (a.mode === "fight" && a.withId) {
+        const opponent = map.get(a.withId);
+        if (opponent && opponent.floor === a.floor) {
+          a.yaw = Math.atan2(opponent.x - a.x, opponent.z - a.z);
+        }
+      }
       if (a.moving) a.stall = 0;
       else if (
         a.mode !== "talk" &&
         a.mode !== "clash" &&
+        a.mode !== "fight" &&
         a.mode !== "ride"
       ) {
         a.stall += step;
@@ -1042,10 +1150,10 @@ function CharacterSim({
             (a.mode === "talk" ||
               a.mode === "clash" ||
               a.mode === "fight");
-          // Talk partners stand close; everyone else is a solid coin
+          // Talk partners stand close; boxers maintain clean close punching range (1.12); everyone else is solid
           const minSep = partners
             ? a.mode === "fight"
-              ? AGENT_R * 1.15
+              ? 1.12
               : AGENT_R * 1.65
             : SOLID_SEP;
           let dx = b.x - a.x;
@@ -1204,28 +1312,42 @@ function CharacterSim({
       startTransition(() => onNearby?.(nearId));
     }
 
-    // Throttle React overlay sync, DOM churn was a live-site lag source
+    // Throttle React overlay sync and cap to max 1-2 nearby bubbles (no POV flood)
     if (overlayAcc.current >= 0.2) {
       overlayAcc.current = 0;
-      const overlays: Overlay[] = [];
+      const candidates: Array<Overlay & { score: number }> = [];
       for (const id of ids) {
         const a = map.get(id);
         if (!a?.bubble) continue;
-        overlays.push({
-          id,
-          text: a.bubble,
-          kind:
-            a.mode === "clash"
-              ? "clash"
-              : a.mode === "fight"
-                ? "fight"
-                : partnerOf.has(id)
-                  ? "date"
-                  : a.mode === "talk"
-                    ? "talk"
-                    : "idle",
-        });
+        const kind: Overlay["kind"] =
+          a.mode === "clash"
+            ? "clash"
+            : a.mode === "fight"
+              ? "fight"
+              : partnerOf.has(id)
+                ? "date"
+                : a.mode === "talk"
+                  ? "talk"
+                  : "idle";
+        if (pose) {
+          if (a.floor !== pose.floor) continue;
+          const dist = Math.hypot(a.x - pose.x, a.z - pose.z);
+          if (dist > 6.2) continue;
+          candidates.push({ id, text: a.bubble, kind, score: dist });
+        } else {
+          const priority =
+            kind === "fight" || kind === "clash"
+              ? 0
+              : kind === "date" || kind === "talk"
+                ? 1
+                : 2;
+          candidates.push({ id, text: a.bubble, kind, score: priority });
+        }
       }
+      candidates.sort((x, y) => x.score - y.score);
+      const overlays: Overlay[] = candidates
+        .slice(0, 2)
+        .map(({ id, text, kind }) => ({ id, text, kind }));
       const sig = overlays.map((o) => `${o.id}:${o.kind}:${o.text}`).join("|");
       if (sig !== lastOverlaySig.current) {
         lastOverlaySig.current = sig;

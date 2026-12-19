@@ -29,7 +29,51 @@ import { ShimmerButton } from "@/components/ui/shimmer-button";
 import { SparklinePill } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import { MOCK_MARKET, mockSparkline } from "@/data/market";
-import type { Character } from "@/lib/types";
+import type { Character, RelationEdge } from "@/lib/types";
+
+interface RelationMeta {
+  kind: "alliance" | "rivalry";
+  label: string;
+  dotColor: string;
+  textColor: string;
+  borderColor: string;
+  bgColor: string;
+}
+
+function classifyRelation(edge: RelationEdge): RelationMeta {
+  const isRivalry =
+    edge.status === "ex" || (typeof edge.score === "number" && edge.score <= 4);
+
+  if (isRivalry) {
+    return {
+      kind: "rivalry",
+      label: edge.status === "ex" ? "Rivalry · Split" : "Rivalry",
+      dotColor: "#FF4D6D",
+      textColor: "#FF4D6D",
+      borderColor: "rgba(255,77,109,0.4)",
+      bgColor: "rgba(255,77,109,0.12)",
+    };
+  }
+
+  const stageLabel: Record<RelationEdge["status"], string> = {
+    left_together: "Alliance · Left Together",
+    taken: "Alliance · Locked In",
+    dating: "Alliance · Dating",
+    on_date: "Alliance · On Date",
+    talking: "Alliance · Talking",
+    single: "Alliance",
+    ex: "Rivalry · Split",
+  };
+
+  return {
+    kind: "alliance",
+    label: stageLabel[edge.status] ?? "Alliance",
+    dotColor: "#14F195",
+    textColor: "#14F195",
+    borderColor: "rgba(20,241,149,0.38)",
+    bgColor: "rgba(20,241,149,0.1)",
+  };
+}
 
 function LogoChip({
   character,
@@ -394,6 +438,26 @@ export function HomeCharacters() {
 
   const accent = featured?.color ?? "#3c3cfa";
 
+  const featuredRelations = featured
+    ? world.couples
+        .filter((edge) => edge.a === featured.id || edge.b === featured.id)
+        .map((edge) => {
+          const otherId = edge.a === featured.id ? edge.b : edge.a;
+          const other = world.characters.find((c) => c.id === otherId);
+          return other ? { edge, other, meta: classifyRelation(edge) } : null;
+        })
+        .filter(
+          (
+            item,
+          ): item is {
+            edge: RelationEdge;
+            other: Character;
+            meta: RelationMeta;
+          } => item !== null,
+        )
+        .slice(0, 3)
+    : [];
+
   return (
     <section
       className="relative z-[2] overflow-hidden py-20 max-[980px]:py-14"
@@ -632,6 +696,66 @@ export function HomeCharacters() {
                       <p className="m-0 mt-3 line-clamp-2 text-[14px] leading-relaxed text-[var(--dim)]">
                         {featured.about}
                       </p>
+
+                      {/* Live House Relations readout */}
+                      <div className="mt-3.5 border-t border-white/[0.08] pt-3">
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="font-display text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--dim)]">
+                            Live House Relations
+                          </span>
+                        </div>
+                        {featuredRelations.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {featuredRelations.map(({ edge, other, meta }) => (
+                              <button
+                                key={`${edge.a}-${edge.b}`}
+                                type="button"
+                                onClick={() => pickFeatured(other)}
+                                className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-[rgba(5,5,8,0.72)] py-1 pl-1 pr-2.5 text-left transition-colors hover:border-[rgba(139,147,255,0.5)] hover:bg-[rgba(60,60,250,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3c3cfa]"
+                                aria-label={`Spotlight ${other.name} ($${other.ticker}) — ${meta.label}`}
+                              >
+                                <CharacterLogo
+                                  character={other}
+                                  size={22}
+                                  rounded="full"
+                                />
+                                <span className="font-display text-[11.5px] font-semibold text-white">
+                                  ${other.ticker}
+                                </span>
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-display text-[10px] font-semibold tracking-[0.04em]"
+                                  style={{
+                                    color: meta.textColor,
+                                    borderColor: meta.borderColor,
+                                    background: meta.bgColor,
+                                  }}
+                                >
+                                  <span
+                                    className={`h-1.5 w-1.5 rounded-full ${
+                                      reduce ? "" : "animate-pulse"
+                                    }`}
+                                    style={{
+                                      background: meta.dotColor,
+                                      boxShadow: `0 0 8px ${meta.dotColor}`,
+                                    }}
+                                    aria-hidden
+                                  />
+                                  {meta.label}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(139,147,255,0.3)] bg-[rgba(60,60,250,0.12)] px-2.5 py-1 font-display text-[11px] font-semibold text-[#8b93ff]">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full bg-[#FFD166]"
+                              style={{ boxShadow: "0 0 8px #FFD166" }}
+                              aria-hidden
+                            />
+                            Solo Wildcard · Open for alliance
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <ShimmerButton
                       className="h-11 shrink-0 px-5 text-[13px] font-medium"

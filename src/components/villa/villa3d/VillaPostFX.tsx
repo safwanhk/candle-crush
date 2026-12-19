@@ -2,18 +2,19 @@
 
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 
-/** Restrained bloom on practicals. Disabled in walk mode for FPS. */
+/** Selective HDR bloom on practicals & neon. Disabled in walk mode for FPS. */
 export function VillaPostFX({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;
   return (
     <EffectComposer enableNormalPass={false} multisampling={0}>
       <Bloom
-        luminanceThreshold={0.88}
-        luminanceSmoothing={0.35}
-        intensity={0.16}
+        luminanceThreshold={1.05}
+        luminanceSmoothing={0.22}
+        intensity={0.42}
+        radius={0.62}
         mipmapBlur
       />
-      <Vignette eskil={false} offset={0.2} darkness={0.14} />
+      <Vignette eskil={false} offset={0.28} darkness={0.32} />
     </EffectComposer>
   );
 }

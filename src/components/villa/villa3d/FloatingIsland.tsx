@@ -4,15 +4,29 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BUILDING } from "@/data/venues";
-import { cliffRockTex, grassMeadowTex } from "@/components/villa/villa3d/textures";
+import { cliffRockTex } from "@/components/villa/villa3d/textures";
+import {
+  champagneGold,
+  darkMetal,
+  neonCobalt,
+  neonEmerald,
+  neonGold,
+  neonViolet,
+  obsidianMarble,
+  obsidianMatte,
+  obsidianTerrazzo,
+  titaniumTrim,
+  velvetEmerald,
+  walnutDark,
+} from "@/components/villa/villa3d/materials";
 
 /**
- * Floating island under the villa, organic rock mass, meadow grass,
- * pond + falls, soft Solana glow. No flat ground plane.
+ * Sculpted volcanic obsidian basalt floating plinth under the Castoria Tower.
+ * Zero lights — crisp emissive mineral fissures and architectural plaza accents.
  */
-const TOP_HW = BUILDING.width / 2 + 11;
-const TOP_HD = BUILDING.depth / 2 + 9;
-const CLIFF_H = 22;
+const TOP_HW = BUILDING.width / 2 + 6.5;
+const TOP_HD = BUILDING.depth / 2 + 5.5;
+const CLIFF_H = 13.5;
 const LAYERS = 16;
 const RING_N = 48;
 
@@ -32,7 +46,9 @@ function noise2(x: number, y: number) {
   const b = hash(xi + 1, yi);
   const c = hash(xi, yi + 1);
   const d = hash(xi + 1, yi + 1);
-  return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v;
+  return (
+    a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v
+  );
 }
 
 function fbm(x: number, y: number) {
@@ -56,7 +72,7 @@ function mulberry32(seed: number) {
 
 type RingPt = { x: number; z: number; nx: number; nz: number };
 
-/** Organic meadow outline, noisy ellipse, not a rounded box */
+/** Sculpted faceted basalt perimeter outline */
 function organicOutline(hw: number, hd: number, n: number): RingPt[] {
   const pts: RingPt[] = [];
   for (let i = 0; i < n; i++) {
@@ -64,83 +80,83 @@ function organicOutline(hw: number, hd: number, n: number): RingPt[] {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     const warp =
-      0.78 +
-      fbm(ca * 1.8 + 2.1, sa * 1.8) * 0.34 +
-      fbm(ca * 4.4, sa * 4.4 + 9) * 0.12;
-    // Pinch a few bays so the silhouette feels carved, not rectangular
-    const bay = 1 - Math.pow(Math.max(0, Math.cos(a * 3.0 + 0.4)), 8) * 0.08;
+      0.86 +
+      fbm(ca * 1.9 + 2.1, sa * 1.9) * 0.22 +
+      fbm(ca * 4.2, sa * 4.2 + 9) * 0.08;
+    const bay = 1 - Math.pow(Math.max(0, Math.cos(a * 3.0 + 0.4)), 8) * 0.06;
     const x = ca * hw * warp * bay;
     const z = sa * hd * warp * bay;
-    const nx = ca;
-    const nz = sa;
-    pts.push({ x, z, nx, nz });
+    pts.push({ x, z, nx: ca, nz: sa });
   }
   return pts;
 }
 
-function buildIsland() {
+function buildBasaltIsland() {
   const ring = organicOutline(TOP_HW, TOP_HD, RING_N);
   const n = ring.length;
   const positions: number[] = [];
-  const normalsApprox: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
+
   const col = new THREE.Color();
-  const moss = new THREE.Color("#4f9a42");
-  const soil = new THREE.Color("#5a4634");
-  const stone = new THREE.Color("#8a9198");
-  const ledge = new THREE.Color("#b8c0c6");
-  const dark = new THREE.Color("#3d454c");
+  const deepBasalt = new THREE.Color("#0c0e1a");
+  const midBasalt = new THREE.Color("#181c2e");
+  const ridgeBasalt = new THREE.Color("#262b44");
+
+  const fissureRingA: THREE.Vector3[] = [];
+  const fissureRingB: THREE.Vector3[] = [];
 
   for (let layer = 0; layer <= LAYERS; layer++) {
     const t = layer / LAYERS;
-    // Tapers to a rough point like the reference cliff
     const taper =
       1 -
-      Math.pow(t, 1.15) * 0.78 +
-      Math.sin(t * Math.PI) * 0.05 -
-      Math.pow(Math.max(0, t - 0.55), 2) * 0.35;
-    const shelf = layer % 5 === 0 ? 1.1 : layer % 5 === 2 ? -0.85 : 0.05;
-    const topDamp = layer < 2 ? 0.18 : 1;
+      Math.pow(t, 1.18) * 0.8 +
+      Math.sin(t * Math.PI) * 0.04 -
+      Math.pow(Math.max(0, t - 0.58), 2) * 0.34;
+    const shelf = layer % 5 === 0 ? 0.72 : layer % 5 === 2 ? -0.68 : 0.04;
+    const topDamp = layer < 2 ? 0.16 : 1;
 
     for (let i = 0; i < n; i++) {
       const p = ring[i];
-      const nse = fbm(p.x * 0.08 + layer * 0.19, p.z * 0.08);
-      const fine = fbm(p.x * 0.42 + 8, p.z * 0.42 + layer * 0.3);
-      const ridge = fbm(p.x * 0.15 + i * 0.05, layer * 0.4);
+      const nse = fbm(p.x * 0.09 + layer * 0.21, p.z * 0.09);
+      const fine = fbm(p.x * 0.44 + 8, p.z * 0.44 + layer * 0.32);
+      const ridge = fbm(p.x * 0.17 + i * 0.06, layer * 0.42);
       const disp =
-        ((nse - 0.28) * (2.4 + t * 4.2) +
-          (fine - 0.5) * 1.35 +
-          (ridge - 0.5) * 1.8 +
+        ((nse - 0.32) * (1.8 + t * 3.1) +
+          (fine - 0.5) * 1.15 +
+          (ridge - 0.5) * 1.4 +
           shelf) *
         topDamp;
 
-      let y = -t * CLIFF_H;
-      // Jagged underside tip
-      if (t > 0.62) {
-        y -= Math.pow(t - 0.62, 1.4) * (4 + nse * 6);
+      let y = -0.35 - t * CLIFF_H;
+      if (t > 0.65) {
+        y -= Math.pow(t - 0.65, 1.38) * (3.2 + nse * 3.8);
       }
-      // Occasional overhang shelves
-      if (layer % 5 === 0 && t > 0.12 && t < 0.7) {
-        y += 0.35;
+      if (layer % 5 === 0 && t > 0.12 && t < 0.72) {
+        y += 0.24;
       }
 
       const px = p.x * taper + p.nx * disp;
       const pz = p.z * taper + p.nz * disp;
       positions.push(px, y, pz);
-      normalsApprox.push(p.nx, 0.15, p.nz);
       uvs.push(i / n, t);
 
-      if (t < 0.05) col.copy(moss);
-      else if (t < 0.12) col.copy(soil).lerp(moss, 0.35);
-      else if (t < 0.2) col.copy(soil).lerp(stone, 0.55);
-      else col.copy(stone);
-      if (layer % 5 === 0 && t > 0.12) col.lerp(ledge, 0.4);
-      if (layer % 5 === 2) col.lerp(dark, 0.4);
-      if (nse < 0.35) col.lerp(dark, 0.3);
-      if (t > 0.75) col.lerp(dark, (t - 0.75) * 2.4);
-      if (t < 0.5 && nse > 0.6) col.lerp(moss, 0.35 * (1 - t));
+      // Capture recessed strata bands for glowing mineral fissure rings
+      if (layer === 4) {
+        fissureRingA.push(new THREE.Vector3(px * 1.008, y, pz * 1.008));
+      } else if (layer === 9) {
+        fissureRingB.push(new THREE.Vector3(px * 1.012, y, pz * 1.012));
+      }
+
+      // Volcanic obsidian basalt strata vertex coloring
+      if (layer % 5 === 0) col.copy(ridgeBasalt);
+      else if (layer % 5 === 2) col.copy(deepBasalt);
+      else col.copy(midBasalt);
+
+      if (nse > 0.58) col.lerp(ridgeBasalt, 0.45);
+      if (nse < 0.36) col.lerp(deepBasalt, 0.5);
+      if (t > 0.7) col.lerp(deepBasalt, (t - 0.7) * 2.2);
       colors.push(col.r, col.g, col.b);
     }
   }
@@ -156,10 +172,10 @@ function buildIsland() {
     }
   }
 
-  // Pointed tip under the mass
+  // Tapered obsidian tip
   const tip = positions.length / 3;
-  positions.push(0, -CLIFF_H - 5.5, 0);
-  colors.push(0.12, 0.13, 0.14);
+  positions.push(0, -CLIFF_H - 3.6, 0);
+  colors.push(0.047, 0.055, 0.102);
   uvs.push(0.5, 1);
   const last = LAYERS * n;
   for (let i = 0; i < n; i++) {
@@ -174,62 +190,116 @@ function buildIsland() {
   rock.setIndex(indices);
   rock.computeVertexNormals();
 
-  // Meadow top, denser fan with height noise for grass feel
-  const grassSeg = 36;
-  const gPos: number[] = [];
-  const gUv: number[] = [];
-  const gCol: number[] = [];
-  const gIdx: number[] = [];
-  const pushGrass = (x: number, z: number, yBoost: number) => {
-    const h = 0.06 + fbm(x * 0.22, z * 0.22) * 0.12 + yBoost;
-    gPos.push(x, h, z);
-    gUv.push((x / TOP_HW) * 0.5 + 0.5, (z / TOP_HD) * 0.5 + 0.5);
-    const lush = 0.75 + fbm(x * 0.3 + 2, z * 0.3) * 0.35;
-    gCol.push(0.28 * lush, 0.55 * lush + 0.08, 0.22 * lush);
-  };
-
-  // Grid-ish triangulation inside the ring via polar rings
-  const rings = 10;
-  for (let r = 0; r <= rings; r++) {
-    const rt = r / rings;
-    for (let i = 0; i < grassSeg; i++) {
-      const p = ring[Math.floor((i / grassSeg) * n) % n];
-      pushGrass(p.x * rt * 0.98, p.z * rt * 0.98, r === rings ? 0.02 : 0);
-    }
+  // Top cap under terrace so no gaps show from beneath
+  const capPos: number[] = [0, -0.36, 0];
+  const capIdx: number[] = [];
+  for (let i = 0; i < n; i++) {
+    capPos.push(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
   }
-  for (let r = 0; r < rings; r++) {
-    for (let i = 0; i < grassSeg; i++) {
-      const i2 = (i + 1) % grassSeg;
-      const a = r * grassSeg + i;
-      const b = r * grassSeg + i2;
-      const c = (r + 1) * grassSeg + i;
-      const d = (r + 1) * grassSeg + i2;
-      gIdx.push(a, c, b, b, c, d);
-    }
+  for (let i = 0; i < n; i++) {
+    const i2 = (i + 1) % n;
+    capIdx.push(0, i + 1, i2 + 1);
   }
+  const cap = new THREE.BufferGeometry();
+  cap.setAttribute("position", new THREE.Float32BufferAttribute(capPos, 3));
+  cap.setIndex(capIdx);
+  cap.computeVertexNormals();
 
-  const grass = new THREE.BufferGeometry();
-  grass.setAttribute("position", new THREE.Float32BufferAttribute(gPos, 3));
-  grass.setAttribute("color", new THREE.Float32BufferAttribute(gCol, 3));
-  grass.setAttribute("uv", new THREE.Float32BufferAttribute(gUv, 2));
-  grass.setIndex(gIdx);
-  grass.computeVertexNormals();
+  const fissureCurveA = new THREE.CatmullRomCurve3(fissureRingA, true);
+  const fissureCurveB = new THREE.CatmullRomCurve3(fissureRingB, true);
+  const fissureGeoA = new THREE.TubeGeometry(fissureCurveA, 96, 0.09, 6, true);
+  const fissureGeoB = new THREE.TubeGeometry(fissureCurveB, 84, 0.08, 6, true);
 
-  return { rock, grass, ring };
+  return { rock, cap, fissureGeoA, fissureGeoB, ring };
 }
 
-function Falls({ ring }: { ring: RingPt[] }) {
-  const tex = useMemo(() => {
+/** 2-tier beveled obsidian architectural plaza terrace */
+function ArchitecturalPlaza() {
+  const lowerW = BUILDING.width + 9.2;
+  const lowerD = BUILDING.depth + 7.4;
+  const upperW = BUILDING.width + 6.2;
+  const upperD = BUILDING.depth + 4.8;
+
+  return (
+    <group name="obsidian-plaza-terrace">
+      {/* Lower beveled obsidian matte plinth */}
+      <mesh position={[0, -0.44, 0]} material={obsidianMatte} receiveShadow>
+        <boxGeometry args={[lowerW, 0.36, lowerD]} />
+      </mesh>
+      <mesh position={[0, -0.66, 0]} material={darkMetal}>
+        <boxGeometry args={[lowerW - 0.8, 0.14, lowerD - 0.8]} />
+      </mesh>
+
+      {/* Upper obsidian terrazzo plaza deck */}
+      <mesh position={[0, -0.18, 0]} material={obsidianTerrazzo} receiveShadow>
+        <boxGeometry args={[upperW, 0.24, upperD]} />
+      </mesh>
+
+      {/* Champagne-gold perimeter coping */}
+      <mesh position={[0, -0.055, -upperD / 2]} material={champagneGold}>
+        <boxGeometry args={[upperW + 0.14, 0.055, 0.14]} />
+      </mesh>
+      <mesh position={[0, -0.055, upperD / 2]} material={champagneGold}>
+        <boxGeometry args={[upperW + 0.14, 0.055, 0.14]} />
+      </mesh>
+      <mesh position={[-upperW / 2, -0.055, 0]} material={champagneGold}>
+        <boxGeometry args={[0.14, 0.055, upperD + 0.14]} />
+      </mesh>
+      <mesh position={[upperW / 2, -0.055, 0]} material={champagneGold}>
+        <boxGeometry args={[0.14, 0.055, upperD + 0.14]} />
+      </mesh>
+
+      {/* Thin recessed neonCobalt edge wash under upper deck coping */}
+      <mesh position={[0, -0.29, upperD / 2 + 0.02]} material={neonCobalt}>
+        <boxGeometry args={[upperW - 0.3, 0.04, 0.05]} />
+      </mesh>
+      <mesh position={[0, -0.29, -upperD / 2 - 0.02]} material={neonCobalt}>
+        <boxGeometry args={[upperW - 0.3, 0.04, 0.05]} />
+      </mesh>
+      <mesh position={[upperW / 2 + 0.02, -0.29, 0]} material={neonCobalt}>
+        <boxGeometry args={[0.05, 0.04, upperD - 0.3]} />
+      </mesh>
+      <mesh position={[-upperW / 2 - 0.02, -0.29, 0]} material={neonCobalt}>
+        <boxGeometry args={[0.05, 0.04, upperD - 0.3]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Dark mirror obsidian infinity reflection moat (SW rim) + cyber-waterfall veil (SE basalt edge) */
+function ReflectionMoatAndFalls({ ring }: { ring: RingPt[] }) {
+  const mirrorWaterMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#070b18",
+        roughness: 0.05,
+        metalness: 0.85,
+        envMapIntensity: 2.1,
+      }),
+    [],
+  );
+
+  const fallTex = useMemo(() => {
+    if (typeof document === "undefined") return null;
     const c = document.createElement("canvas");
     c.width = 64;
     c.height = 256;
     const g = c.getContext("2d");
     if (!g) return null;
     g.clearRect(0, 0, 64, 256);
-    for (let x = 3; x < 64; x += 6) {
-      g.fillStyle =
-        x % 12 === 3 ? "rgba(255,255,255,0.92)" : "rgba(160,210,235,0.5)";
-      g.fillRect(x, 0, x % 12 === 3 ? 2.5 : 1.5, 256);
+    for (let x = 2; x < 64; x += 5) {
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      if (x % 15 === 2) {
+        grad.addColorStop(0, "rgba(20, 241, 149, 0.92)");
+        grad.addColorStop(0.5, "rgba(139, 147, 255, 0.78)");
+        grad.addColorStop(1, "rgba(60, 60, 250, 0.15)");
+      } else {
+        grad.addColorStop(0, "rgba(139, 147, 255, 0.55)");
+        grad.addColorStop(0.6, "rgba(60, 60, 250, 0.4)");
+        grad.addColorStop(1, "rgba(20, 241, 149, 0.08)");
+      }
+      g.fillStyle = grad;
+      g.fillRect(x, 0, x % 15 === 2 ? 2.4 : 1.4, 256);
     }
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -237,291 +307,155 @@ function Falls({ ring }: { ring: RingPt[] }) {
     return t;
   }, []);
 
-  const mat = useMemo(() => {
-    if (!tex) return null;
+  const fallMat = useMemo(() => {
+    if (!fallTex) return null;
     return new THREE.MeshBasicMaterial({
-      map: tex,
+      map: fallTex,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       depthWrite: false,
       side: THREE.DoubleSide,
-      color: "#a8ddff",
+      color: "#a2c8ff",
       toneMapped: false,
     });
-  }, [tex]);
+  }, [fallTex]);
 
   useFrame((_, dt) => {
-    if (tex) tex.offset.y = (tex.offset.y - dt * 0.95) % 1;
+    if (fallTex) fallTex.offset.y = (fallTex.offset.y - dt * 1.1) % 1;
   });
 
-  // Spill near +Z lip (camera-facing) where the pond drains
-  const lip = ring[Math.floor(ring.length * 0.12)];
-  if (!mat || !lip) return null;
+  // Spill off the south-east basalt edge (angle ~ +0.16 * 2π => +X, +Z)
+  const lip = ring[Math.floor(ring.length * 0.14)];
+
+  const southZ = BUILDING.depth / 2 + 3.05;
+  const westX = -(BUILDING.width / 2 + 3.85);
 
   return (
-    <group>
-      <mesh
-        position={[lip.x * 0.92, -9.2, lip.z * 0.92]}
-        rotation={[0.08, Math.atan2(lip.nx, lip.nz), 0]}
-        material={mat}
-        raycast={() => null}
-      >
-        <planeGeometry args={[2.1, 17.5, 1, 12]} />
-      </mesh>
-      <mesh
-        position={[lip.x * 0.92 - 1.4, -8.6, lip.z * 0.92 + 0.3]}
-        rotation={[0.1, Math.atan2(lip.nx, lip.nz) + 0.15, 0]}
-        material={mat}
-        raycast={() => null}
-      >
-        <planeGeometry args={[1.15, 15.8, 1, 10]} />
-      </mesh>
-      {/* Mist plume at fall base, soft, not a flat floor */}
-      <mesh position={[lip.x * 0.7, -18.5, lip.z * 0.7]} raycast={() => null}>
-        <sphereGeometry args={[2.8, 14, 10]} />
-        <meshBasicMaterial
-          color="#d8eef8"
-          transparent
-          opacity={0.18}
-          depthWrite={false}
-        />
-      </mesh>
-    </group>
-  );
-}
+    <group name="reflection-moat-and-falls">
+      {/* South infinity reflection channel */}
+      <group position={[-2.2, -0.24, southZ]}>
+        <mesh position={[0, -0.04, 0]} material={obsidianMatte}>
+          <boxGeometry args={[BUILDING.width + 1.8, 0.14, 1.55]} />
+        </mesh>
+        <mesh
+          position={[0, 0.045, 0]}
+          material={mirrorWaterMat}
+          raycast={() => null}
+        >
+          <boxGeometry args={[BUILDING.width + 1.5, 0.03, 1.32]} />
+        </mesh>
+        <mesh position={[0, 0.035, 0.74]} material={champagneGold}>
+          <boxGeometry args={[BUILDING.width + 1.84, 0.05, 0.08]} />
+        </mesh>
+        <mesh position={[0, 0.02, 0.62]} material={neonCobalt}>
+          <boxGeometry args={[BUILDING.width + 1.3, 0.022, 0.04]} />
+        </mesh>
+      </group>
 
-function Pond({ ring }: { ring: RingPt[] }) {
-  const waterRef = useRef<THREE.Mesh>(null);
-  // Place pond on a quiet meadow bay away from building center
-  const spot = useMemo(() => {
-    const p = ring[Math.floor(ring.length * 0.18)];
-    return {
-      x: p.x * 0.55,
-      z: p.z * 0.55,
-    };
-  }, [ring]);
+      {/* West infinity reflection channel */}
+      <group position={[westX, -0.24, 1.2]}>
+        <mesh position={[0, -0.04, 0]} material={obsidianMatte}>
+          <boxGeometry args={[1.55, 0.14, BUILDING.depth + 3.6]} />
+        </mesh>
+        <mesh
+          position={[0, 0.045, 0]}
+          material={mirrorWaterMat}
+          raycast={() => null}
+        >
+          <boxGeometry args={[1.32, 0.03, BUILDING.depth + 3.3]} />
+        </mesh>
+        <mesh position={[-0.74, 0.035, 0]} material={champagneGold}>
+          <boxGeometry args={[0.08, 0.05, BUILDING.depth + 3.64]} />
+        </mesh>
+        <mesh position={[-0.62, 0.02, 0]} material={neonViolet}>
+          <boxGeometry args={[0.04, 0.022, BUILDING.depth + 3.1]} />
+        </mesh>
+      </group>
 
-  useFrame(({ clock }) => {
-    if (!waterRef.current) return;
-    const m = waterRef.current.material as THREE.MeshStandardMaterial;
-    m.emissiveIntensity = 0.12 + Math.sin(clock.elapsedTime * 1.4) * 0.04;
-  });
-
-  return (
-    <group position={[spot.x, 0.12, spot.z]}>
-      {/* Dirt bank */}
-      <mesh rotation={[-Math.PI / 2, 0, 0.2]} position={[0, 0.01, 0]} raycast={() => null}>
-        <circleGeometry args={[3.1, 28]} />
-        <meshStandardMaterial color="#5a4634" roughness={0.95} />
-      </mesh>
-      <mesh
-        ref={waterRef}
-        rotation={[-Math.PI / 2, 0, 0.2]}
-        position={[0, 0.05, 0]}
-        raycast={() => null}
-      >
-        <circleGeometry args={[2.55, 32]} />
-        <meshStandardMaterial
-          color="#3a9fc8"
-          roughness={0.08}
-          metalness={0.35}
-          transparent
-          opacity={0.82}
-          emissive="#1a6a88"
-          emissiveIntensity={0.14}
-        />
-      </mesh>
-      {/* Soft shore foam */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} raycast={() => null}>
-        <ringGeometry args={[2.35, 2.6, 28]} />
-        <meshBasicMaterial
-          color="#e8f6ff"
-          transparent
-          opacity={0.35}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
-  );
-}
-
-function Vines({ ring }: { ring: RingPt[] }) {
-  const darkRef = useRef<THREE.InstancedMesh>(null);
-  const liteRef = useRef<THREE.InstancedMesh>(null);
-  const leafA = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#2f6a32",
-        roughness: 0.82,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
-  const leafB = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#5c9a40",
-        roughness: 0.78,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
-  const tube = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(0.15, -0.9, 0.2),
-      new THREE.Vector3(-0.12, -1.9, 0.28),
-      new THREE.Vector3(0.18, -3.1, 0.12),
-      new THREE.Vector3(0.04, -4.4, 0.02),
-    ]);
-    return new THREE.TubeGeometry(curve, 8, 0.09, 5, false);
-  }, []);
-
-  useLayoutEffect(() => {
-    const rng = mulberry32(11);
-    const dummy = new THREE.Object3D();
-    const place = (mesh: THREE.InstancedMesh | null, count: number) => {
-      if (!mesh) return;
-      for (let i = 0; i < count; i++) {
-        const p = ring[Math.floor(rng() * ring.length)];
-        dummy.position.set(
-          p.x + p.nx * (0.15 + rng() * 0.7),
-          -0.15 - rng() * 2.4,
-          p.z + p.nz * (0.15 + rng() * 0.7),
-        );
-        const len = 0.9 + rng() * 1.3;
-        dummy.scale.set(0.7 + rng() * 0.5, len, 0.7 + rng() * 0.5);
-        dummy.rotation.set(rng() * 0.25, rng() * Math.PI * 2, (rng() - 0.5) * 0.35);
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-    };
-    place(darkRef.current, 40);
-    place(liteRef.current, 28);
-  }, [ring]);
-
-  return (
-    <group>
-      <instancedMesh ref={darkRef} args={[tube, leafA, 40]} raycast={() => null} />
-      <instancedMesh ref={liteRef} args={[tube, leafB, 28]} raycast={() => null} />
-    </group>
-  );
-}
-
-function TreesAndRocks({ ring }: { ring: RingPt[] }) {
-  const boulders = useRef<THREE.InstancedMesh>(null);
-  const tufts = useRef<THREE.InstancedMesh>(null);
-  const rockMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#7a8288",
-        roughness: 0.92,
-        map: cliffRockTex(),
-      }),
-    [],
-  );
-  const tuftMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#4f9a42",
-        roughness: 0.85,
-      }),
-    [],
-  );
-  const trunkMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({ color: "#6b4a30", roughness: 0.88 }),
-    [],
-  );
-  const canopyA = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({ color: "#3f8a3c", roughness: 0.8 }),
-    [],
-  );
-  const canopyB = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({ color: "#6eae4c", roughness: 0.78 }),
-    [],
-  );
-
-  const trees = useMemo(() => {
-    const rng = mulberry32(4);
-    const spots: { x: number; z: number; s: number; light: boolean }[] = [];
-    const step = Math.floor(ring.length / 6);
-    for (let i = 0; i < 6; i++) {
-      const p = ring[(i * step + 3) % ring.length];
-      spots.push({
-        x: p.x - p.nx * (1.0 + rng() * 1.2),
-        z: p.z - p.nz * (1.0 + rng() * 1.2),
-        s: 1.5 + rng() * 1.2,
-        light: rng() > 0.4,
-      });
-    }
-    return spots;
-  }, [ring]);
-
-  useLayoutEffect(() => {
-    const rng = mulberry32(21);
-    const dummy = new THREE.Object3D();
-    if (boulders.current) {
-      for (let i = 0; i < 16; i++) {
-        const p = ring[Math.floor(rng() * ring.length)];
-        dummy.position.set(
-          p.x - p.nx * rng() * 1.6,
-          0.1 + rng() * 0.2,
-          p.z - p.nz * rng() * 1.6,
-        );
-        const s = 0.4 + rng() * 0.95;
-        dummy.scale.set(s * (0.7 + rng() * 0.6), s * 0.55, s * (0.7 + rng() * 0.6));
-        dummy.rotation.set(rng(), rng() * 3, rng());
-        dummy.updateMatrix();
-        boulders.current.setMatrixAt(i, dummy.matrix);
-      }
-      boulders.current.instanceMatrix.needsUpdate = true;
-    }
-    if (tufts.current) {
-      for (let i = 0; i < 56; i++) {
-        const p = ring[Math.floor(rng() * ring.length)];
-        const inward = rng() * 2.2;
-        dummy.position.set(p.x - p.nx * inward, 0.1, p.z - p.nz * inward);
-        const h = 0.28 + rng() * 0.5;
-        dummy.scale.set(0.18 + rng() * 0.18, h, 0.18 + rng() * 0.18);
-        dummy.rotation.set(0, rng() * 6, 0);
-        dummy.updateMatrix();
-        tufts.current.setMatrixAt(i, dummy.matrix);
-      }
-      tufts.current.instanceMatrix.needsUpdate = true;
-    }
-  }, [ring]);
-
-  return (
-    <group>
-      <instancedMesh ref={boulders} args={[undefined, rockMat, 16]} raycast={() => null}>
-        <dodecahedronGeometry args={[1, 0]} />
-      </instancedMesh>
-      <instancedMesh ref={tufts} args={[undefined, tuftMat, 56]} raycast={() => null}>
-        <coneGeometry args={[1, 1, 5]} />
-      </instancedMesh>
-      {trees.map((t, i) => (
-        <group key={i} position={[t.x, 0, t.z]} scale={t.s}>
-          <mesh position={[0, 0.7, 0]} material={trunkMat} raycast={() => null}>
-            <cylinderGeometry args={[0.07, 0.11, 1.35, 7]} />
-          </mesh>
+      {/* Luminous translucent cyber-waterfall veil spilling off SE basalt edge */}
+      {fallMat && lip && (
+        <group>
+          {/* Overflow weir lip */}
           <mesh
-            position={[0, 1.55, 0]}
-            material={t.light ? canopyB : canopyA}
+            position={[lip.x * 0.9, -0.32, lip.z * 0.9]}
+            rotation={[0, Math.atan2(lip.nx, lip.nz), 0]}
+            material={neonEmerald}
             raycast={() => null}
           >
-            <icosahedronGeometry args={[0.52, 1]} />
+            <boxGeometry args={[2.5, 0.06, 0.16]} />
           </mesh>
           <mesh
-            position={[0.16, 1.9, 0.06]}
-            material={t.light ? canopyA : canopyB}
+            position={[lip.x * 0.92, -6.2, lip.z * 0.92]}
+            rotation={[0.08, Math.atan2(lip.nx, lip.nz), 0]}
+            material={fallMat}
             raycast={() => null}
           >
-            <icosahedronGeometry args={[0.34, 1]} />
+            <planeGeometry args={[2.25, 12.2, 1, 10]} />
+          </mesh>
+          <mesh
+            position={[lip.x * 0.92 - 1.35, -5.8, lip.z * 0.92 + 0.32]}
+            rotation={[0.1, Math.atan2(lip.nx, lip.nz) + 0.14, 0]}
+            material={fallMat}
+            raycast={() => null}
+          >
+            <planeGeometry args={[1.1, 11.2, 1, 8]} />
+          </mesh>
+          {/* Luminous mist plume at base */}
+          <mesh position={[lip.x * 0.72, -12.6, lip.z * 0.72]} raycast={() => null}>
+            <sphereGeometry args={[2.1, 14, 10]} />
+            <meshBasicMaterial
+              color="#78a8ff"
+              transparent
+              opacity={0.16}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
+/** 4 architectural obsidian planters with warm gold rim glow and sculptural dark-bronze bonsai/cypress */
+function ArchitecturalPlanters() {
+  const px = BUILDING.width / 2 + 2.35;
+  const pz = BUILDING.depth / 2 + 1.85;
+  const spots: [number, number, number][] = [
+    [-px, -0.06, -pz],
+    [px, -0.06, -pz],
+    [-px, -0.06, pz],
+    [px, -0.06, pz],
+  ];
+
+  return (
+    <group name="architectural-planters">
+      {spots.map(([x, y, z], idx) => (
+        <group key={`planter-${idx}`} position={[x, y, z]}>
+          {/* Stepped obsidian planter plinth */}
+          <mesh position={[0, 0.28, 0]} material={obsidianMatte}>
+            <boxGeometry args={[1.45, 0.56, 1.45]} />
+          </mesh>
+          <mesh position={[0, 0.58, 0]} material={champagneGold}>
+            <boxGeometry args={[1.52, 0.045, 1.52]} />
+          </mesh>
+          {/* Warm gold rim glow */}
+          <mesh position={[0, 0.54, 0]} material={neonGold}>
+            <boxGeometry args={[1.48, 0.025, 1.48]} />
+          </mesh>
+          {/* Sculptural dark-bronze cypress/bonsai trunk & layered canopy discs */}
+          <mesh position={[0, 1.35, 0]} rotation={[0.06, idx * 1.1, -0.05]} material={walnutDark}>
+            <cylinderGeometry args={[0.055, 0.11, 1.65, 8]} />
+          </mesh>
+          <mesh position={[0.14, 1.72, 0.06]} material={velvetEmerald}>
+            <cylinderGeometry args={[0.42, 0.56, 0.24, 12]} />
+          </mesh>
+          <mesh position={[-0.12, 2.12, -0.08]} material={velvetEmerald}>
+            <cylinderGeometry args={[0.32, 0.46, 0.22, 12]} />
+          </mesh>
+          <mesh position={[0.04, 2.48, 0.02]} material={champagneGold}>
+            <coneGeometry args={[0.28, 0.42, 10]} />
           </mesh>
         </group>
       ))}
@@ -529,25 +463,422 @@ function TreesAndRocks({ ring }: { ring: RingPt[] }) {
   );
 }
 
-/** Soft Solana glow under the island, static (no per-frame opacity churn) */
-function SolanaGlowShadow() {
+/** 18 floating fractured basalt satellite shards gently bobbing around the lower perimeter */
+function FloatingBasaltShards() {
+  const shardRef = useRef<THREE.InstancedMesh>(null);
+  const accentRef = useRef<THREE.InstancedMesh>(null);
+
+  const shardGeo = useMemo(() => new THREE.DodecahedronGeometry(1, 0), []);
+  const accentGeo = useMemo(() => new THREE.OctahedronGeometry(0.32, 0), []);
+
+  const shardMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#15192b",
+        roughness: 0.78,
+        metalness: 0.24,
+        flatShading: true,
+      }),
+    [],
+  );
+
+  const accentMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#ffffff",
+        toneMapped: false,
+      }),
+    [],
+  );
+
+  const shards = useMemo(() => {
+    const rng = mulberry32(7331);
+    return Array.from({ length: 18 }, (_, i) => {
+      const angle = (i / 18) * Math.PI * 2 + (rng() - 0.5) * 0.22;
+      const rx = TOP_HW * (0.72 + rng() * 0.34);
+      const rz = TOP_HD * (0.72 + rng() * 0.34);
+      const baseY = -3.8 - rng() * 7.8;
+      const sx = 0.45 + rng() * 0.75;
+      const sy = 0.65 + rng() * 1.15;
+      const sz = 0.45 + rng() * 0.75;
+      return {
+        x: Math.cos(angle) * rx,
+        z: Math.sin(angle) * rz,
+        baseY,
+        sx,
+        sy,
+        sz,
+        rotX: rng() * Math.PI,
+        rotY: rng() * Math.PI * 2,
+        rotZ: rng() * Math.PI,
+        speed: 0.45 + rng() * 0.55,
+        amp: 0.28 + rng() * 0.34,
+        phase: rng() * Math.PI * 2,
+        isEmerald: i % 2 === 0,
+      };
+    });
+  }, []);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  useLayoutEffect(() => {
+    const accMesh = accentRef.current;
+    if (!accMesh) return;
+    const violet = new THREE.Color("#9945FF");
+    const emerald = new THREE.Color("#14F195");
+    for (let i = 0; i < shards.length; i++) {
+      accMesh.setColorAt(i, shards[i].isEmerald ? emerald : violet);
+    }
+    if (accMesh.instanceColor) accMesh.instanceColor.needsUpdate = true;
+  }, [shards]);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const sMesh = shardRef.current;
+    const aMesh = accentRef.current;
+    if (!sMesh || !aMesh) return;
+
+    for (let i = 0; i < shards.length; i++) {
+      const s = shards[i];
+      const y = s.baseY + Math.sin(t * s.speed + s.phase) * s.amp;
+      dummy.position.set(s.x, y, s.z);
+      dummy.rotation.set(s.rotX, s.rotY + t * 0.08, s.rotZ);
+      dummy.scale.set(s.sx, s.sy, s.sz);
+      dummy.updateMatrix();
+      sMesh.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(s.x, y + s.sy * 0.72, s.z);
+      dummy.rotation.set(0, s.rotY + t * 0.35, 0);
+      dummy.scale.set(0.65, 1.15, 0.65);
+      dummy.updateMatrix();
+      aMesh.setMatrixAt(i, dummy.matrix);
+    }
+    sMesh.instanceMatrix.needsUpdate = true;
+    aMesh.instanceMatrix.needsUpdate = true;
+  });
+
   return (
-    <group position={[0, -20, 0]}>
-      <mesh scale={[1.2, 0.35, 1]} raycast={() => null}>
-        <sphereGeometry args={[14, 16, 12]} />
+    <group name="floating-basalt-shards">
+      <instancedMesh
+        ref={shardRef}
+        args={[shardGeo, shardMat, 18]}
+        raycast={() => null}
+      />
+      <instancedMesh
+        ref={accentRef}
+        args={[accentGeo, accentMat, 18]}
+        raycast={() => null}
+      />
+    </group>
+  );
+}
+
+/** Cantilevered octagonal VIP Sky-Pad / Arrival Terrace extending from the west plaza edge */
+function VipSkyPad() {
+  const anchorX = -TOP_HW + 1.2;
+  const padX = anchorX - 4.7;
+  const padY = -0.14;
+  const padRadius = 4.65;
+
+  // Twin angled titanium underside struts anchoring pad hull diagonally into the basalt cliff
+  const struts = useMemo(() => {
+    const pairs: Array<{
+      start: [number, number, number];
+      end: [number, number, number];
+    }> = [
+      { start: [padX + 1.3, padY - 0.34, -2.35], end: [-20.8, -5.8, -3.1] },
+      { start: [padX + 1.3, padY - 0.34, 2.35], end: [-20.8, -5.8, 3.1] },
+    ];
+    const up = new THREE.Vector3(0, 1, 0);
+    return pairs.map(({ start, end }) => {
+      const a = new THREE.Vector3(...start);
+      const b = new THREE.Vector3(...end);
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const dir = b.clone().sub(a);
+      const len = dir.length();
+      const quat = new THREE.Quaternion().setFromUnitVectors(
+        up,
+        dir.normalize(),
+      );
+      return {
+        pos: [mid.x, mid.y, mid.z] as [number, number, number],
+        quat,
+        len,
+      };
+    });
+  }, [padX, padY]);
+
+  // 4 corner approach beacons at diagonal vertices of the octagon
+  const beacons = useMemo(() => {
+    const r = padRadius - 0.42;
+    return [
+      Math.PI / 4,
+      (3 * Math.PI) / 4,
+      (5 * Math.PI) / 4,
+      (7 * Math.PI) / 4,
+    ].map((a) => ({
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r,
+    }));
+  }, [padRadius]);
+
+  const bridgeStartX = -(BUILDING.width / 2 + 3.05);
+  const bridgeEndX = padX + padRadius - 0.55;
+  const bridgeLen = bridgeStartX - bridgeEndX;
+  const bridgeCenterX = (bridgeStartX + bridgeEndX) / 2;
+
+  return (
+    <group name="vip-sky-pad">
+      {/* Arrival sky-bridge linking west upper plaza across the reflection moat */}
+      <group position={[bridgeCenterX, padY, 0]}>
+        <mesh position={[0, -0.04, 0]} material={obsidianMatte} receiveShadow>
+          <boxGeometry args={[bridgeLen, 0.24, 3.25]} />
+        </mesh>
+        <mesh position={[0, 0.09, 0]} material={obsidianMarble} receiveShadow>
+          <boxGeometry args={[bridgeLen - 0.08, 0.04, 2.88]} />
+        </mesh>
+        {/* Champagne-gold & cobalt edge runners */}
+        <mesh position={[0, 0.11, -1.56]} material={champagneGold}>
+          <boxGeometry args={[bridgeLen, 0.06, 0.12]} />
+        </mesh>
+        <mesh position={[0, 0.11, 1.56]} material={champagneGold}>
+          <boxGeometry args={[bridgeLen, 0.06, 0.12]} />
+        </mesh>
+        <mesh position={[0, 0.115, -1.36]} material={neonCobalt}>
+          <boxGeometry args={[bridgeLen - 0.2, 0.025, 0.045]} />
+        </mesh>
+        <mesh position={[0, 0.115, 1.36]} material={neonCobalt}>
+          <boxGeometry args={[bridgeLen - 0.2, 0.025, 0.045]} />
+        </mesh>
+      </group>
+
+      {/* Octagonal cantilevered landing pad */}
+      <group position={[padX, padY, 0]}>
+        {/* Tapered obsidian structural hull */}
+        <mesh
+          position={[0, -0.18, 0]}
+          rotation={[0, Math.PI / 8, 0]}
+          material={obsidianMatte}
+          receiveShadow
+        >
+          <cylinderGeometry args={[padRadius + 0.18, padRadius - 0.72, 0.42, 8]} />
+        </mesh>
+        {/* Polished octagonal obsidianMarble landing deck */}
+        <mesh
+          position={[0, 0.06, 0]}
+          rotation={[0, Math.PI / 8, 0]}
+          material={obsidianMarble}
+          receiveShadow
+        >
+          <cylinderGeometry args={[padRadius - 0.06, padRadius - 0.06, 0.08, 8]} />
+        </mesh>
+        {/* Champagne-gold octagonal coping rim */}
+        <mesh
+          position={[0, 0.095, 0]}
+          rotation={[Math.PI / 2, 0, Math.PI / 8]}
+          material={champagneGold}
+        >
+          <torusGeometry args={[padRadius - 0.02, 0.055, 8, 8]} />
+        </mesh>
+        {/* Recessed underside cobalt halo */}
+        <mesh
+          position={[0, -0.36, 0]}
+          rotation={[Math.PI / 2, 0, Math.PI / 8]}
+          material={neonCobalt}
+        >
+          <torusGeometry args={[padRadius - 0.78, 0.04, 6, 8]} />
+        </mesh>
+
+        {/* Recessed glowing concentric landing pad rings */}
+        <mesh
+          position={[0, 0.106, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={neonCobalt}
+          raycast={() => null}
+        >
+          <ringGeometry args={[3.42, 3.56, 48]} />
+        </mesh>
+        <mesh
+          position={[0, 0.107, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={champagneGold}
+          raycast={() => null}
+        >
+          <ringGeometry args={[2.52, 2.66, 48]} />
+        </mesh>
+        <mesh
+          position={[0, 0.106, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={neonGold}
+          raycast={() => null}
+        >
+          <ringGeometry args={[2.32, 2.39, 48]} />
+        </mesh>
+
+        {/* Crisp subtle "C" Castoria emblem lines on the deck (opening toward +X tower) */}
+        <mesh
+          position={[0, 0.109, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={champagneGold}
+          raycast={() => null}
+        >
+          <ringGeometry
+            args={[1.18, 1.44, 40, 1, Math.PI * 0.22, Math.PI * 1.56]}
+          />
+        </mesh>
+        <mesh
+          position={[0, 0.11, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          material={neonCobalt}
+          raycast={() => null}
+        >
+          <ringGeometry
+            args={[1.54, 1.61, 40, 1, Math.PI * 0.26, Math.PI * 1.48]}
+          />
+        </mesh>
+        {/* Subtle horizontal alignment ticks */}
+        <mesh position={[-1.92, 0.108, 0]} material={champagneGold} raycast={() => null}>
+          <boxGeometry args={[0.52, 0.012, 0.09]} />
+        </mesh>
+        <mesh position={[1.88, 0.108, 0]} material={neonCobalt} raycast={() => null}>
+          <boxGeometry args={[0.42, 0.012, 0.07]} />
+        </mesh>
+
+        {/* 4 glowing corner approach beacons (neonEmerald) */}
+        {beacons.map((b, idx) => (
+          <group key={`pad-beacon-${idx}`} position={[b.x, 0.12, b.z]}>
+            <mesh position={[0, 0.09, 0]} material={darkMetal}>
+              <cylinderGeometry args={[0.14, 0.2, 0.18, 8]} />
+            </mesh>
+            <mesh position={[0, 0.2, 0]} material={champagneGold}>
+              <cylinderGeometry args={[0.15, 0.15, 0.03, 8]} />
+            </mesh>
+            <mesh position={[0, 0.26, 0]} material={neonEmerald}>
+              <cylinderGeometry args={[0.09, 0.11, 0.09, 8]} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Twin angled titaniumTrim underside struts anchored into the basalt cliff */}
+      {struts.map((s, idx) => (
+        <group key={`pad-strut-${idx}`} position={s.pos} quaternion={s.quat}>
+          <mesh material={titaniumTrim}>
+            <cylinderGeometry args={[0.22, 0.28, s.len, 8]} />
+          </mesh>
+          <mesh position={[0, s.len * 0.28, 0]} material={darkMetal}>
+            <cylinderGeometry args={[0.31, 0.31, 0.42, 8]} />
+          </mesh>
+          <mesh position={[0, -s.len * 0.28, 0]} material={champagneGold}>
+            <cylinderGeometry args={[0.33, 0.33, 0.24, 8]} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** 4 vertical basalt anchor pylons embedded around the upper cliff shoulder beneath the tower's 4 megacolumns */
+function BasaltAnchorPylons() {
+  const px = BUILDING.width / 2 + 1.85;
+  const pz = BUILDING.depth / 2 + 1.35;
+  const corners = [
+    { x: -px, z: -pz, glow: neonViolet },
+    { x: px, z: -pz, glow: neonCobalt },
+    { x: -px, z: pz, glow: neonViolet },
+    { x: px, z: pz, glow: neonCobalt },
+  ] as const;
+
+  const pylonH = 6.2;
+
+  return (
+    <group name="basalt-anchor-pylons">
+      {corners.map((c, idx) => (
+        <group
+          key={`anchor-pylon-${idx}`}
+          position={[c.x, -3.55, c.z]}
+          rotation={[0, Math.atan2(c.x, c.z), 0]}
+        >
+          {/* Primary dark-titanium anchor fin embedded into basalt shoulder */}
+          <mesh material={darkMetal}>
+            <boxGeometry args={[0.68, pylonH, 0.68]} />
+          </mesh>
+          {/* Upper & lower brushed titanium clamping collars */}
+          <mesh position={[0, 2.25, 0]} material={titaniumTrim}>
+            <boxGeometry args={[0.88, 0.48, 0.88]} />
+          </mesh>
+          <mesh position={[0, -0.45, 0]} material={titaniumTrim}>
+            <boxGeometry args={[0.82, 0.36, 0.82]} />
+          </mesh>
+          {/* Champagne-gold top flange cap locking under the plaza rim */}
+          <mesh position={[0, pylonH / 2 + 0.06, 0]} material={champagneGold}>
+            <boxGeometry args={[0.96, 0.12, 0.96]} />
+          </mesh>
+          {/* Continuous recessed radial-outward vertical architectural uplight blade */}
+          <mesh
+            position={[0, 0.1, 0.37]}
+            material={c.glow}
+            raycast={() => null}
+          >
+            <boxGeometry args={[0.14, pylonH - 0.45, 0.08]} />
+          </mesh>
+          <mesh
+            position={[-0.36, 0.1, 0.14]}
+            material={c.glow}
+            raycast={() => null}
+          >
+            <boxGeometry args={[0.055, pylonH - 0.7, 0.08]} />
+          </mesh>
+          <mesh
+            position={[0.36, 0.1, 0.14]}
+            material={c.glow}
+            raycast={() => null}
+          >
+            <boxGeometry args={[0.055, pylonH - 0.7, 0.08]} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Refined subtle Solana Nebula Under-Glow + rotating holographic containment ring beneath the tapered basalt tip */
+function SolanaNebulaUnderGlow() {
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame((_, dt) => {
+    if (ringRef.current) {
+      ringRef.current.rotation.z += dt * 0.38;
+    }
+  });
+
+  return (
+    <group position={[0, -15, 0]}>
+      {/* Lightweight rotating holographic containment ring orbiting the energy core */}
+      <mesh
+        ref={ringRef}
+        position={[0, 0.35, 0]}
+        rotation={[Math.PI / 2 + 0.14, 0.08, 0]}
+        material={neonCobalt}
+        raycast={() => null}
+      >
+        <torusGeometry args={[6.4, 0.065, 10, 64]} />
+      </mesh>
+      <mesh scale={[1.25, 0.32, 1.05]} raycast={() => null}>
+        <sphereGeometry args={[12.5, 16, 12]} />
         <meshBasicMaterial
           color="#9945FF"
           transparent
-          opacity={0.14}
+          opacity={0.13}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[8, -2, -4]} scale={[1, 0.4, 1.1]} raycast={() => null}>
-        <sphereGeometry args={[10, 14, 10]} />
+      <mesh position={[6.5, -1.2, -3.5]} scale={[1, 0.35, 1]} raycast={() => null}>
+        <sphereGeometry args={[8.5, 14, 10]} />
         <meshBasicMaterial
-          color="#19C7FF"
+          color="#3c3cfa"
           transparent
           opacity={0.1}
           depthWrite={false}
@@ -555,12 +886,12 @@ function SolanaGlowShadow() {
           toneMapped={false}
         />
       </mesh>
-      <mesh position={[-6, -1, 5]} scale={[1.1, 0.35, 1]} raycast={() => null}>
-        <sphereGeometry args={[9, 14, 10]} />
+      <mesh position={[-5.5, -0.8, 4.2]} scale={[1.1, 0.3, 1]} raycast={() => null}>
+        <sphereGeometry args={[8, 14, 10]} />
         <meshBasicMaterial
           color="#14F195"
           transparent
-          opacity={0.12}
+          opacity={0.11}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
           toneMapped={false}
@@ -571,49 +902,56 @@ function SolanaGlowShadow() {
 }
 
 export function FloatingIsland() {
-  const { rock, grass, ring } = useMemo(() => buildIsland(), []);
+  const { rock, cap, fissureGeoA, fissureGeoB, ring } = useMemo(
+    () => buildBasaltIsland(),
+    [],
+  );
   const rockMap = useMemo(() => cliffRockTex(), []);
-  const grassMap = useMemo(() => grassMeadowTex(), []);
 
   const rockMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         map: rockMap,
         vertexColors: true,
-        roughness: 0.92,
-        metalness: 0.04,
-        flatShading: false,
+        roughness: 0.84,
+        metalness: 0.18,
+        flatShading: true,
         side: THREE.DoubleSide,
-        envMapIntensity: 0.35,
+        envMapIntensity: 0.55,
       }),
     [rockMap],
   );
 
-  const grassMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: grassMap,
-        vertexColors: true,
-        roughness: 0.94,
-        metalness: 0,
-        side: THREE.DoubleSide,
-      }),
-    [grassMap],
-  );
-
   return (
     <group position={[BUILDING.cx, 0, BUILDING.cz]}>
-      <directionalLight position={[28, 8, 32]} intensity={1.2} color="#e8eef8" />
-      <directionalLight position={[-18, 2, 14]} intensity={0.16} color="#9945FF" />
-      <directionalLight position={[12, -2, -10]} intensity={0.12} color="#14F195" />
-      <hemisphereLight args={["#b0b6d0", "#080a10", 0.28]} />
+      {/* Volcanic obsidian basalt body + cap */}
       <mesh geometry={rock} material={rockMat} raycast={() => null} />
-      <mesh geometry={grass} material={grassMat} receiveShadow raycast={() => null} />
-      <Pond ring={ring} />
-      <Falls ring={ring} />
-      <Vines ring={ring} />
-      <TreesAndRocks ring={ring} />
-      <SolanaGlowShadow />
+      <mesh geometry={cap} material={obsidianMatte} raycast={() => null} />
+
+      {/* 2 glowing mineral fissure accent rings wrapping recessed strata bands */}
+      <mesh geometry={fissureGeoA} material={neonCobalt} raycast={() => null} />
+      <mesh geometry={fissureGeoB} material={neonViolet} raycast={() => null} />
+
+      {/* 2-tier beveled obsidian architectural plaza terrace */}
+      <ArchitecturalPlaza />
+
+      {/* Cantilevered octagonal VIP Sky-Pad / Arrival Terrace on the west edge */}
+      <VipSkyPad />
+
+      {/* 4 vertical basalt anchor pylons locking the tower megacolumns into the cliff */}
+      <BasaltAnchorPylons />
+
+      {/* Infinity reflection moat + cyber-waterfall veil */}
+      <ReflectionMoatAndFalls ring={ring} />
+
+      {/* 4 architectural obsidian planters with bronze bonsai silhouettes */}
+      <ArchitecturalPlanters />
+
+      {/* 18 floating fractured basalt satellite shards */}
+      <FloatingBasaltShards />
+
+      {/* Refined Solana Nebula Under-Glow */}
+      <SolanaNebulaUnderGlow />
     </group>
   );
 }

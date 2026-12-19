@@ -17,7 +17,15 @@ import {
   type MutableRefObject,
 } from "react";
 import * as THREE from "three";
-import { DoorOpen, Maximize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import {
+  ArrowLeft,
+  Layers,
+  Maximize2,
+  RotateCcw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { House } from "@/components/villa/villa3d/House";
 import {
   BUILDING_FLOORS,
@@ -35,7 +43,7 @@ import {
 } from "@/components/villa/villa3d/escalators";
 import { ProximityChat } from "@/components/chat/ProximityChat";
 import { useTalkOptional } from "@/context/TalkContext";
-import { useClock, useWorld } from "@/context/WorldContext";
+import { useWorld } from "@/context/WorldContext";
 import { BUILDING } from "@/data/venues";
 import { walkPoseRef } from "@/lib/walkPose";
 
@@ -112,23 +120,22 @@ function CameraRig({
   useEffect(() => {
     if (mode !== "orbit") return;
     const cam = camera as THREE.PerspectiveCamera;
-    // Hero shot matches the floating-island reference: roof, cliff, and clouds together
-    state.current.az = 0.98;
-    state.current.el = 0.72;
+    // Hero shot: sculpted isometric framing of the Castoria stack
+    state.current.az = 0.78;
+    state.current.el = 0.46;
     state.current.tx = BUILDING.cx;
-    state.current.ty = -4.2;
+    state.current.ty = 2.4;
     state.current.tz = BUILDING.cz;
     const stackTop = BUILDING.floorH * 3 + 2.6;
     const corners = [
-      [-32, -24],
-      [32, -24],
-      [-32, 24],
-      [32, 24],
+      [-24, -17],
+      [24, -17],
+      [-24, 17],
+      [24, 17],
     ].flatMap(([x, z]) => [
-      new THREE.Vector3(x, -32, z),
-      new THREE.Vector3(x, -8, z),
+      new THREE.Vector3(x, -14, z),
       new THREE.Vector3(x, 0, z),
-      new THREE.Vector3(x, stackTop, z),
+      new THREE.Vector3(x, stackTop + 3.2, z),
     ]);
     let lo = 10;
     let hi = 220;
@@ -154,7 +161,7 @@ function CameraRig({
     }
     fitDist.current = hi;
     const small = size.width < 700;
-    state.current.dist = small ? hi * 1.05 : hi * 1.14;
+    state.current.dist = small ? hi * 1.02 : hi * 1.06;
   }, [camera, size.width, size.height, state, fitDist, mode]);
 
   useFrame((_, dt) => {
@@ -241,6 +248,7 @@ function DragControls({
   moveInput,
   onFloorChange,
   onEscalatorHint,
+  onNearElevatorChange,
 }: {
   mode: Mode;
   state: MutableRefObject<CamState>;
@@ -249,6 +257,7 @@ function DragControls({
   moveInput: MutableRefObject<{ x: number; y: number }>;
   onFloorChange: (floor: BuildingFloorIndex) => void;
   onEscalatorHint: (hint: string | null) => void;
+  onNearElevatorChange: (near: boolean) => void;
 }) {
   const { gl } = useThree();
 
@@ -260,6 +269,7 @@ function DragControls({
     let ly = 0;
     let touchId: number | null = null;
     let lastHint: string | null = null;
+    let lastNearElev = false;
 
     el.style.touchAction = "none";
 
@@ -267,6 +277,12 @@ function DragControls({
       if (hint === lastHint) return;
       lastHint = hint;
       onEscalatorHint(hint);
+    };
+
+    const setNearElev = (near: boolean) => {
+      if (near === lastNearElev) return;
+      lastNearElev = near;
+      onNearElevatorChange(near);
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -331,7 +347,7 @@ function DragControls({
       e.preventDefault();
       const s = state.current;
       s.dist *= e.deltaY > 0 ? 1.08 : 0.92;
-      s.dist = Math.min(fitDist.current * 1.2, Math.max(fitDist.current * 0.86, s.dist));
+      s.dist = Math.min(fitDist.current * 1.35, Math.max(fitDist.current * 0.55, s.dist));
     };
     const ctx = (e: Event) => e.preventDefault();
     const onMouseMove = (e: MouseEvent) => {
@@ -379,10 +395,11 @@ function DragControls({
       const w = walk.current;
 
       if (w.ride) {
+        setNearElev(false);
         setHint(
           w.ride.kind === "elevator"
-            ? `Elevator · floor ${w.ride.to}`
-            : `Riding · floor ${w.ride.to}`,
+            ? `Elevator · LVL ${w.ride.to}`
+            : `LVL ${w.ride.to}`,
         );
         if (lastFloor !== w.floor) {
           lastFloor = w.floor;
@@ -396,11 +413,9 @@ function DragControls({
         onFloorChange(w.floor);
       }
 
-      setHint(
-        nearElevator(w.x, w.z)
-          ? "In the elevator · pick a floor"
-          : null,
-      );
+      const isNearElev = nearElevator(w.x, w.z);
+      setNearElev(isNearElev);
+      setHint(isNearElev ? "elevator" : null);
 
       let mx = moveInput.current.x;
       let mz = moveInput.current.y;
@@ -467,6 +482,7 @@ function DragControls({
       el.style.cursor = "";
       el.style.touchAction = "";
       onEscalatorHint(null);
+      onNearElevatorChange(false);
     };
   }, [
     gl,
@@ -477,6 +493,7 @@ function DragControls({
     moveInput,
     onFloorChange,
     onEscalatorHint,
+    onNearElevatorChange,
   ]);
 
   return null;
@@ -500,16 +517,33 @@ function FloorClickBridge({
   return null;
 }
 
+const FLOOR_SHORT = ["Café", "Gym", "Villa", "Sky"] as const;
+
+const ELEVATOR_FLOORS: ReadonlyArray<{
+  index: BuildingFloorIndex;
+  code: string;
+  name: string;
+  accent: string;
+}> = [
+  { index: 3, code: "03", name: "Sky Lounge", accent: "#9945FF" },
+  { index: 2, code: "02", name: "The Villa", accent: "#3c3cfa" },
+  { index: 1, code: "01", name: "Candle Gym", accent: "#14F195" },
+  { index: 0, code: "00", name: "Candle Café", accent: "#FFD166" },
+];
+
 export function Villa3D() {
-  const { liveDates, world, dim, zone } = useWorld();
+  const { dim, zone } = useWorld();
   const sceneActive = dim === "3d" && zone !== "afterglow";
   const [mode, setMode] = useState<Mode>("orbit");
   const [activeFloor, setActiveFloor] = useState<BuildingFloorIndex | null>(
     null,
   );
+  const [elevatorOpen, setElevatorOpen] = useState(false);
+  const [atElevator, setAtElevator] = useState(false);
   const [escalatorHint, setEscalatorHint] = useState<string | null>(null);
   const [pageVisible, setPageVisible] = useState(true);
   const [dpr, setDpr] = useState(1);
+  const prevAtElevator = useRef(false);
   const frameloop =
     sceneActive && pageVisible ? ("always" as const) : ("never" as const);
 
@@ -523,19 +557,19 @@ export function Villa3D() {
   useEffect(() => {
     const apply = () => {
       const w = window.innerWidth;
-      // Tight DPR cap, biggest free FPS win on retina
-      setDpr(w < 900 ? 1 : Math.min(1.15, window.devicePixelRatio || 1));
+      // Balanced DPR cap: crisp up to 1.5 on desktop, 1 on mobile
+      setDpr(w < 900 ? 1 : Math.min(1.5, window.devicePixelRatio || 1));
     };
     apply();
     window.addEventListener("resize", apply);
     return () => window.removeEventListener("resize", apply);
   }, []);
   const cam = useRef<CamState>({
-    az: 0.98,
-    el: 0.72,
+    az: 0.78,
+    el: 0.46,
     dist: 150,
     tx: BUILDING.cx,
-    ty: -4.2,
+    ty: 2.4,
     tz: BUILDING.cz,
   });
   const walk = useRef<WalkState | null>(null);
@@ -560,12 +594,15 @@ export function Villa3D() {
     enterTarget.current = null;
     setMode("orbit");
     setActiveFloor(null);
-    cam.current.az = 0.98;
-    cam.current.el = 0.72;
+    setElevatorOpen(false);
+    setAtElevator(false);
+    prevAtElevator.current = false;
+    cam.current.az = 0.78;
+    cam.current.el = 0.46;
     cam.current.tx = BUILDING.cx;
-    cam.current.ty = -4.2;
+    cam.current.ty = 2.4;
     cam.current.tz = BUILDING.cz;
-    cam.current.dist = fitDist.current * 1.02;
+    cam.current.dist = fitDist.current * 1.06;
     if (document.pointerLockElement) document.exitPointerLock?.();
   }, [talk]);
 
@@ -576,7 +613,8 @@ export function Villa3D() {
     w.z = ELEVATOR.z;
     w.ride = { kind: "elevator", link: null, from: w.floor, to, t: 0 };
     setActiveFloor(to);
-    setEscalatorHint(`Elevator · floor ${to}`);
+    setElevatorOpen(false);
+    setEscalatorHint(`Elevator · LVL ${to}`);
   }, []);
 
   const enterFloor = useCallback((floor: BuildingFloorIndex) => {
@@ -586,6 +624,7 @@ export function Villa3D() {
     walk.current = null;
     if (document.pointerLockElement) document.exitPointerLock?.();
     setActiveFloor(floor);
+    setElevatorOpen(false);
     setMode("entering");
     // Aim from a gentle approach so the lerp ends near eye height, not a top-down stare
     cam.current.az = meta.spawn.yaw + Math.PI;
@@ -617,13 +656,29 @@ export function Villa3D() {
     );
   }, []);
 
+  const rideTo = useCallback(
+    (idx: BuildingFloorIndex) => {
+      if (mode === "walk" && walk.current) {
+        if (walk.current.ride) return;
+        if (walk.current.floor === idx) {
+          setElevatorOpen(false);
+          return;
+        }
+        callElevator(idx);
+        return;
+      }
+      enterFloor(idx);
+    },
+    [mode, callElevator, enterFloor],
+  );
+
   const api = useRef<Api>({
     reset: () => exitWalk(),
     zoom: (f: number) => {
       if (mode !== "orbit") return;
       cam.current.dist = Math.min(
-        fitDist.current * 1.2,
-        Math.max(fitDist.current * 0.86, cam.current.dist * f),
+        fitDist.current * 1.35,
+        Math.max(fitDist.current * 0.55, cam.current.dist * f),
       );
     },
     turn: (d: number) => {
@@ -640,14 +695,58 @@ export function Villa3D() {
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
   }, []);
 
+  // Auto-open elevator panel on proximity entry (false -> true) and auto-close on leave (true -> false)
+  useEffect(() => {
+    const wasNear = prevAtElevator.current;
+    prevAtElevator.current = atElevator;
+    if (mode !== "walk") return;
+    if (!wasNear && atElevator && !talk?.partnerId) {
+      setElevatorOpen(true);
+    } else if (wasNear && !atElevator) {
+      setElevatorOpen(false);
+    }
+  }, [atElevator, mode, talk?.partnerId]);
+
+  // NO-ESC pointer release: free mouse cursor immediately when elevator panel opens
+  useEffect(() => {
+    if (!elevatorOpen) return;
+    if (typeof document !== "undefined" && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+  }, [elevatorOpen]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
       if (e.code === "Escape" && (mode === "walk" || mode === "entering")) {
         if (talk?.partnerId) {
           talk.closeTalk();
           return;
         }
+        if (elevatorOpen) {
+          setElevatorOpen(false);
+          return;
+        }
         exitWalk();
+        return;
+      }
+      if (e.code === "KeyE" && mode === "walk" && !talk?.partnerId) {
+        e.preventDefault();
+        setElevatorOpen((o) => !o);
+        return;
+      }
+      if (
+        mode === "walk" &&
+        !talk?.partnerId &&
+        (atElevator || elevatorOpen) &&
+        (e.key === "0" || e.key === "1" || e.key === "2" || e.key === "3")
+      ) {
+        e.preventDefault();
+        rideTo(Number(e.key) as BuildingFloorIndex);
+        return;
       }
       if (
         (e.code === "KeyT" || e.key === "t" || e.key === "T") &&
@@ -655,15 +754,13 @@ export function Villa3D() {
         talk?.nearbyId &&
         !talk.partnerId
       ) {
-        const tag = (e.target as HTMLElement | null)?.tagName;
-        if (tag === "INPUT" || tag === "TEXTAREA") return;
         e.preventDefault();
         talk.openTalk(talk.nearbyId);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, exitWalk, talk]);
+  }, [mode, exitWalk, talk, elevatorOpen, atElevator, rideTo]);
 
   const floorMeta = activeFloor != null ? getBuildingFloor(activeFloor) : null;
   const inWalk = mode === "walk" || mode === "entering";
@@ -681,21 +778,19 @@ export function Villa3D() {
         frameloop={frameloop}
         performance={{ min: 0.5, debounce: 180 }}
         gl={{
-          antialias: dpr <= 1.15,
+          antialias: dpr <= 1.5,
           powerPreference: "high-performance",
           stencil: false,
           depth: true,
           alpha: false,
         }}
         camera={{ fov: 22, near: 0.08, far: 2500, position: [45, 55, 45] }}
-        onCreated={({ gl, scene }) => {
+        onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.08;
+          gl.toneMappingExposure = 1.12;
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFSoftShadowMap;
-          // No fog, keeps Solana sky clean with no black circle
-          scene.fog = null;
         }}
       >
         <PerformanceMonitor
@@ -705,41 +800,43 @@ export function Villa3D() {
               Math.min(
                 typeof window !== "undefined" && window.innerWidth < 900
                   ? 1
-                  : 1.15,
+                  : 1.5,
                 Number(d) * 1.05,
               ),
             )
           }
         />
-        <color attach="background" args={["#020108"]} />
+        <color attach="background" args={["#050508"]} />
+        {!inWalk ? <fogExp2 attach="fog" args={["#050508", 0.0042]} /> : null}
         <SolanaLiquidSky />
-        <hemisphereLight args={["#9aa0c8", "#05060c", 0.32]} />
+        <hemisphereLight args={["#6f7cb8", "#070812", 0.34]} />
+        <ambientLight intensity={0.04} color="#8b93ff" />
         <directionalLight
-          intensity={1.05}
-          color="#e8f0ff"
-          position={[-14, LOUNGE_Y + 26, 10]}
+          intensity={1.35}
+          color="#eef3ff"
+          position={[-16, LOUNGE_Y + 28, 18]}
           castShadow={!inWalk}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
-          shadow-camera-near={8}
-          shadow-camera-far={72}
-          shadow-camera-left={-28}
-          shadow-camera-right={28}
-          shadow-camera-top={28}
-          shadow-camera-bottom={-28}
-          shadow-bias={-0.00025}
+          shadow-camera-near={6}
+          shadow-camera-far={82}
+          shadow-camera-left={-26}
+          shadow-camera-right={26}
+          shadow-camera-top={26}
+          shadow-camera-bottom={-26}
+          shadow-bias={-0.0003}
+          shadow-normalBias={0.03}
         />
         <directionalLight
-          intensity={0.14}
-          color="#14F195"
-          position={[18, LOUNGE_Y + 12, -8]}
+          intensity={0.55}
+          color="#6d63ff"
+          position={[22, LOUNGE_Y + 14, -18]}
         />
         <directionalLight
-          intensity={0.12}
-          color="#9945FF"
-          position={[-20, LOUNGE_Y + 8, -12]}
+          intensity={0.38}
+          color="#ffd9a8"
+          position={[-22, LOUNGE_Y + 6, -14]}
         />
-        <ambientLight intensity={0.12} color="#a8aec8" />
         <Suspense fallback={null}>
           <StudioEnvironment rig="villa" />
         </Suspense>
@@ -760,168 +857,277 @@ export function Villa3D() {
           moveInput={moveInput}
           onFloorChange={setActiveFloor}
           onEscalatorHint={setEscalatorHint}
+          onNearElevatorChange={setAtElevator}
         />
         <FloorClickBridge onEnter={enterFloor} />
         <SyncWalkPose walk={walk} />
       </Canvas>
 
-      {/* Elevator call panel, top floor first, like a real car */}
-      <div className="absolute top-14 left-3 z-[4] w-[148px] rounded-2xl border border-[rgba(60,60,250,0.22)] bg-[rgba(8,8,14,0.92)] p-2 shadow-[0_14px_44px_rgba(0,0,0,0.5)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-[7.5rem]">
-        <div className="px-1.5 pb-1.5 text-[10px] font-medium tracking-[0.16em] text-[var(--faint)] uppercase">
-          Elevator
+      {/* Top-left HUD: compact floor selector in orbit, single-row cinema pill in walk */}
+      {inWalk && floorMeta ? (
+        <div className="pointer-events-auto absolute top-12 left-3 z-[5] flex flex-col items-start gap-1.5">
+          <div className="flex items-center gap-1 rounded-full border border-white/12 bg-[rgba(8,8,14,0.74)] p-1 pr-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-md">
+            <button
+              type="button"
+              title="Exit walkthrough"
+              aria-label="Exit walkthrough"
+              onClick={exitWalk}
+              className="grid h-7 w-7 place-items-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              <ArrowLeft size={14} />
+            </button>
+            <span className="h-3.5 w-px bg-white/12" aria-hidden />
+            <span
+              className="ml-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor: floorMeta.accent,
+                boxShadow: `0 0 8px ${floorMeta.accent}`,
+              }}
+              aria-hidden
+            />
+            <span className="px-1 font-mono text-[10.5px] font-medium tracking-[0.12em] text-white/60 uppercase">
+              LVL {floorMeta.index}
+            </span>
+            <span className="text-[12.5px] font-medium tracking-[-0.01em] text-white">
+              {FLOOR_SHORT[floorMeta.index]}
+            </span>
+            <button
+              type="button"
+              title="Elevator (E)"
+              aria-label="Elevator floors"
+              aria-expanded={elevatorOpen}
+              onClick={() => setElevatorOpen((o) => !o)}
+              className={`ml-1 grid h-7 w-7 place-items-center rounded-full transition-colors ${
+                elevatorOpen
+                  ? "bg-white/15 text-white"
+                  : "text-white/60 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Layers size={13} />
+            </button>
+          </div>
         </div>
-        {[...BUILDING_FLOORS].reverse().map((f) => {
-          const on = activeFloor === f.index && inWalk;
-          const short = ["Café", "Gym", "Villa", "Sky"][f.index];
-          return (
+      ) : (
+        <div className="absolute top-14 left-3 z-[4] w-[114px] rounded-2xl border border-white/10 bg-[rgba(8,8,14,0.78)] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.45)] backdrop-blur-md max-[900px]:top-auto max-[900px]:bottom-4">
+          {[...BUILDING_FLOORS].reverse().map((f) => (
             <button
               key={f.index}
               type="button"
-              onClick={() => {
-                if (mode === "walk" && walk.current && !walk.current.ride) {
-                  if (walk.current.floor === f.index) return;
-                  callElevator(f.index);
-                  return;
-                }
-                enterFloor(f.index);
-              }}
-              className={`mb-1 flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors last:mb-0 ${
-                on
-                  ? "bg-white text-[#0a0a12]"
-                  : "text-[var(--dim)] hover:bg-white/10 hover:text-white"
-              }`}
+              onClick={() => enterFloor(f.index)}
+              className="mb-0.5 flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-[12px] text-[var(--dim)] transition-colors last:mb-0 hover:bg-white/10 hover:text-white"
             >
-              <span
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-[11px] font-semibold"
-                style={{
-                  background: on ? f.accent : "rgba(255,255,255,0.06)",
-                  color: on ? "#0a0a12" : "#fff",
-                }}
-              >
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-white/8 font-mono text-[10px] font-semibold text-white">
                 {f.index}
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[13px] font-medium leading-none">
-                  {short}
-                </span>
-                <span
-                  className={`mt-0.5 block truncate text-[10px] leading-none ${on ? "text-black/55" : "text-[var(--faint)]"}`}
-                >
-                  {world.building[f.labelKey]}
-                </span>
+              <span className="truncate font-medium">
+                {FLOOR_SHORT[f.index]}
               </span>
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
-      <div className="absolute top-11 right-3.5 z-[2] flex flex-col gap-1.5 max-[900px]:top-auto max-[900px]:right-2.5 max-[900px]:bottom-[120px]">
-        {inWalk ? (
+      {/* Orbit camera controls (hidden in walk mode) */}
+      {!inWalk ? (
+        <div className="absolute top-11 right-3.5 z-[2] flex flex-col gap-1.5 max-[900px]:top-auto max-[900px]:right-2.5 max-[900px]:bottom-4">
           <button
             type="button"
-            title="Exit walkthrough"
-            aria-label="Exit walkthrough"
-            onClick={exitWalk}
-            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-[rgba(255,92,57,0.45)] bg-[rgba(12,12,14,0.9)] text-accent backdrop-blur-[6px]"
+            title="Reset"
+            aria-label="Reset"
+            onClick={() => api.current.reset()}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
           >
-            <DoorOpen size={14} />
+            <RotateCcw size={14} />
           </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              title="Reset"
-              aria-label="Reset"
-              onClick={() => api.current.reset()}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <RotateCcw size={14} />
-            </button>
-            <button
-              type="button"
-              title="Rotate left"
-              aria-label="Rotate left"
-              onClick={() => api.current.turn(-0.35)}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <span className="font-mono text-[11px]">↺</span>
-            </button>
-            <button
-              type="button"
-              title="Rotate right"
-              aria-label="Rotate right"
-              onClick={() => api.current.turn(0.35)}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <span className="font-mono text-[11px]">↻</span>
-            </button>
-            <button
-              type="button"
-              title="Zoom in"
-              aria-label="Zoom in"
-              onClick={() => api.current.zoom(0.88)}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <ZoomIn size={14} />
-            </button>
-            <button
-              type="button"
-              title="Zoom out"
-              aria-label="Zoom out"
-              onClick={() => api.current.zoom(1.12)}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <ZoomOut size={14} />
-            </button>
-            <button
-              type="button"
-              title="Fit"
-              aria-label="Fit"
-              onClick={() => api.current.reset()}
-              className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
-            >
-              <Maximize2 size={14} />
-            </button>
-          </>
-        )}
-      </div>
-
-      {/* Walk HUD */}
-      {inWalk && floorMeta ? (
-        <div className="pointer-events-none absolute inset-x-0 top-14 z-[5] flex justify-center px-3">
-          <div
-            className="rounded-[14px] border border-[rgba(60,60,250,0.28)] bg-[rgba(8,8,16,0.92)] px-4 py-2.5 text-center shadow-[0_16px_40px_rgba(0,0,0,0.5)] backdrop-blur-md"
-            style={{ borderColor: `${floorMeta.accent}44` }}
+          <button
+            type="button"
+            title="Rotate left"
+            aria-label="Rotate left"
+            onClick={() => api.current.turn(-0.35)}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
           >
-            <div
-              className="font-mono text-[10px] tracking-[0.14em] uppercase"
-              style={{ color: floorMeta.accent }}
-            >
-              {mode === "entering" ? "Walking in…" : "POV walkthrough"} · Floor{" "}
-              {floorMeta.index}
+            <span className="font-mono text-[11px]">↺</span>
+          </button>
+          <button
+            type="button"
+            title="Rotate right"
+            aria-label="Rotate right"
+            onClick={() => api.current.turn(0.35)}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
+          >
+            <span className="font-mono text-[11px]">↻</span>
+          </button>
+          <button
+            type="button"
+            title="Zoom in"
+            aria-label="Zoom in"
+            onClick={() => api.current.zoom(0.88)}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
+          >
+            <ZoomIn size={14} />
+          </button>
+          <button
+            type="button"
+            title="Zoom out"
+            aria-label="Zoom out"
+            onClick={() => api.current.zoom(1.12)}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
+          >
+            <ZoomOut size={14} />
+          </button>
+          <button
+            type="button"
+            title="Fit"
+            aria-label="Fit"
+            onClick={() => api.current.reset()}
+            className="grid h-[34px] w-[34px] place-items-center rounded-[9px] border border-line2 bg-[rgba(12,12,14,0.82)] text-text backdrop-blur-[6px] hover:border-faint"
+          >
+            <Maximize2 size={14} />
+          </button>
+        </div>
+      ) : null}
+
+      {/* Luxury Elevator Button Panel (centered-right glassmorphic console, no-ESC click) */}
+      {inWalk && elevatorOpen ? (
+        <aside
+          aria-label="Elevator floor selector"
+          className="pointer-events-auto absolute right-3.5 bottom-20 z-[6] w-[220px] rounded-2xl border border-white/15 bg-[rgba(8,8,15,0.88)] p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.68),0_0_0_1px_rgba(255,255,255,0.04)_inset] backdrop-blur-xl sm:top-1/2 sm:right-4 sm:bottom-auto sm:-translate-y-1/2"
+        >
+          <div className="mb-2 flex items-center justify-between px-1">
+            <div className="flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#14F195] shadow-[0_0_8px_#14F195]" />
+              <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-white/70 uppercase">
+                Elevator
+              </span>
             </div>
-            <div className="text-[15px] font-semibold tracking-[-0.02em]">
-              {world.building[floorMeta.labelKey]}
-            </div>
-            <div className="mt-0.5 text-[12px] text-dim">{floorMeta.blurb}</div>
-            {mode === "walk" ? (
-              <div className="mt-1 text-[11px] text-[var(--faint)]">
-                Click to look · WASD move · elevator on the left · T talk · Esc exit
-              </div>
-            ) : null}
-            {escalatorHint ? (
-              <div
-                className="mt-1.5 rounded-[8px] border px-2 py-1 font-mono text-[10px] tracking-[0.08em] uppercase"
-                style={{
-                  color: floorMeta.accent,
-                  borderColor: `${floorMeta.accent}55`,
-                  background: `${floorMeta.accent}14`,
-                }}
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[9.5px] text-white/55">
+                0–3
+              </span>
+              <button
+                type="button"
+                onClick={() => setElevatorOpen(false)}
+                aria-label="Close elevator panel"
+                className="grid h-5 w-5 place-items-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white"
               >
-                {escalatorHint}
-              </div>
-            ) : null}
+                <X size={12} />
+              </button>
+            </div>
           </div>
+
+          <div className="flex flex-col gap-1">
+            {ELEVATOR_FLOORS.map((f) => {
+              const isHere = activeFloor === f.index;
+              return (
+                <button
+                  key={f.index}
+                  type="button"
+                  onClick={() => rideTo(f.index)}
+                  className={`group flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all ${
+                    isHere
+                      ? "border-white/25 bg-white/12 text-white shadow-[0_4px_18px_rgba(0,0,0,0.35)]"
+                      : "border-white/6 bg-white/[0.03] text-white/80 hover:border-white/20 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <span
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-lg font-mono text-[10.5px] font-bold transition-transform group-hover:scale-105"
+                    style={{
+                      backgroundColor: isHere
+                        ? f.accent
+                        : "rgba(255,255,255,0.08)",
+                      color: isHere ? "#07070c" : f.accent,
+                      boxShadow: isHere ? `0 0 12px ${f.accent}88` : "none",
+                    }}
+                  >
+                    {f.code}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium tracking-[-0.01em]">
+                    {f.name}
+                  </span>
+                  {isHere ? (
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-[0.1em] text-white uppercase">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{
+                          backgroundColor: f.accent,
+                          boxShadow: `0 0 8px ${f.accent}`,
+                        }}
+                      />
+                      HERE
+                    </span>
+                  ) : (
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full opacity-70 transition-opacity group-hover:opacity-100"
+                      style={{
+                        backgroundColor: f.accent,
+                        boxShadow: `0 0 6px ${f.accent}`,
+                      }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      ) : null}
+
+      {/* Single actionable elevator prompt (never stacked with talk prompts) */}
+      {mode === "walk" &&
+      escalatorHint &&
+      !elevatorOpen &&
+      !talk?.partnerId &&
+      !(talk?.nearbyId && talk?.noticedText) ? (
+        <div className="pointer-events-auto absolute bottom-12 left-1/2 z-[5] -translate-x-1/2">
+          {escalatorHint === "elevator" ? (
+            <button
+              type="button"
+              onClick={() => setElevatorOpen(true)}
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-[rgba(8,8,14,0.82)] px-3 py-1.5 text-[11.5px] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-colors hover:bg-white/15"
+            >
+              <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[10px]">
+                E
+              </kbd>
+              <span>Elevator</span>
+            </button>
+          ) : (
+            <div className="rounded-full border border-white/12 bg-[rgba(8,8,14,0.76)] px-3 py-1 font-mono text-[11px] tracking-[0.06em] text-white/90 uppercase shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md">
+              {escalatorHint}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* Bottom-center: whisper-thin keycap micro-pill */}
+      {mode === "walk" ? (
+        <div className="pointer-events-auto absolute bottom-3 left-1/2 z-[5] hidden -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/10 bg-[rgba(8,8,14,0.64)] px-3 py-1 text-[11px] text-white/70 opacity-60 backdrop-blur-md transition-opacity hover:opacity-100 sm:flex">
+          <span className="flex items-center gap-1">
+            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+              WASD
+            </kbd>
+            <span>Move</span>
+          </span>
+          <span className="text-white/25" aria-hidden>
+            ·
+          </span>
+          <button
+            type="button"
+            onClick={() => setElevatorOpen((o) => !o)}
+            className="flex items-center gap-1 text-white/70 transition-colors hover:text-white"
+          >
+            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+              E
+            </kbd>
+            <span>Elevator</span>
+          </button>
+          <span className="text-white/25" aria-hidden>
+            ·
+          </span>
+          <span className="flex items-center gap-1">
+            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+              T
+            </kbd>
+            <span>Talk</span>
+          </span>
         </div>
       ) : null}
 
@@ -969,7 +1175,6 @@ export function Villa3D() {
         </div>
       ) : null}
 
-      <VillaClockBadge liveCount={liveDates.length} />
       {mode === "walk" ? <ProximityChat /> : null}
     </div>
   );
@@ -1003,15 +1208,6 @@ function SyncWalkPose({
     };
   });
   return null;
-}
-
-function VillaClockBadge({ liveCount }: { liveCount: number }) {
-  const clock = useClock();
-  return (
-    <div className="pointer-events-none absolute top-3.5 right-4 font-mono text-[11.5px] tracking-[0.06em] text-dim uppercase">
-      {clock} UTC{liveCount ? ` · ${liveCount} live` : ""}
-    </div>
-  );
 }
 
 function Pad({
