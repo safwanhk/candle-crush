@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   compress: true,
+  // Published content is read from disk when a page is rebuilt
+  outputFileTracingIncludes: { "/**": ["./content/*.json"] },
   images: {
     formats: ["image/avif", "image/webp"],
   },

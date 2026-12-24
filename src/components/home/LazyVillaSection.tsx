@@ -4,13 +4,14 @@ import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { Marquee } from "@/components/ui/marquee";
 import { formatCoinPrice } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import { MOCK_MARKET } from "@/data/market";
 import { useLiveMarket } from "@/hooks/useLiveMarket";
+import type { HomeContent } from "@/lib/homeContent";
 
 const VillaStage = dynamic(
   () => import("@/components/villa/VillaStage").then((m) => m.VillaStage),
@@ -58,11 +59,11 @@ const ZONE_LABELS: Record<string, string> = {
 
 /**
  * Flagship framed showcase for The Villa.
- * Mounted immediately when rendered at the top of the home page.
+ * The 3D scene is heavy, so it starts when the visitor asks for it.
  */
-export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) {
+export function LazyVillaSection({ title, body, button }: HomeContent["stage"]) {
   const ref = useRef<HTMLElement>(null);
-  const [ready, setReady] = useState(immediate);
+  const [ready, setReady] = useState(false);
   const [cinema, setCinema] = useState(false);
   const { dim, zone, liveDates, world, openCharacter } = useWorld();
   const { market, source } = useLiveMarket();
@@ -76,31 +77,6 @@ export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) 
   const scale = useTransform(scrollYProgress, [0, 1], [0.965, 1]);
   const opacity = useTransform(scrollYProgress, [0, 1], [0.88, 1]);
 
-  useEffect(() => {
-    if (ready) return;
-    if (
-      typeof window !== "undefined" &&
-      window.location.hash === "#villa"
-    ) {
-      setReady(true);
-      return;
-    }
-
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setReady(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "240px 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ready]);
-
   const tickerIds = ["pistacio", "doge", "pepe"];
   const quickTickers = tickerIds
     .map((id) => world.characters.find((c) => c.id === id))
@@ -113,12 +89,17 @@ export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) 
     : "min(780px, max(580px, calc(100dvh - var(--top) - 110px)))";
 
   return (
+    <div className="stage">
+    <header className="home-head">
+      <h2>{title}</h2>
+      <p>{body}</p>
+    </header>
     <section
       ref={ref}
       id="villa"
       aria-label="The Villa Live Stage"
       style={{ perspective: 1400 }}
-      className="relative z-[3] mx-auto w-full max-w-[1260px] scroll-mt-[76px] px-8 pb-10 max-[1180px]:px-5 max-[980px]:px-3 max-[980px]:pb-6"
+      className="relative z-[3] mx-auto w-full max-w-[1260px] scroll-mt-[76px] px-8 pt-12 pb-10 max-[1180px]:px-5 max-[980px]:px-3 max-[980px]:pb-6"
     >
       {/* Volumetric backlight halo rising behind the top rim */}
       <div
@@ -225,7 +206,7 @@ export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) 
                         : "h-1.5 w-1.5 rounded-full bg-[#8fa0ff] shadow-[0_0_8px_#8fa0ff]"
                     }
                   />
-                  {source === "live" ? "LIVE ORACLE" : "LIVE FEED"}
+                  {source === "live" ? "Live prices" : "Sample prices"}
                 </span>
 
                 <div className="hidden items-center gap-1.5 md:flex">
@@ -293,7 +274,22 @@ export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) 
                   <Confessionals />
                 </div>
               ) : (
-                <VillaPlaceholder label="Initializing 3D Villa…" />
+                <div className="stage__poster">
+                  <Image
+                    src="/home/rooms/villa.webp"
+                    alt=""
+                    fill
+                    sizes="(max-width: 1260px) 100vw, 1260px"
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn--solid"
+                    onClick={() => setReady(true)}
+                  >
+                    {button}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -354,5 +350,6 @@ export function LazyVillaSection({ immediate = true }: { immediate?: boolean }) 
         </div>
       </motion.div>
     </section>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import type { MutableRefObject } from "react";
 import type { Character } from "@/lib/types";
-import { type BeanMotion } from "@/components/villa/villa3d/BeanAvatar";
+import type { CastFigure } from "@/components/villa/villa3d/characters/castFigure";
 import {
   LogoBall,
   preloadLogoBalls,
@@ -10,26 +10,13 @@ import {
 
 preloadLogoBalls();
 
-/**
- * All cast members: glossy 3D ball + coin logo face.
- */
+/** All cast members: coin-logo face on the shared skinned body. */
 export function CharacterAvatar({
   character,
-  walkRef,
-  motionRef,
-  facingYawRef,
+  figureRef,
 }: {
   character: Character;
-  walkRef?: MutableRefObject<boolean>;
-  motionRef?: MutableRefObject<BeanMotion>;
-  facingYawRef?: MutableRefObject<number>;
+  figureRef?: MutableRefObject<CastFigure | null>;
 }) {
-  return (
-    <LogoBall
-      character={character}
-      walkRef={walkRef}
-      motionRef={motionRef}
-      facingYawRef={facingYawRef}
-    />
-  );
+  return <LogoBall character={character} figureRef={figureRef} />;
 }

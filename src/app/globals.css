@@ -159,17 +159,20 @@ body {
   overflow: auto;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+/* Kept in the base layer so utility classes on links and buttons still win */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
 }
 
 button:focus-visible,

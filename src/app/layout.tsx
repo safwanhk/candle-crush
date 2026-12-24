@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader, Syne } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { WorldProvider } from "@/context/WorldContext";
+import { getPublishedWorld } from "@/lib/contentStore";
 import "./globals.css";
 
 const syne = Syne({
@@ -89,7 +90,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const published = await getPublishedWorld();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -109,7 +111,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <WorldProvider>
+        <WorldProvider published={published}>
           <AppShell>{children}</AppShell>
         </WorldProvider>
       </body>

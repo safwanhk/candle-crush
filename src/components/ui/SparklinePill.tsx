@@ -8,7 +8,8 @@ export function formatCoinPrice(price: number): string {
   if (price >= 1) return `$${price.toFixed(2)}`;
   if (price >= 0.01) return `$${price.toFixed(3)}`;
   if (price >= 0.0001) return `$${price.toFixed(6).replace(/0+$/, "")}`;
-  return `$${price.toFixed(7).replace(/0+$/, "")}`;
+  if (price >= 0.000001) return `$${price.toFixed(8).replace(/0+$/, "")}`;
+  return `$${price.toFixed(10).replace(/0+$/, "")}`;
 }
 
 function buildPath(points: number[], width: number, height: number, pad = 3) {

@@ -26,7 +26,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { House } from "@/components/villa/villa3d/House";
+import { CastoriaTower } from "@/components/villa/villa3d/CastoriaTower";
 import {
   BUILDING_FLOORS,
   floorBounds,
@@ -73,6 +73,9 @@ type WalkState = {
   ride: RideState | null;
   eyeY: number;
 };
+
+/** Overview shot: low enough to see the lit hull under the deck */
+const HERO = { az: 0.72, el: 0.4, ty: 1.4 };
 
 type Mode = "orbit" | "entering" | "walk";
 
@@ -121,10 +124,10 @@ function CameraRig({
     if (mode !== "orbit") return;
     const cam = camera as THREE.PerspectiveCamera;
     // Hero shot: sculpted isometric framing of the Castoria stack
-    state.current.az = 0.78;
-    state.current.el = 0.46;
+    state.current.az = HERO.az;
+    state.current.el = HERO.el;
     state.current.tx = BUILDING.cx;
-    state.current.ty = 2.4;
+    state.current.ty = HERO.ty;
     state.current.tz = BUILDING.cz;
     const stackTop = BUILDING.floorH * 3 + 2.6;
     const corners = [
@@ -133,9 +136,9 @@ function CameraRig({
       [-24, 17],
       [24, 17],
     ].flatMap(([x, z]) => [
-      new THREE.Vector3(x, -14, z),
+      new THREE.Vector3(x * 0.6, -13, z * 0.6),
       new THREE.Vector3(x, 0, z),
-      new THREE.Vector3(x, stackTop + 3.2, z),
+      new THREE.Vector3(x * 0.85, stackTop + 1.2, z * 0.8),
     ]);
     let lo = 10;
     let hi = 220;
@@ -565,11 +568,11 @@ export function Villa3D() {
     return () => window.removeEventListener("resize", apply);
   }, []);
   const cam = useRef<CamState>({
-    az: 0.78,
-    el: 0.46,
+    az: HERO.az,
+    el: HERO.el,
     dist: 150,
     tx: BUILDING.cx,
-    ty: 2.4,
+    ty: HERO.ty,
     tz: BUILDING.cz,
   });
   const walk = useRef<WalkState | null>(null);
@@ -597,10 +600,10 @@ export function Villa3D() {
     setElevatorOpen(false);
     setAtElevator(false);
     prevAtElevator.current = false;
-    cam.current.az = 0.78;
-    cam.current.el = 0.46;
+    cam.current.az = HERO.az;
+    cam.current.el = HERO.el;
     cam.current.tx = BUILDING.cx;
-    cam.current.ty = 2.4;
+    cam.current.ty = HERO.ty;
     cam.current.tz = BUILDING.cz;
     cam.current.dist = fitDist.current * 1.06;
     if (document.pointerLockElement) document.exitPointerLock?.();
@@ -627,7 +630,7 @@ export function Villa3D() {
     setElevatorOpen(false);
     setMode("entering");
     // Aim from a gentle approach so the lerp ends near eye height, not a top-down stare
-    cam.current.az = meta.spawn.yaw + Math.PI;
+    cam.current.az = meta.spawn.yaw;
     cam.current.el = 0.12;
     enterTarget.current = {
       ty: floorEyeY(floor),
@@ -786,11 +789,9 @@ export function Villa3D() {
         }}
         camera={{ fov: 22, near: 0.08, far: 2500, position: [45, 55, 45] }}
         onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMapping = THREE.NeutralToneMapping;
           gl.toneMappingExposure = 1.12;
           gl.outputColorSpace = THREE.SRGBColorSpace;
-          gl.shadowMap.enabled = true;
-          gl.shadowMap.type = THREE.PCFSoftShadowMap;
         }}
       >
         <PerformanceMonitor
@@ -807,7 +808,6 @@ export function Villa3D() {
           }
         />
         <color attach="background" args={["#050508"]} />
-        {!inWalk ? <fogExp2 attach="fog" args={["#050508", 0.0042]} /> : null}
         <SolanaLiquidSky />
         <hemisphereLight args={["#6f7cb8", "#070812", 0.34]} />
         <ambientLight intensity={0.04} color="#8b93ff" />
@@ -815,17 +815,6 @@ export function Villa3D() {
           intensity={1.35}
           color="#eef3ff"
           position={[-16, LOUNGE_Y + 28, 18]}
-          castShadow={!inWalk}
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-camera-near={6}
-          shadow-camera-far={82}
-          shadow-camera-left={-26}
-          shadow-camera-right={26}
-          shadow-camera-top={26}
-          shadow-camera-bottom={-26}
-          shadow-bias={-0.0003}
-          shadow-normalBias={0.03}
         />
         <directionalLight
           intensity={0.55}
@@ -841,7 +830,7 @@ export function Villa3D() {
           <StudioEnvironment rig="villa" />
         </Suspense>
         <VillaPostFX enabled={!inWalk && pageVisible} />
-        <House />
+        <CastoriaTower />
         <CameraRig
           mode={mode}
           state={cam}

@@ -101,8 +101,8 @@ async function fetchSharedMarket(force = false): Promise<LiveMarketState | null>
     } finally {
       if (activeController === controller) {
         activeController = null;
+        inFlightRequest = null;
       }
-      inFlightRequest = null;
     }
   })();
 
@@ -150,6 +150,8 @@ export function useLiveMarket(): LiveMarketState {
       if (listeners.size === 0 && activeController) {
         activeController.abort();
         activeController = null;
+        // The next visitor of this hook must start a request of its own
+        inFlightRequest = null;
       }
     };
   }, []);

@@ -20,12 +20,28 @@ function useHydrated() {
   );
 }
 
-export function TopNav({ compact = false }: { compact?: boolean }) {
+export function TopNav({
+  compact = false,
+  overlay = false,
+}: {
+  compact?: boolean;
+  /** Float over the page: clear at the top, solid once you scroll */
+  overlay?: boolean;
+}) {
   const pathname = usePathname();
   const { stats, world, liveDates } = useWorld();
   const s = world.site;
   const ready = useHydrated();
   const [menuOpen, setMenuOpen] = useState(false);
+  const scrolled = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("scroll", onChange, { passive: true });
+      return () => window.removeEventListener("scroll", onChange);
+    },
+    () => window.scrollY > 40,
+    () => false,
+  );
+  const clear = overlay && !scrolled && !menuOpen;
   const menuRef = useRef<HTMLDivElement>(null);
   const brand = /candle\s*crush/i.test(s.siteName) ? "CASTORIA" : s.siteName;
 
@@ -42,7 +58,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
     { href: "/news", label: s.navNews },
     { href: "/rules", label: s.navRules },
     { href: "/enter", label: s.navEnter },
-    { href: "/admin", label: "Help" },
+    { href: "/admin", label: "Admin" },
   ];
 
   const on = (href: string) => {
@@ -71,7 +87,15 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
   return (
     <header
-      className="relative z-20 flex items-center gap-6 border-b border-[var(--line)] bg-[rgba(5,5,8,0.94)] px-6 shadow-[0_1px_0_rgba(60,60,250,0.14)] backdrop-blur-md max-[980px]:gap-3 max-[980px]:px-4"
+      className={`z-40 flex items-center gap-6 border-b px-6 transition-colors duration-300 max-[980px]:gap-3 max-[980px]:px-4 ${
+        overlay ? "fixed inset-x-0 top-0" : "relative"
+      } ${
+        clear
+          ? "border-transparent bg-transparent"
+          : overlay
+            ? "border-white/10 bg-[rgba(9,6,26,0.86)] backdrop-blur-md"
+            : "border-[var(--line)] bg-[rgba(5,5,8,0.94)] shadow-[0_1px_0_rgba(60,60,250,0.14)] backdrop-blur-md"
+      }`}
       style={{ height: "var(--top)" }}
     >
       <Link
@@ -93,7 +117,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
       {!compact && (
         <nav
-          className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto"
+          className="flex min-w-0 shrink items-center gap-0.5 overflow-x-auto max-[820px]:hidden"
           aria-label="Primary"
         >
           {links.map((l) => {
@@ -109,7 +133,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
                     ? "rounded-full border border-[rgba(124,133,255,0.55)] bg-[rgba(60,60,250,0.22)] font-medium text-white shadow-[0_0_20px_rgba(60,60,250,0.45)]"
                     : active
                       ? "font-medium text-[var(--text)]"
-                      : "font-normal text-[var(--faint)] hover:text-[var(--dim)]"
+                      : `font-normal hover:text-white ${overlay ? "text-[#d3cdf0]" : "text-[var(--faint)]"}`
                 }`}
               >
                 {l.label}
@@ -144,7 +168,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="ml-auto flex items-center gap-4">
           <div
-            className="scoreboard hidden min-[1100px]:flex"
+            className={overlay ? "hidden" : "scoreboard hidden min-[1100px]:flex"}
             aria-label="Show scoreboard"
           >
             <div className="scoreboard__cell">
@@ -186,7 +210,11 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
 
           <Link
             href="/enter"
-            className="hidden h-9 items-center border border-[var(--line2)] bg-[var(--accent)] px-3.5 text-[13px] font-medium text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] sm:inline-flex"
+            className={`hidden h-9 items-center text-[13px] font-medium transition-colors sm:inline-flex ${
+              overlay
+                ? "rounded-full border border-white/35 px-4 text-white hover:border-white"
+                : "border border-[var(--line2)] bg-[var(--accent)] px-3.5 text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]"
+            }`}
           >
             {s.navEnter}
           </Link>
@@ -194,7 +222,7 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
           <div className="relative" ref={menuRef}>
             <button
               type="button"
-              className="grid h-9 w-9 place-items-center text-[15px] leading-none text-[var(--faint)] transition-colors hover:text-[var(--text)]"
+              className="grid h-11 w-11 place-items-center text-[17px] leading-none text-[var(--dim)] transition-colors hover:text-[var(--text)]"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-haspopup="menu"
@@ -207,13 +235,13 @@ export function TopNav({ compact = false }: { compact?: boolean }) {
                 role="menu"
                 className="absolute top-[calc(100%+8px)] right-0 z-30 min-w-[176px] overflow-hidden border border-[var(--line)] bg-[var(--panel)] py-1 shadow-[var(--shadow-lift)]"
               >
-                {menuLinks.map((l) => (
+                {[...links.map((l) => ({ ...l, small: true })), ...menuLinks.map((l) => ({ ...l, small: false }))].map((l) => (
                   <Link
                     key={l.href}
                     role="menuitem"
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
-                    className={`block px-4 py-2.5 text-[13px] ${
+                    className={`block px-4 py-2.5 text-[14px] ${l.small ? "min-[821px]:hidden" : ""} ${
                       on(l.href)
                         ? "bg-[var(--panel2)] text-[var(--text)]"
                         : "text-[var(--dim)] hover:bg-[var(--panel2)] hover:text-[var(--text)]"

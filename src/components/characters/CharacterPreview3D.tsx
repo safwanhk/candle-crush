@@ -243,7 +243,7 @@ export function CharacterPreview3D({ character }: { character: Character }) {
 
         <Suspense fallback={<PreviewFallback />}>
           <MuseumPlinth accentColor={accentColor} />
-          <group position={[0, 0.08, 0]}>
+          <group position={[0, 0.062, 0]} scale={0.7}>
             <LogoBall character={character} showcase />
           </group>
           <FloatingMicroParticles accentColor={accentColor} />
@@ -271,7 +271,7 @@ export function CharacterPreview3D({ character }: { character: Character }) {
           maxPolarAngle={1.52}
           autoRotate
           autoRotateSpeed={0.85}
-          target={[0, 0.62, 0]}
+          target={[0, 0.66, 0]}
         />
       </Canvas>
 

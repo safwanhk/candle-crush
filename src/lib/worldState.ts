@@ -1,6 +1,7 @@
 /**
- * Editable world snapshot. Seeded from src/data/*; persisted in localStorage.
- * Shape is migration-ready for a shared DB later.
+ * Editable world snapshot. Starts from the copy published in /admin
+ * (content/world.json), or src/data/* when nothing was published yet. Each
+ * visitor's browser then keeps its own running copy in localStorage.
  */
 import { CHARACTERS } from "@/data/characters";
 import { COUPLES } from "@/data/couples";
@@ -213,6 +214,28 @@ export function createSeedWorld(): WorldState {
   };
 }
 
+export interface PublishedWorld {
+  version: string;
+  data: WorldState;
+}
+
+const PUBLISHED_KEY = "castoria.world.published";
+let published: PublishedWorld | null = null;
+
+/** Hand over the server's published world before anything reads the store. */
+export function primePublishedWorld(next: PublishedWorld | null) {
+  published = next;
+}
+
+/** This browser already holds that published version. */
+export function markWorldPublished(version: string) {
+  localStorage.setItem(PUBLISHED_KEY, version);
+}
+
+export function createStartWorld(): WorldState {
+  return published ? structuredClone(published.data) : createSeedWorld();
+}
+
 type Listener = () => void;
 
 let memory: WorldState | null = null;
@@ -221,6 +244,13 @@ const listeners = new Set<Listener>();
 function readStorage(): WorldState | null {
   if (typeof window === "undefined") return null;
   try {
+    // Something newer was published since this browser last looked: take it
+    if (published && localStorage.getItem(PUBLISHED_KEY) !== published.version) {
+      const fresh = createStartWorld();
+      writeStorage(fresh);
+      markWorldPublished(published.version);
+      return fresh;
+    }
     const raw =
       localStorage.getItem(WORLD_STORAGE_KEY) ??
       localStorage.getItem(LEGACY_STORAGE_KEY) ??
@@ -229,7 +259,7 @@ function readStorage(): WorldState | null {
     const parsed = parseWorldState(JSON.parse(raw));
     if (!parsed) return null;
     const cleaned = sanitizeWorldNumerics(parsed) as WorldState;
-    const seed = createSeedWorld();
+    const seed = createStartWorld();
     cleaned.characters = enrichCast(cleaned.characters);
     cleaned.site = {
       ...seed.site,
@@ -336,7 +366,7 @@ function writeStorage(state: WorldState) {
 export function getWorld(): WorldState {
   if (!memory) {
     const stored = readStorage();
-    memory = stored ?? createSeedWorld();
+    memory = stored ?? createStartWorld();
   }
   // Keep brand current even if an old in-memory / persisted world lingered
   if (/candle\s*crush/i.test(memory.site.siteName)) {

@@ -1,7 +1,6 @@
 "use client";
 
 /* Agent positions are mutated each frame on purpose. */
-/* eslint-disable react-hooks/immutability */
 
 import { Billboard, Html, Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -24,11 +23,13 @@ import { BUILDING } from "@/data/venues";
 import { castBanterLine, noticeLine } from "@/lib/proximityTalk";
 import type { Character, CharacterId, LiveDate, VillaRoom } from "@/lib/types";
 import { walkPoseRef } from "@/lib/walkPose";
-import {
-  preloadBeanLogos,
-  type BeanMotion,
-} from "@/components/villa/villa3d/BeanAvatar";
 import { CharacterAvatar } from "@/components/villa/villa3d/characters/CharacterAvatar";
+import type { CastFigure } from "@/components/villa/villa3d/characters/castFigure";
+import {
+  standStill,
+  walkToward,
+  type Neighbour,
+} from "@/components/villa/villa3d/characters/castLocomotion";
 import {
   floorBounds,
   type BuildingFloorIndex,
@@ -55,8 +56,6 @@ import {
 import { PEPE_3D } from "@/config/pepe3d";
 import { WOJAK_3D } from "@/config/wojak3d";
 
-preloadBeanLogos();
-
 type AgentMode =
   | "wander"
   | "seek"
@@ -77,7 +76,23 @@ type Agent = {
   tz: number;
   path: Waypoint[];
   yaw: number;
+  /** Forward speed and turn rate, both with inertia */
+  v: number;
+  w: number;
+  /** Personal walking pace */
   speed: number;
+  running: boolean;
+  /** Smoothed height, so steps up to the ring are not a jump */
+  y: number | null;
+  /** Standing about before the next stroll */
+  pauseUntil: number;
+  rested: boolean;
+  /** Walking up to the visitor */
+  chase: boolean;
+  /** Both boxers are on their marks */
+  onMark: boolean;
+  bout: boolean;
+  rideFrom: Waypoint | null;
   mode: AgentMode;
   withId: CharacterId | null;
   talkUntil: number;
@@ -102,12 +117,12 @@ type Agent = {
   navGen: number;
 };
 
-const NAV_GEN = 11;
+const NAV_GEN = 12;
 
 /** Soft pad, agents ghost through furniture / walls, stay on the slab */
 const PAD = 1.15;
-/** Solid body radius, balls must not melt into each other */
-const AGENT_R = 0.54;
+/** Shoulder-width body radius */
+const AGENT_R = 0.42;
 const SOLID_SEP = AGENT_R * 2;
 
 function clampPad(
@@ -138,6 +153,17 @@ function freeWanderSpot(floor: BuildingFloorIndex): { x: number; z: number } {
     );
   }
   return floorWanderSpot(floor, Math.floor(Math.random() * 1_000_000_000));
+}
+
+/** A nearby place to stroll to, rather than a hike across the building */
+function strollSpot(a: Agent): Waypoint {
+  let best = freeWanderSpot(a.floor);
+  for (let i = 0; i < 8; i++) {
+    const d = Math.hypot(best.x - a.x, best.z - a.z);
+    if (d > 2.5 && d < 10) break;
+    best = freeWanderSpot(a.floor);
+  }
+  return best;
 }
 
 const FIGHT_LINES = [
@@ -189,18 +215,20 @@ function roomBounds(c: Character): NavBounds {
   return roomNavBounds((c.room as VillaRoom | "commons") ?? "commons");
 }
 
+/** Visible floor finish above each structural slab */
+const FLOOR_SURFACE = [0.031, 0.026, 0.012, 0.03] as const;
+
 function agentWorldY(a: Agent) {
   if (a.ride) {
     const u = a.ride.t * a.ride.t * (3 - 2 * a.ride.t);
     const p = elevatorPoint(a.ride.from, a.ride.to, u);
-    return p.y - LOUNGE_Y;
+    return p.y - LOUNGE_Y + FLOOR_SURFACE[a.ride.to];
   }
-  let y = a.floor * BUILDING.floorH - LOUNGE_Y;
+  const y = a.floor * BUILDING.floorH - LOUNGE_Y;
   if (a.floor === 1 && inRing(a.x, a.z, -0.35)) {
-    y += GYM_RING.deckY + 0.08;
+    return y + GYM_RING.deckY + 0.07;
   }
-  // Slight lift so balls hover through props instead of clipping floors
-  return y + 0.12;
+  return y + FLOOR_SURFACE[a.floor];
 }
 
 /** Place characters inside their venue / commons using stable offsets */
@@ -289,10 +317,10 @@ function interactionLine(
 }
 
 const FLOOR_GEO = {
-  shadow: new THREE.CircleGeometry(0.56, 28),
+  shadow: new THREE.CircleGeometry(0.44, 28),
   aura: new THREE.RingGeometry(0.38, 0.43, 32),
   reticle: new THREE.RingGeometry(0.28, 0.295, 28),
-  hitSphere: new THREE.SphereGeometry(0.55, 10, 10),
+  hitBody: new THREE.CapsuleGeometry(0.34, 1.12, 4, 10),
   plateBg: new THREE.PlaneGeometry(1.18, 0.34),
   plateAccent: new THREE.PlaneGeometry(0.032, 0.34),
 };
@@ -372,9 +400,7 @@ function CharacterAgent({
   const auraRef = useRef<THREE.Mesh>(null);
   const auraMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const htmlRef = useRef<HTMLDivElement>(null);
-  const walkRef = useRef(false);
-  const motionRef = useRef<BeanMotion>("idle");
-  const facingYawRef = useRef(0);
+  const figureRef = useRef<CastFigure | null>(null);
   const nearCam = useRef(true);
   const { openCharacter } = useWorld();
   const showBubble = focused || !!overlay;
@@ -392,33 +418,37 @@ function CharacterAgent({
             ? "#14F195"
             : character.color || vibe.feelingColor;
 
-  useFrame((state) => {
+  useFrame((state, dt) => {
     const a = agents.current.get(character.id);
     const g = group.current;
     if (!a || !g) return;
-    g.position.x = a.x;
-    g.position.z = a.z;
-    walkRef.current = a.moving || a.mode === "fight";
-    facingYawRef.current = a.yaw;
-    motionRef.current =
-      a.mode === "fight"
-        ? "fight"
-        : a.mode === "talk" || a.mode === "clash"
-          ? "talk"
-          : a.moving || a.mode === "seek" || a.mode === "toEscalator"
-            ? "walk"
-            : "idle";
-    const bob =
-      a.mode === "ride"
-        ? 0
-        : a.mode === "fight"
-          ? Math.abs(Math.sin(state.clock.elapsedTime * 11 + a.pulse)) * 0.05
-          : a.mode === "talk" || a.mode === "clash"
-            ? Math.sin(state.clock.elapsedTime * 3 + a.pulse) * 0.01
-            : a.moving
-              ? Math.sin(state.clock.elapsedTime * 10 + a.pulse) * 0.024
-              : Math.sin(state.clock.elapsedTime * 4 + a.pulse) * 0.01;
-    g.position.y = agentWorldY(a) + bob;
+    const step = Math.min(dt, 0.05);
+    const floorY = agentWorldY(a);
+    a.y =
+      a.y == null || a.ride || Math.abs(floorY - a.y) > 1
+        ? floorY
+        : THREE.MathUtils.damp(a.y, floorY, 9, step);
+    g.position.set(a.x, a.y, a.z);
+
+    const talking = a.mode === "talk" || a.mode === "clash";
+    const turn = Math.floor(state.clock.elapsedTime / 3.4) % 2;
+    const visitor = walkPoseRef.current;
+    figureRef.current?.update(
+      {
+        x: a.x,
+        z: a.z,
+        yaw: a.yaw,
+        activity:
+          a.mode === "fight" && a.bout ? "fight" : talking ? "talk" : "idle",
+        speaking: !a.withId || (a.id < a.withId ? turn === 0 : turn === 1),
+        lookYaw:
+          a.chase && visitor
+            ? Math.atan2(visitor.x - a.x, visitor.z - a.z)
+            : null,
+        carried: a.mode === "ride",
+      },
+      step,
+    );
 
     // Subtle neon pulse on outer aura ring when focused, dating, or actively interacting
     if (auraRef.current && auraMatRef.current) {
@@ -451,9 +481,7 @@ function CharacterAgent({
     <group ref={group} position={spawn}>
       <CharacterAvatar
         character={character}
-        walkRef={walkRef}
-        motionRef={motionRef}
-        facingYawRef={facingYawRef}
+        figureRef={figureRef}
       />
 
       {/* 3-Layer Unified Grounded Floor Presence */}
@@ -493,9 +521,9 @@ function CharacterAgent({
       </mesh>
 
       <mesh
-        geometry={FLOOR_GEO.hitSphere}
+        geometry={FLOOR_GEO.hitBody}
         material={HIT_MAT}
-        position={[0, 0.5, 0]}
+        position={[0, 0.9, 0]}
         onClick={(e) => {
           e.stopPropagation();
           onFocus(character.id);
@@ -512,7 +540,7 @@ function CharacterAgent({
       />
 
       {/* Crisp Always-Facing 3D GPU Nameplate */}
-      <group ref={labelRef} position={[0, 1.54, 0]}>
+      <group ref={labelRef} position={[0, 2.1, 0]}>
         <Billboard follow>
           <mesh geometry={FLOOR_GEO.plateBg} material={PLATE_BG_MAT} />
           <mesh geometry={FLOOR_GEO.plateAccent} position={[-0.574, 0, 0.002]}>
@@ -550,7 +578,7 @@ function CharacterAgent({
       {/* Ultra-compact minimal glass chat pill (mounted only when active & capped) */}
       {showBubble ? (
         <Html
-          position={[0, 2.28, 0]}
+          position={[0, 2.62, 0]}
           center
           distanceFactor={10}
           style={{ pointerEvents: "auto" }}
@@ -590,6 +618,8 @@ function CharacterAgent({
 const PLAYER_NOTICE_R = 5.8;
 const PLAYER_CHASE_R = 5.2;
 const PLAYER_TALK_R = 1.05;
+/** Where cast members stop when they come over to the visitor */
+const VISITOR_GAP = 2.5;
 
 function CharacterSim({
   characters,
@@ -671,15 +701,25 @@ function CharacterSim({
         tx: target.x,
         tz: target.z,
         path: [],
-        yaw: 0,
-        speed: 2.35 + (h % 40) / 40,
+        yaw: Math.atan2(target.x - x, target.z - z),
+        v: 0,
+        w: 0,
+        speed: 0.86 + ((h % 40) / 40) * 0.26,
+        running: false,
+        y: null,
+        pauseUntil: 0,
+        rested: false,
+        chase: false,
+        onMark: false,
+        bout: false,
+        rideFrom: null,
         mode: partnerOf.has(c.id) ? "seek" : "wander",
         withId: partnerOf.get(c.id) ?? null,
         talkUntil: 0,
         nextRepath: 0,
         cooldownUntil: 0,
         nextSocial: 4 + (h % 9),
-        nextTrip: seededFloor != null ? 18 + (h % 10) : 7 + (h % 14),
+        nextTrip: 20 + (h % 70),
         nextFight: startGym ? 1.2 + (h % 4) : 3 + (h % 8),
         floor: seededFloor ?? 2,
         ride: null,
@@ -734,7 +774,7 @@ function CharacterSim({
           a.nextRepath = t;
           a.nextTrip = Math.min(a.nextTrip, t + 1.2);
         }
-      } else if (a.mode === "seek") {
+      } else if (a.mode === "seek" && !a.chase) {
         a.mode = "wander";
         a.withId = null;
       }
@@ -747,12 +787,9 @@ function CharacterSim({
       if (!a || !home) continue;
       a.moving = false;
 
-      // Stuck / same-spot glitch, kick to a fresh random place
-      if (a.stall > 0.55 && a.mode !== "ride") {
-        const freed = freeWanderSpot(a.floor);
-        const next = freeWanderSpot(a.floor);
-        a.x = freed.x;
-        a.z = freed.z;
+      // Blocked for a while: choose somewhere else to go, never relocate
+      if (a.stall > 2.5 && a.mode !== "ride") {
+        const next = strollSpot(a);
         a.stall = 0;
         if (a.mode === "toEscalator") {
           a.mode = "wander";
@@ -760,24 +797,28 @@ function CharacterSim({
           a.nextTrip = t + 5;
         }
         setPath(a, next.x, next.z);
-        a.nextRepath = t + 1.2 + Math.random() * 2;
+        a.nextRepath = t + 40;
       }
 
       if (a.mode === "ride" && a.ride) {
         a.ride.t = Math.min(1, a.ride.t + step / RIDE_SEC);
         const u = a.ride.t * a.ride.t * (3 - 2 * a.ride.t);
         const p = elevatorPoint(a.ride.from, a.ride.to, u);
-        a.x = p.x;
-        a.z = p.z;
-        a.moving = true;
+        // Settle into the middle of the car as the doors close
+        const settle = Math.min(1, a.ride.t / 0.3);
+        const from = a.rideFrom ?? p;
+        a.x = from.x + (p.x - from.x) * settle;
+        a.z = from.z + (p.z - from.z) * settle;
+        a.v = 0;
         if (a.ride.t >= 1) {
           a.floor = a.ride.to;
           a.ride = null;
           a.mode = "wander";
           const spot = floorWanderSpot(a.floor, hashId(id) + Math.floor(t));
           setPath(a, spot.x, spot.z);
-          a.nextRepath = t + 3;
-          a.nextTrip = t + 10 + (hashId(id) % 12);
+          a.nextRepath = t + 40;
+          a.rested = false;
+          a.nextTrip = t + 40 + Math.random() * 50;
           a.bubble =
             a.floor === 2
               ? null
@@ -805,6 +846,8 @@ function CharacterSim({
 
       if (a.mode === "talk" || a.mode === "clash" || a.mode === "fight") {
         if (t >= a.talkUntil) {
+          a.bout = false;
+          a.onMark = false;
           a.mode = partnerOf.has(id) && a.floor === 2 ? "seek" : "wander";
           a.withId = partnerOf.get(id) ?? null;
           a.bubble = null;
@@ -813,16 +856,15 @@ function CharacterSim({
           a.nextSocial = t + 8 + (hashId(id) % 6);
           a.nextFight = t + 6 + (hashId(id) % 7);
         } else if (a.mode === "fight" && a.withId) {
-          // Authentic boxing ring choreography: close range (1.12-1.30) with lateral circling & footwork
+          // Circle each other inside punching range
           const other = map.get(a.withId);
           if (other && other.floor === a.floor) {
             const pKey = pairKey(id, other.id);
             const pSeed = hashId(pKey);
             const side = id < other.id ? 1 : -1;
             const orbitDir = pSeed % 2 === 0 ? 1 : -1;
-            const orbitAng = t * 0.52 * orbitDir + (pSeed % 628) * 0.01;
-            // Half-separation breathes cleanly between 0.57 and 0.64 -> 1.14..1.28 units apart
-            const halfSep = 0.605 + Math.sin(t * 2.1 + pSeed) * 0.035;
+            const orbitAng = t * 0.4 * orbitDir + (pSeed % 628) * 0.01;
+            const halfSep = 0.42 + Math.sin(t * 1.4 + pSeed) * 0.025;
             const ringSafe = Math.max(0.7, GYM_RING.half - 0.72);
             const driftX = Math.cos(t * 0.34 + pSeed) * 0.45;
             const driftZ = Math.sin(t * 0.41 + pSeed) * 0.45;
@@ -841,6 +883,13 @@ function CharacterSim({
               ),
             );
             setPath(a, targetX, targetZ);
+            a.onMark = Math.hypot(a.x - targetX, a.z - targetZ) < 0.55;
+            if (!a.bout && a.onMark && other.onMark) {
+              a.bout = true;
+              other.bout = true;
+              a.talkUntil = t + 9;
+              other.talkUntil = t + 9;
+            }
 
             if (t >= a.nextRepath) {
               a.nextRepath = t + 1.45;
@@ -852,14 +901,22 @@ function CharacterSim({
             }
           }
         } else if (a.withId && t >= a.nextRepath) {
-          // Talk while walking, a short pace, never a freeze
+          // Stand and talk at a comfortable distance
           const other = map.get(a.withId);
           if (other && other.floor === a.floor) {
-            const ang = t * 1.1 + hashId(id) * 0.17;
-            const px = other.x + Math.cos(ang) * 1.05;
-            const pz = other.z + Math.sin(ang) * 1.05;
-            const spot = clampPad(px, pz, a.floor);
-            setPath(a, spot.x, spot.z);
+            const ox = a.x - other.x;
+            const oz = a.z - other.z;
+            const gap = Math.hypot(ox, oz) || 1;
+            if (gap > 1.75) {
+              const spot = clampPad(
+                other.x + (ox / gap) * 1.3,
+                other.z + (oz / gap) * 1.3,
+                a.floor,
+              );
+              setPath(a, spot.x, spot.z);
+            } else {
+              setPath(a, a.x, a.z);
+            }
           }
           // Rotate banter mid-conversation so bubbles feel like a real exchange
           if (a.mode === "talk" || a.mode === "clash") {
@@ -889,7 +946,9 @@ function CharacterSim({
         a.floor === 1 &&
         a.mode === "wander" &&
         !partnerOf.has(id) &&
-        t >= a.nextFight
+        t >= a.nextFight &&
+        // One ring, one bout at a time
+        !ids.some((oid) => map.get(oid)?.mode === "fight")
       ) {
         let best: Agent | null = null;
         let bestD = 99;
@@ -912,10 +971,11 @@ function CharacterSim({
           best.mode = "fight";
           a.withId = best.id;
           best.withId = id;
-          a.talkUntil = t + 7.5;
-          best.talkUntil = t + 7.5;
-          a.nextFight = t + 16;
-          best.nextFight = t + 16;
+          // Time to reach the ring; the bout clock starts once both are set
+          a.talkUntil = t + 26;
+          best.talkUntil = t + 26;
+          a.nextFight = t + 34;
+          best.nextFight = t + 34;
           const cornerA = ringCorner(hashId(id));
           const cornerB = ringCorner(hashId(best.id) + 1);
           setPath(a, cornerA.x, cornerA.z);
@@ -959,7 +1019,7 @@ function CharacterSim({
           a.tripTo = toward === "up" ? link.to : link.from;
           setPath(a, ELEVATOR.x, ELEVATOR.z);
           a.nextRepath = t + 8;
-          a.nextTrip = t + 14;
+          a.nextTrip = t + 60;
         } else {
           a.nextTrip = t + 8;
         }
@@ -969,7 +1029,7 @@ function CharacterSim({
       if (a.mode === "toEscalator") {
         const atCar =
           nearElevator(a.x, a.z) &&
-          Math.hypot(a.x - a.tx, a.z - a.tz) < 0.7 &&
+          Math.hypot(a.x - a.tx, a.z - a.tz) < 0.4 &&
           a.path.length <= 1;
         const dest = a.tripTo;
         if (atCar && dest != null && dest !== a.floor) {
@@ -979,6 +1039,7 @@ function CharacterSim({
             ESCALATOR_LINKS[0];
           a.mode = "ride";
           a.ride = { link, from: a.floor, to: dest, t: 0 };
+          a.rideFrom = { x: a.x, z: a.z };
           a.tripTo = null;
           a.bubble = `Elevator → ${["Café", "Gym", "Villa", "Sky"][dest]}`;
           continue;
@@ -995,15 +1056,15 @@ function CharacterSim({
         a.mode = "social";
         const target = freeWanderSpot(2);
         setPath(a, target.x, target.z);
-        a.nextRepath = t + 4 + Math.random() * 5;
-        a.nextSocial = t + 10 + Math.random() * 12;
+        a.rested = false;
+        a.nextRepath = t + 45;
+        a.nextSocial = t + 24 + Math.random() * 20;
       }
 
       // Repath / seek targets
       const visitor = walkPoseRef.current;
       const chasingPlayer =
-        a.mode === "seek" &&
-        !a.withId &&
+        a.chase &&
         !!visitor &&
         a.floor === visitor.floor &&
         Math.hypot(a.x - visitor.x, a.z - visitor.z) <= PLAYER_CHASE_R;
@@ -1047,8 +1108,8 @@ function CharacterSim({
           const ang = Math.atan2(a.z - visitor.z, a.x - visitor.x);
           setPath(
             a,
-            visitor.x + Math.cos(ang) * 0.85,
-            visitor.z + Math.sin(ang) * 0.85,
+            visitor.x + Math.cos(ang) * VISITOR_GAP,
+            visitor.z + Math.sin(ang) * VISITOR_GAP,
           );
           a.nextRepath = t + 0.3;
         }
@@ -1056,89 +1117,84 @@ function CharacterSim({
         a.mode !== "toEscalator" &&
         a.mode !== "fight" &&
         a.mode !== "talk" &&
-        (t >= a.nextRepath || (a.path.length === 0 && Math.hypot(a.tx - a.x, a.tz - a.z) < 0.3))
+        a.mode !== "clash"
       ) {
-        // Random roam across the whole floor (rooms included), no hash loops
-        const spot = freeWanderSpot(a.floor);
-        setPath(a, spot.x, spot.z);
-        if (a.mode === "social") a.mode = "wander";
-        a.nextRepath = t + 1.6 + Math.random() * 3.4;
+        const arrived =
+          a.path.length === 0 && Math.hypot(a.tx - a.x, a.tz - a.z) < 0.3;
+        if (arrived && !a.rested) {
+          // Take a moment here: breathe, look around
+          a.rested = true;
+          a.pauseUntil = t + 2 + Math.random() * 5;
+          a.nextRepath = Math.max(a.nextRepath, a.pauseUntil);
+        }
+        if (arrived ? t >= a.pauseUntil : t >= a.nextRepath) {
+          const spot = strollSpot(a);
+          setPath(a, spot.x, spot.z);
+          a.rested = false;
+          if (a.mode === "social") a.mode = "wander";
+          a.nextRepath = t + 40;
+        }
       }
 
       advancePath(a);
 
-      const dx = a.tx - a.x;
-      const dz = a.tz - a.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 0.04) {
-        const boost =
-          a.mode === "seek"
-            ? 1.55
-            : a.mode === "fight"
-              ? 1.85
-              : a.mode === "talk" || a.mode === "clash"
-                ? 0.85
-              : a.mode === "social" || a.mode === "toEscalator"
-                ? 1.35
-                : 1;
-        const sp = a.speed * boost * step;
-        const move = Math.min(sp, dist);
-        const nx = a.x + (dx / dist) * move;
-        const nz = a.z + (dz / dist) * move;
-        // Block walking through other solid agents
-        let resolved = clampPad(nx, nz, a.floor);
+      const dist = Math.hypot(a.tx - a.x, a.tz - a.z);
+      const fromX = a.x;
+      const fromZ = a.z;
+      const partner = a.withId ? map.get(a.withId) : undefined;
+      const faceable = partner && partner.floor === a.floor ? partner : null;
+      const partnerYaw = faceable
+        ? Math.atan2(faceable.x - a.x, faceable.z - a.z)
+        : null;
+      const talking = a.mode === "talk" || a.mode === "clash";
+      let wantsMove = false;
+
+      if (a.mode === "fight" && a.bout && partnerYaw != null) {
+        // Footwork: circle while facing the opponent
+        const pace = Math.min(0.75, dist * 2.4) * step;
+        if (dist > 0.001) {
+          a.x += ((a.tx - a.x) / dist) * Math.min(pace, dist);
+          a.z += ((a.tz - a.z) / dist) * Math.min(pace, dist);
+        }
+        a.v = 0;
+        standStill(a, partnerYaw, step);
+      } else if (chasingPlayer && visitor && dist < 0.35) {
+        standStill(a, Math.atan2(visitor.x - a.x, visitor.z - a.z), step);
+      } else if (talking && dist < 0.35) {
+        standStill(
+          a,
+          partnerYaw ??
+            (visitor ? Math.atan2(visitor.x - a.x, visitor.z - a.z) : null),
+          step,
+        );
+      } else {
+        // Jog only when there is somewhere to be; slow to a walk on approach
+        const hurry = a.mode === "fight" || a.mode === "seek";
+        a.running = hurry && dist > (a.running ? 2 : 5);
+        const others: Neighbour[] = [];
         for (const oid of ids) {
-          if (oid === id) continue;
+          if (oid === id || oid === a.withId) continue;
           const o = map.get(oid);
-          if (!o || o.floor !== a.floor || o.mode === "ride") continue;
-          if (a.withId === oid && (a.mode === "talk" || a.mode === "clash" || a.mode === "fight")) {
-            continue;
-          }
-          const od = Math.hypot(resolved.x - o.x, resolved.z - o.z);
-          if (od >= SOLID_SEP) continue;
-          // Slide along contact, prefer axis that stays clear
-          const sx = clampPad(nx, a.z, a.floor);
-          const sz = clampPad(a.x, nz, a.floor);
-          const okX = Math.hypot(sx.x - o.x, sx.z - o.z) >= SOLID_SEP * 0.92;
-          const okZ = Math.hypot(sz.x - o.x, sz.z - o.z) >= SOLID_SEP * 0.92;
-          if (okX && !okZ) resolved = sx;
-          else if (okZ && !okX) resolved = sz;
-          else if (okX && okZ) {
-            resolved =
-              Math.hypot(sx.x - a.x, sx.z - a.z) >=
-              Math.hypot(sz.x - a.x, sz.z - a.z)
-                ? sx
-                : sz;
-          } else {
-            resolved = { x: a.x, z: a.z };
-          }
+          if (o && o.floor === a.floor && o.mode !== "ride") others.push(o);
         }
-        a.moving =
-          Math.hypot(resolved.x - a.x, resolved.z - a.z) > 0.002;
-        a.x = resolved.x;
-        a.z = resolved.z;
-        a.yaw = Math.atan2(dx, dz);
+        const top = a.running ? a.speed + 1.35 : a.speed;
+        wantsMove = !walkToward(a, a.tx, a.tz, top, others, step);
+        const kept = clampPad(a.x, a.z, a.floor);
+        a.x = kept.x;
+        a.z = kept.z;
       }
-      // Lock boxers face-to-face dead-on throughout the bout
-      if (a.mode === "fight" && a.withId) {
-        const opponent = map.get(a.withId);
-        if (opponent && opponent.floor === a.floor) {
-          a.yaw = Math.atan2(opponent.x - a.x, opponent.z - a.z);
-        }
-      }
-      if (a.moving) a.stall = 0;
-      else if (
-        a.mode !== "talk" &&
-        a.mode !== "clash" &&
-        a.mode !== "fight" &&
-        a.mode !== "ride"
-      ) {
+
+      const moved = Math.hypot(a.x - fromX, a.z - fromZ);
+      a.moving = moved > 0.08 * step;
+      if (wantsMove && moved < 0.12 * step && Math.abs(a.w) < 0.3) {
         a.stall += step;
+      } else {
+        a.stall = 0;
       }
     }
 
-    // Hard solid bodies, push fully apart (multi-pass so piles don't melt)
-    for (let iter = 0; iter < 4; iter++) {
+    // Bodies ease apart when they overlap, at a pace feet can follow
+    for (let iter = 0; iter < 2; iter++) {
       for (let i = 0; i < ids.length; i++) {
         for (let j = i + 1; j < ids.length; j++) {
           const a = map.get(ids[i]);
@@ -1150,11 +1206,11 @@ function CharacterSim({
             (a.mode === "talk" ||
               a.mode === "clash" ||
               a.mode === "fight");
-          // Talk partners stand close; boxers maintain clean close punching range (1.12); everyone else is solid
+          // Talkers keep arm's length, boxers stay in punching range, everyone else is solid
           const minSep = partners
             ? a.mode === "fight"
-              ? 1.12
-              : AGENT_R * 1.65
+              ? 0.78
+              : 1.0
             : SOLID_SEP;
           let dx = b.x - a.x;
           let dz = b.z - a.z;
@@ -1166,7 +1222,7 @@ function CharacterSim({
             dz = Math.sin(ang);
             d = 1;
           }
-          const overlap = (minSep - d) * 0.5;
+          const overlap = Math.min((minSep - d) * 0.5, 0.45 * step);
           const nx = dx / d;
           const nz = dz / d;
           const ra = clampPad(a.x - nx * overlap, a.z - nz * overlap, a.floor);
@@ -1190,7 +1246,7 @@ function CharacterSim({
         const dz = a.z - pose.z;
         const d = Math.hypot(dx, dz);
         if (d < 0.05 || d >= keep) continue;
-        const push = Math.min(0.18, (keep - d) * 0.55);
+        const push = Math.min(1.1 * step, (keep - d) * 0.55);
         const nx = dx / d;
         const nz = dz / d;
         const r = clampPad(a.x + nx * push, a.z + nz * push, a.floor);
@@ -1216,7 +1272,7 @@ function CharacterSim({
         if (started.has(key)) continue;
         const dist = Math.hypot(a.x - b.x, a.z - b.z);
         const live = clashPairs.get(key);
-        const interactDist = live ? 1.7 : 1.25;
+        const interactDist = live ? 1.9 : 1.5;
 
         if (dist > interactDist) continue;
         if (a.mode === "talk" || a.mode === "clash") continue;
@@ -1232,8 +1288,10 @@ function CharacterSim({
         b.withId = a.id;
         a.talkUntil = t + duration;
         b.talkUntil = t + duration;
-        a.moving = false;
-        b.moving = false;
+        setPath(a, a.x, a.z);
+        setPath(b, b.x, b.z);
+        a.rested = false;
+        b.rested = false;
         a.bubble = interactionLine(
           ca,
           cb,
@@ -1254,6 +1312,7 @@ function CharacterSim({
 
     // Visitor proximity, see player → run over → converse
     let nearest: { id: CharacterId; dist: number } | null = null;
+    for (const a of map.values()) a.chase = false;
     if (pose) {
       for (const id of ids) {
         const a = map.get(id);
@@ -1275,12 +1334,12 @@ function CharacterSim({
           ) {
             a.mode = "seek";
             a.withId = null;
-            a.speed = Math.max(a.speed, 3.1);
-            if (t >= a.nextRepath || Math.hypot(a.tx - pose.x, a.tz - pose.z) > 0.9) {
-              // Aim just in front of the player so they push into conversation
+            a.chase = true;
+            if (t >= a.nextRepath) {
+              // Walk up and stop at a natural speaking distance
               const ang = Math.atan2(a.z - pose.z, a.x - pose.x);
-              const stopX = pose.x + Math.cos(ang) * 0.85;
-              const stopZ = pose.z + Math.sin(ang) * 0.85;
+              const stopX = pose.x + Math.cos(ang) * VISITOR_GAP;
+              const stopZ = pose.z + Math.sin(ang) * VISITOR_GAP;
               setPath(a, stopX, stopZ);
               a.nextRepath = t + 0.35;
             }
@@ -1296,7 +1355,7 @@ function CharacterSim({
           a.mode = "talk";
           a.moving = false;
           a.talkUntil = Math.max(a.talkUntil, t + 4);
-          a.yaw = Math.atan2(pose.x - a.x, pose.z - a.z);
+          setPath(a, a.x, a.z);
           const talkCd = chasedTalkUntil.current.get(id) ?? 0;
           if (t > talkCd) {
             a.bubble = noticeLine(ca);

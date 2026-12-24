@@ -25,6 +25,7 @@ import { MetricTile, SearchField } from "@/components/ui/primitives";
 import { purgeCharacterRefs } from "@/lib/worldSchema";
 
 export type AdminSection =
+  | "home"
   | "overview"
   | "site"
   | "characters"

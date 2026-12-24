@@ -4,14 +4,6 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 
-/** Solana accent colors, used at low opacity over deep space */
-const SOL = {
-  violet: new THREE.Color("#9945FF"),
-  blue: new THREE.Color("#19C7FF"),
-  mint: new THREE.Color("#14F195"),
-  deep: new THREE.Color("#020108"),
-};
-
 const skyVertex = /* glsl */ `
   varying vec3 vDir;
   void main() {
@@ -25,32 +17,35 @@ const skyFragment = /* glsl */ `
   precision highp float;
   varying vec3 vDir;
   uniform float uTime;
-  uniform vec3 uViolet;
-  uniform vec3 uBlue;
-  uniform vec3 uMint;
-  uniform vec3 uDeep;
 
   float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    p = fract(p * vec2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return fract((p.x + p.y) * p.x);
   }
 
-  float noise(vec2 p) {
+  // Wraps every period cells so there is no seam behind the tower
+  float noise(vec2 p, float period) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
+    float x0 = mod(i.x, period);
+    float x1 = mod(i.x + 1.0, period);
     vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+    return mix(
+      mix(hash(vec2(x0, i.y + 90.0)), hash(vec2(x1, i.y + 90.0)), u.x),
+      mix(hash(vec2(x0, i.y + 91.0)), hash(vec2(x1, i.y + 91.0)), u.x),
+      u.y);
   }
 
-  float fbm(vec2 p) {
+  // Rounded billows
+  float billow(vec2 p) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * noise(p);
-      p = p * 2.1 + vec2(1.7, 9.2);
+    float period = 36.0;
+    for (int i = 0; i < 5; i++) {
+      v += a * (1.0 - abs(noise(p, period) * 2.0 - 1.0));
+      p *= 2.0;
+      period *= 2.0;
       a *= 0.5;
     }
     return v;
@@ -59,56 +54,41 @@ const skyFragment = /* glsl */ `
   float stars(vec3 dir, float density, float size) {
     vec3 p = dir * density;
     vec3 i = floor(p);
-    vec3 f = fract(p) - 0.5;
     float n = hash(i.xy + i.z * 17.13);
-    float d = length(f);
+    float d = length(fract(p) - 0.5);
     float twinkle = 0.7 + 0.3 * sin(uTime * (1.8 + n * 3.5) + n * 30.0);
-    return smoothstep(size, 0.0, d) * step(0.92, n) * twinkle;
+    return smoothstep(size, 0.0, d) * step(0.94, n) * twinkle;
   }
 
   void main() {
     vec3 dir = normalize(vDir);
-    float h = dir.y * 0.5 + 0.5;
-    float az = atan(dir.z, dir.x) / 6.2831853 + 0.5;
-    float t = uTime * 0.02;
+    float h = dir.y;
 
-    // Almost-black space base
-    vec3 col = uDeep;
+    // Deep indigo overhead, violet toward the clouds
+    vec3 col = mix(vec3(0.020, 0.007, 0.095), vec3(0.006, 0.003, 0.032), smoothstep(-0.1, 0.7, h));
+    col = mix(col, vec3(0.032, 0.008, 0.135), smoothstep(-0.2, -0.62, h));
 
-    // Soft Solana nebula at LOW opacity
-    float n1 = fbm(vec2(az * 2.8 + t, h * 2.0 - t * 0.4));
-    float n2 = fbm(vec2(az * 4.5 - t * 0.3, h * 3.2 + t * 0.25) + 11.0);
-    float nebula = smoothstep(0.42, 0.82, n1 * 0.55 + n2 * 0.45);
+    vec2 uv = vec2((atan(dir.z, dir.x) / 6.2831853 + 0.5) * 36.0 + uTime * 0.012, h * 7.0);
+    float bank = smoothstep(-0.3, -0.58, h) + 0.5 * smoothstep(0.2, 0.0, abs(h + 0.06));
+    if (bank > 0.001) {
+      float n = billow(uv);
+      float lit = n - billow(uv + vec2(0.08, 0.3));
+      float cloud = smoothstep(0.86 - 0.42 * bank, 1.0 - 0.36 * bank, n);
+      vec3 body = mix(vec3(0.012, 0.003, 0.055), vec3(0.115, 0.028, 0.40), smoothstep(0.45, 0.9, n));
+      body += vec3(0.30, 0.10, 0.70) * clamp(lit * 1.5, -0.03, 0.4);
+      col = mix(col, max(body, 0.0), cloud * min(1.0, bank) * 0.85);
+    }
 
-    vec3 band = mix(uViolet, uBlue, smoothstep(0.1, 0.55, az));
-    band = mix(band, uMint, smoothstep(0.45, 0.95, az));
-
-    // ~8–14% opacity color wash, readable Solana tint, not a purple wall
-    col += band * nebula * 0.12;
-    col += uViolet * pow(max(n1, 0.0), 3.0) * 0.06;
-    col += uMint * pow(max(n2, 0.0), 3.5) * 0.045;
-    col += uBlue * nebula * 0.035;
-
-    // Dense star field (main read of “space”)
-    float s =
-      stars(dir, 70.0, 0.05) * 1.35 +
-      stars(dir, 140.0, 0.032) * 1.0 +
-      stars(dir, 240.0, 0.02) * 0.7 +
-      stars(dir, 380.0, 0.014) * 0.45;
-
-    vec3 starTint = mix(vec3(1.0), mix(uBlue, uViolet, 0.4), 0.25);
-    col += starTint * s;
-
-    // Very soft under-glow so the island doesn’t sit in a void hole
-    float under = smoothstep(0.2, -0.85, dir.y);
-    col += band * under * 0.05;
+    float s = stars(dir, 90.0, 0.05) + stars(dir, 210.0, 0.03) * 0.7;
+    col += vec3(0.8, 0.78, 1.0) * s * smoothstep(-0.45, -0.05, h);
 
     gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
 /**
- * Dark space sky, stars first, Solana colors as a low-opacity nebula.
+ * Deep indigo night above a violet cloud bank.
  */
 export function SolanaLiquidSky() {
   const matRef = useRef<THREE.ShaderMaterial>(null);
@@ -116,10 +96,6 @@ export function SolanaLiquidSky() {
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uViolet: { value: SOL.violet },
-      uBlue: { value: SOL.blue },
-      uMint: { value: SOL.mint },
-      uDeep: { value: SOL.deep },
     }),
     [],
   );

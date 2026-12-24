@@ -22,7 +22,12 @@ import { walkPoseRef } from "@/lib/walkPose";
 const ACCENTS = ["#FFD166", "#14F195", "#3c3cfa", "#9945FF"] as const;
 
 /** Panoramic glass elevator shaft on the east side. Cabin follows the player while they ride. */
-export function ElevatorShaft() {
+export function ElevatorShaft({
+  shell = true,
+}: {
+  /** Off when the building model already includes the shaft. */
+  shell?: boolean;
+}) {
   const car = useRef<Group>(null);
   const top = BUILDING.floorH * 3 + 2.65;
   const half = ELEVATOR.cabin * 0.5;
@@ -43,6 +48,8 @@ export function ElevatorShaft() {
 
   return (
     <group position={[ELEVATOR.x, 0, ELEVATOR.z]}>
+      {shell && (
+      <>
       {/* 4 brushed champagne-gold corner guide rails + inner darkMetal structural T-beams */}
       {(
         [
@@ -212,6 +219,9 @@ export function ElevatorShaft() {
           </group>
         );
       })}
+
+      </>
+      )}
 
       {/* Animated panoramic elevator car */}
       <group ref={car} position={[0, floorY(2), 0]}>

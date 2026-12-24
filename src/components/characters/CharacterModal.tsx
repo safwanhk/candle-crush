@@ -52,7 +52,7 @@ export function CharacterModal() {
       open
       onClose={closeCharacter}
       labelledBy="character-modal-title"
-      className="grid max-h-[min(900px,100%)] w-[min(980px,100%)] overflow-hidden border border-[rgba(65,88,255,0.22)] bg-[var(--panel)] max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[420px_1fr]"
+      className="grid max-h-[min(900px,100%)] w-[min(980px,100%)] overflow-hidden border border-[rgba(65,88,255,0.22)] bg-[var(--panel)] max-[980px]:grid-cols-1 max-[980px]:overflow-y-auto min-[981px]:grid-cols-[420px_1fr] min-[981px]:grid-rows-[minmax(0,1fr)]"
     >
         <button
           type="button"

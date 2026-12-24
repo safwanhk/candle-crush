@@ -12,7 +12,7 @@ export interface BuildingFloorMeta {
   spawn: { x: number; z: number; yaw: number };
 }
 
-const { floorH, cx, cz, x0, x1, z0, z1 } = BUILDING;
+const { floorH, x0, x1, z0, z1 } = BUILDING;
 
 export const BUILDING_FLOORS: BuildingFloorMeta[] = [
   {
@@ -21,8 +21,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Ground · Candle Café",
     blurb: "Coffee & cocktail bar, neon west, brick north, stools at the L-bar.",
     accent: "#f0b45a",
-    // At the bar, looking south across the tables
-    spawn: { x: cx - 0.4, z: cz - 2.4, yaw: Math.PI },
+    // Between the rugs, looking at the bar
+    spawn: { x: 4, z: 1.5, yaw: 0.53 },
   },
   {
     index: 1,
@@ -30,7 +30,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Floor 1 · Candle Gym",
     blurb: "Boxing club, ring center, bags north, weights east. Fights welcome.",
     accent: "#ff3b3b",
-    spawn: { x: cx, z: cz - 1.2, yaw: Math.PI },
+    // Beside the ring, looking across it
+    spawn: { x: 4.6, z: -3.2, yaw: 2.29 },
   },
   {
     index: 2,
@@ -38,7 +39,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Floor 2 · The Villa",
     blurb: "Main lounge, commons, rooms, live drama.",
     accent: "#ff5c39",
-    spawn: { x: 0, z: 5.2, yaw: Math.PI },
+    // By the library door, looking over the sofas
+    spawn: { x: 5.6, z: 3.2, yaw: 1.04 },
   },
   {
     index: 3,
@@ -46,7 +48,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Floor 3 · Sky Lounge",
     blurb: "Sky bar, velvet sofas, city quiet. Elevator on the east.",
     accent: "#d6a3ff",
-    spawn: { x: cx - 2, z: cz - 1.2, yaw: Math.PI },
+    // On the deck, looking at the bar and sign
+    spawn: { x: 6.8, z: 2.6, yaw: -0.17 },
   },
 ];
 

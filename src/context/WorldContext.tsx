@@ -17,12 +17,14 @@ import {
 } from "@/data/feed";
 import { utcHM } from "@/lib/format";
 import {
-  createSeedWorld,
+  createStartWorld,
   getWorld,
   patchWorld,
+  primePublishedWorld,
   resetWorld,
   setWorld,
   subscribeWorld,
+  type PublishedWorld,
   type WorldState,
 } from "@/lib/worldState";
 import type {
@@ -75,10 +77,14 @@ interface WorldContextValue {
 const WorldContext = createContext<WorldContextValue | null>(null);
 const ClockContext = createContext("--:--");
 
-let serverWorldSnapshot: WorldState | null = null;
-function getServerWorldSnapshot() {
-  if (!serverWorldSnapshot) serverWorldSnapshot = createSeedWorld();
-  return serverWorldSnapshot;
+let serverWorldSnapshot: { version: string; world: WorldState } | null = null;
+function serverSnapshotFor(published: PublishedWorld | null) {
+  const version = published?.version ?? "";
+  if (serverWorldSnapshot?.version !== version) {
+    primePublishedWorld(published);
+    serverWorldSnapshot = { version, world: createStartWorld() };
+  }
+  return serverWorldSnapshot.world;
 }
 
 function subscribeClock(onStoreChange: () => void) {
@@ -90,12 +96,15 @@ function getClockSnapshot() {
   return utcHM(new Date());
 }
 
-export function WorldProvider({ children }: { children: ReactNode }) {
-  const world = useSyncExternalStore(
-    subscribeWorld,
-    getWorld,
-    getServerWorldSnapshot,
-  );
+export function WorldProvider({
+  children,
+  published = null,
+}: {
+  children: ReactNode;
+  published?: PublishedWorld | null;
+}) {
+  const start = serverSnapshotFor(published);
+  const world = useSyncExternalStore(subscribeWorld, getWorld, () => start);
   const clock = useSyncExternalStore(
     subscribeClock,
     getClockSnapshot,
