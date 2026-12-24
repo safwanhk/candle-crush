@@ -53,7 +53,7 @@ export const homeContentSchema = z.object({
   cast: z.object({
     title: text(60),
     body: text(220),
-    ids: z.array(z.string().max(40)).min(1, "Pick at least one").max(12),
+    ids: z.array(z.string().max(40)).min(1, "Pick at least one").max(16),
   }),
   stage: z.object({ title: text(60), body: text(220), button: text(40) }),
   clash: z.object({
@@ -87,7 +87,7 @@ export const DEFAULT_HOME: HomeContent = {
   notice: { on: false, text: "", href: "" },
   hero: {
     title: "CASTORIA",
-    line: "Twelve meme coins share one tower. Their moods follow the market.",
+    line: "Thirteen meme coins share one tower. Their moods follow the market.",
     primary: { label: "Fly inside", href: "#lift" },
     secondary: { label: "Enter the villa", href: "/villa" },
     powerOn: true,
@@ -122,7 +122,7 @@ export const DEFAULT_HOME: HomeContent = {
     body: "Pick someone to see how today's chart is treating them.",
     ids: [
       "doge", "pepe", "bonk", "brett", "popcat", "mog",
-      "shib", "floki", "neiro", "wojak", "spx", "pistacio",
+      "shib", "floki", "neiro", "wojak", "andy", "spx", "pistacio",
     ],
   },
   stage: {
@@ -145,7 +145,7 @@ export const DEFAULT_HOME: HomeContent = {
       {
         title: "The Tower",
         status: "done",
-        points: ["Four walkable floors", "Twelve housemates", "The house chat"],
+        points: ["Four walkable floors", "Thirteen housemates", "The house chat"],
       },
       {
         title: "Live prices and clashes",

@@ -419,6 +419,9 @@ const PERSONAL_MOOD_LINES: Partial<
       "Awkward-furious. Aux off. Chart on thin ice. 😡",
     ],
   },
+  andy: {
+    angry: ["Took the group photo without me and dumped {pct}? Rude. 😡"],
+  },
   neiro: {
     angry: [
       "Tiny wins cancelled. Medium rage active. {pct}. 😡",

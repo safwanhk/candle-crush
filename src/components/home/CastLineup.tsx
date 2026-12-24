@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CastFigureImage } from "@/components/home/CastFigureImage";
-import { CROPPED_LEFT } from "@/components/home/castArt";
 import { formatCoinPrice } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import { feelingFromMarket, FEELING_META, MOCK_MARKET, pickMoodLine } from "@/data/market";
@@ -41,7 +40,6 @@ export function CastLineup({ title, body, ids }: HomeContent["cast"]) {
               key={c.id}
               type="button"
               className="cast__one"
-              data-cropped={CROPPED_LEFT.has(c.id) || undefined}
               aria-pressed={c.id === star.id}
               aria-label={c.name}
               style={{ ["--color" as string]: c.color, zIndex: c.id === star.id ? 30 : 20 - i }}

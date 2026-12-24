@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
+import { CAST_ART } from "@/components/home/castArt";
 import { CharacterLogo } from "@/components/characters/CharacterLogo";
 import { EmptyState } from "@/components/ui/primitives";
 import { SparklinePill } from "@/components/ui/SparklinePill";
@@ -91,7 +93,19 @@ export default function CharactersPage() {
                     aria-hidden
                   />
                   <div className="grid h-full place-items-center pb-2">
-                    <CharacterLogo character={c} size={126} rounded="soft" />
+                    {CAST_ART[c.id] ? (
+                      <Image
+                        src={CAST_ART[c.id].src}
+                        alt=""
+                        width={CAST_ART[c.id].width}
+                        height={CAST_ART[c.id].height}
+                        unoptimized
+                        draggable={false}
+                        className="absolute inset-x-0 bottom-[6%] mx-auto h-[84%] w-auto max-w-none transition-transform duration-300 group-hover:scale-[1.04]"
+                      />
+                    ) : (
+                      <CharacterLogo character={c} size={126} rounded="soft" />
+                    )}
                   </div>
                   <span className="absolute top-2.5 right-2.5 rounded-[6px] border border-[rgba(60,60,250,0.24)] bg-black/65 px-2 py-0.5 text-[9px] font-medium tracking-[0.1em] text-[var(--dim)] uppercase">
                     {statusLabel(c.status)}

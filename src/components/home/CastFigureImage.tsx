@@ -5,14 +5,14 @@ import type { Character } from "@/lib/types";
 
 /** Standing cutout, or the coin medallion for anyone added later. */
 export function CastFigureImage({ character }: { character: Character }) {
-  const size = CAST_ART[character.id];
-  if (!size) return <CharacterLogo character={character} size={120} rounded="full" />;
+  const art = CAST_ART[character.id];
+  if (!art) return <CharacterLogo character={character} size={120} rounded="full" />;
   return (
     <Image
-      src={`/home/cast/${character.id}.webp`}
+      src={art.src}
       alt=""
-      width={size[0]}
-      height={size[1]}
+      width={art.width}
+      height={art.height}
       unoptimized
       draggable={false}
     />

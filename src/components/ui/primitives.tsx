@@ -108,7 +108,7 @@ export function ModalFrame({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-20 grid place-items-center p-5 anim-fade">
+    <div className="fixed inset-0 z-50 grid place-items-center p-5 anim-fade">
       <button
         type="button"
         className="absolute inset-0 bg-black/72"

@@ -7,8 +7,11 @@ type Rig = "villa" | "studio";
 /** Product-shot IBL: overhead cool softbox, cobalt-violet & champagne rims, emerald under-horizon, razor hairlines. */
 export function StudioEnvironment({
   rig = "villa",
+  intensity,
 }: {
   rig?: Rig;
+  /** Overrides the rig's overall strength */
+  intensity?: number;
 }) {
   const villa = rig === "villa";
   return (
@@ -16,7 +19,7 @@ export function StudioEnvironment({
       resolution={villa ? 128 : 256}
       frames={1}
       background={false}
-      environmentIntensity={villa ? 0.78 : 1.05}
+      environmentIntensity={intensity ?? (villa ? 0.78 : 1.05)}
     >
       {/* Overhead cool softbox */}
       <Lightformer

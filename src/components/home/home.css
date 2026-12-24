@@ -331,9 +331,6 @@
   transform-origin: 50% 100%;
   transition: transform 0.35s var(--ease-out);
 }
-.fly__who[data-cropped] img {
-  mask-image: linear-gradient(to right, transparent 1%, #000 13%);
-}
 .fly__who:hover img {
   transform: scale(1.06);
 }
@@ -506,7 +503,7 @@
 .cast__one {
   position: relative;
   flex: 0 0 auto;
-  margin-inline: -13px;
+  margin-inline: calc(-7px - 0.8vw);
   padding: 0;
   filter: brightness(0.62) saturate(0.85);
   transform-origin: 50% 100%;
@@ -516,15 +513,8 @@
 }
 .cast__one img {
   width: auto;
-  height: clamp(190px, 17.2vw, 262px);
+  height: clamp(190px, 15.4vw, 250px);
   max-width: none;
-}
-/* Art that was cropped along its left side: soften it and tuck it in */
-.cast__one[data-cropped] {
-  margin-left: -24px;
-}
-.cast__one[data-cropped] img {
-  mask-image: linear-gradient(to right, transparent 1%, #000 13%);
 }
 .cast__one:hover {
   filter: brightness(0.95);

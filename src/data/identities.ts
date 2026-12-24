@@ -87,6 +87,13 @@ export const IDENTITIES: Record<string, CharacterIdentity> = {
       "PISTACIO showed up with crazy volume and refused to move. Flies orbit, charts print.",
     bio: "Freshly cracked and somehow everywhere. Holds through the silence.",
   },
+  andy: {
+    archetype: "The Co-Star",
+    personality: "Supportive, awkward-fun, loyal, aux and apology ready.",
+    storyline:
+      "ANDY refuses background status. Mutual main-character moments only.",
+    bio: "Always somehow in the group chat. Looking for a co-star, not an audience.",
+  },
   spx: {
     archetype: "The Believer",
     personality: "Convicted, loud-kind, manifesto-coded, wonder over irony.",

@@ -97,6 +97,13 @@ export const MOCK_MARKET: Record<CharacterId, MarketSnap> = {
     volume24h: 273_640,
     volatility: 0.84,
   },
+  andy: {
+    symbol: "ANDY",
+    price: 0.032,
+    change24h: -1.9,
+    volume24h: 42_000_000,
+    volatility: 0.51,
+  },
   spx: {
     symbol: "SPX",
     price: 0.68,

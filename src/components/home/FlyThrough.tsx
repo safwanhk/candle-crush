@@ -6,7 +6,6 @@ import { ArrowRight } from "lucide-react";
 import { useMotionValueEvent, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import { CastFigureImage } from "@/components/home/CastFigureImage";
-import { CROPPED_LEFT } from "@/components/home/castArt";
 import { formatCoinPrice } from "@/components/ui/SparklinePill";
 import { useWorld } from "@/context/WorldContext";
 import { feelingFromMarket, MOCK_MARKET, pickMoodLine } from "@/data/market";
@@ -278,7 +277,6 @@ function Housemate({
       type="button"
       className="fly__who"
       data-talks={talks}
-      data-cropped={CROPPED_LEFT.has(id) || undefined}
       aria-label={`Open ${who.name}'s profile`}
       style={
         {

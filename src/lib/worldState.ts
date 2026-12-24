@@ -27,6 +27,7 @@ import {
 } from "@/lib/worldSchema";
 
 export const WORLD_STORAGE_KEY = "candle-crush.world.v6";
+const ANDY_KEY = "candle-crush.andy-joined";
 const LEGACY_STORAGE_KEY = "candle-crush.world.v4";
 const LEGACY_STORAGE_KEY_V2 = "candle-crush.world.v3";
 const LEGACY_STORAGE_KEY_V1 = "candle-crush.world.v2";
@@ -260,6 +261,18 @@ function readStorage(): WorldState | null {
     if (!parsed) return null;
     const cleaned = sanitizeWorldNumerics(parsed) as WorldState;
     const seed = createStartWorld();
+    // Andy moved back in: add him once to worlds saved before that
+    if (!localStorage.getItem(ANDY_KEY)) {
+      const andy = seed.characters.find((c) => c.id === "andy");
+      if (andy && !cleaned.characters.some((c) => c.id === "andy")) {
+        const before = cleaned.characters.length;
+        cleaned.characters.push(andy);
+        // Keep the headline counts honest unless an admin set their own
+        if (cleaned.stats.residents === before) cleaned.stats.residents++;
+        if (cleaned.stats.movedIn === before) cleaned.stats.movedIn++;
+      }
+      localStorage.setItem(ANDY_KEY, "1");
+    }
     cleaned.characters = enrichCast(cleaned.characters);
     cleaned.site = {
       ...seed.site,

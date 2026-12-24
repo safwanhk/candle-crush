@@ -4,6 +4,7 @@ import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { CastModel, hasCastModel } from "@/components/characters/CastModel";
 import { LogoBall } from "@/components/villa/villa3d/characters/LogoBall";
 import {
   champagneGold,
@@ -197,6 +198,8 @@ function FloatingMicroParticles({ accentColor }: { accentColor: string }) {
 
 export function CharacterPreview3D({ character }: { character: Character }) {
   const accentColor = character.color || "#8b93ff";
+  // Matte fur and cloth need far less light than the polished coin figures
+  const modelled = hasCastModel(character.id);
 
   return (
     <div
@@ -226,25 +229,29 @@ export function CharacterPreview3D({ character }: { character: Character }) {
         <hemisphereLight args={["#eef0ff", "#090a14", 0.48]} />
         <directionalLight
           position={[4.0, 6.2, 3.2]}
-          intensity={1.5}
+          intensity={modelled ? 1.15 : 1.5}
           color="#fff8f0"
           castShadow
         />
         <directionalLight
           position={[-4.2, 3.0, 2.5]}
-          intensity={0.65}
+          intensity={modelled ? 0.35 : 0.65}
           color="#8b93ff"
         />
         <directionalLight
           position={[0, 2.8, -4.2]}
-          intensity={1.4}
+          intensity={modelled ? 0.7 : 1.4}
           color={accentColor}
         />
 
         <Suspense fallback={<PreviewFallback />}>
           <MuseumPlinth accentColor={accentColor} />
           <group position={[0, 0.062, 0]} scale={0.7}>
-            <LogoBall character={character} showcase />
+            {modelled ? (
+              <CastModel id={character.id} />
+            ) : (
+              <LogoBall character={character} showcase />
+            )}
           </group>
           <FloatingMicroParticles accentColor={accentColor} />
           <ContactShadows
@@ -256,7 +263,7 @@ export function CharacterPreview3D({ character }: { character: Character }) {
             scale={3.6}
             color="#020206"
           />
-          <StudioEnvironment rig="studio" />
+          <StudioEnvironment rig="studio" intensity={modelled ? 0.55 : undefined} />
           <VillaPostFX enabled />
         </Suspense>
 

@@ -1,17 +1,27 @@
-/** Full-body cutouts in public/home/cast, with their real pixel sizes. */
-export const CAST_ART: Record<string, readonly [width: number, height: number]> = {
-  bonk: [124, 247],
-  brett: [134, 252],
-  doge: [146, 250],
-  floki: [141, 242],
-  mog: [124, 249],
-  neiro: [130, 252],
-  pepe: [143, 246],
-  pistacio: [181, 309],
-  popcat: [143, 245],
-  shib: [122, 246],
-  spx: [146, 251],
-  wojak: [122, 245],
-};
+export type CastArt = { src: string; width: number; height: number };
 
-export const CROPPED_LEFT = new Set(["bonk", "brett", "floki", "neiro", "popcat", "shib", "spx"]);
+const figure = (id: string, width: number): CastArt => ({
+  src: `/home/cast3d/${id}.webp`,
+  width,
+  height: 640,
+});
+
+/**
+ * Full-body cutouts with their real pixel sizes. The ones from `figure` are
+ * rendered from blender/castoria-cast.blend and share one floor and scale.
+ */
+export const CAST_ART: Record<string, CastArt> = {
+  andy: figure("andy", 388),
+  bonk: figure("bonk", 519),
+  brett: figure("brett", 388),
+  doge: figure("doge", 389),
+  floki: figure("floki", 391),
+  mog: figure("mog", 389),
+  neiro: figure("neiro", 258),
+  pepe: figure("pepe", 389),
+  popcat: figure("popcat", 291),
+  shib: figure("shib", 389),
+  spx: figure("spx", 416),
+  wojak: figure("wojak", 389),
+  pistacio: { src: "/home/cast/pistacio.webp", width: 181, height: 309 },
+};

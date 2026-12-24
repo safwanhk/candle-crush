@@ -11,6 +11,7 @@ export const CHARACTER_LOGOS: Record<string, string> = {
   neiro: "/logos/neiro.png",
   brett: "/logos/brett.png",
   pistacio: "/logos/pistacio.png",
+  andy: "/logos/andy.png",
   spx: "/logos/spx.png",
 };
 
