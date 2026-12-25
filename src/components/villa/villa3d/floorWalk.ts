@@ -21,8 +21,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Ground · Candle Café",
     blurb: "Coffee & cocktail bar, neon west, brick north, stools at the L-bar.",
     accent: "#f0b45a",
-    // Between the rugs, looking at the bar
-    spawn: { x: 4, z: 1.5, yaw: 0.53 },
+    // By the south windows, looking past the pair at their table to the bar
+    spawn: { x: 0.85, z: 9.3, yaw: 0.62 },
   },
   {
     index: 1,
@@ -30,8 +30,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Floor 1 · Candle Gym",
     blurb: "Boxing club, ring center, bags north, weights east. Fights welcome.",
     accent: "#ff3b3b",
-    // Beside the ring, looking across it
-    spawn: { x: 4.6, z: -3.2, yaw: 2.29 },
+    // Ringside: boxers on the left, their two loudest fans on the right
+    spawn: { x: 4.4, z: 1.0, yaw: 1.32 },
   },
   {
     index: 2,
@@ -39,8 +39,8 @@ export const BUILDING_FLOORS: BuildingFloorMeta[] = [
     name: "Floor 2 · The Villa",
     blurb: "Main lounge, commons, rooms, live drama.",
     accent: "#ff5c39",
-    // By the library door, looking over the sofas
-    spawn: { x: 5.6, z: 3.2, yaw: 1.04 },
+    // At the open end of the sofas, looking down the middle
+    spawn: { x: 4.6, z: 0.55, yaw: 1.5 },
   },
   {
     index: 3,

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import {
-  RIG,
   type CastBones,
+  COIN_BODY,
+  type Proportions,
 } from "@/components/villa/villa3d/characters/castRig";
 
 /** What the character is physically doing right now */
@@ -16,7 +17,20 @@ export type CastState =
   | "STANDING";
 
 /** What the simulation asks for; the state machine decides how to get there */
-export type CastActivity = "idle" | "talk" | "fight" | "sit";
+export type CastActivity =
+  | "idle"
+  | "talk"
+  | "fight"
+  | "sit"
+  /** Shouting with both arms */
+  | "rage"
+  /** Arms up, bouncing */
+  | "cheer"
+  /** Beaten: head and arms hanging */
+  | "slump"
+  | "dance"
+  /** Hands on the controls of a machine */
+  | "play";
 
 export type CastInput = {
   /** Ground position in the parent's space */
@@ -31,6 +45,12 @@ export type CastInput = {
    * directly behind: feet stay put and the hips travel back onto it.
    */
   seatY?: number;
+  /** On a seat while doing something else, such as talking */
+  seated?: boolean;
+  /** Distance from the hips to the front edge of the seat */
+  ledge?: number;
+  /** Boxing gloves stay on between rounds */
+  gloves?: boolean;
   /** World-space yaw to look toward, null for free glances */
   lookYaw?: number | null;
   /** Being carried (elevator): keep the feet with the body, never step */
@@ -43,7 +63,6 @@ export type CastOutput = {
   punch: [number, number];
 };
 
-const L_MAX = (RIG.thigh + RIG.shin) * 0.992;
 const TAU = Math.PI * 2;
 const RUN_AT = 1.65;
 /** How far the hips travel back from standing to seated */
@@ -63,8 +82,8 @@ export function wrapAngle(a: number) {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
-/** Step length that keeps both legs inside their reach at a given speed */
-export function stepLength(v: number) {
+/** Step length that keeps full-length legs inside their reach at a given speed */
+function stepLength(v: number) {
   const walk = 0.25 + 0.26 * Math.min(v, 1.25);
   const run = 0.27 + 0.25 * v;
   return lerp(walk, run, smooth((v - 1.3) / 0.7));
@@ -93,19 +112,19 @@ type Foot = {
   rolled: boolean;
 };
 
-const newFoot = (): Foot => ({
+const newFoot = (rig: Proportions): Foot => ({
   planted: true,
   x: 0,
   z: 0,
   yaw: 0,
   u: 0,
   sx: 0,
-  sy: RIG.ankle,
+  sy: rig.ankle,
   sz: 0,
   syaw: 0,
   spitch: 0,
   ax: 0,
-  ay: RIG.ankle,
+  ay: rig.ankle,
   az: 0,
   ayaw: 0,
   pitch: 0,
@@ -113,7 +132,12 @@ const newFoot = (): Foot => ({
 });
 
 /** Ankle offset (forward, up) while the foot rolls heel -> flat -> toe */
-function rollOffset(p: number, strike: number, off: number) {
+function rollOffset(
+  RIG: Proportions,
+  p: number,
+  strike: number,
+  off: number,
+) {
   if (p < 0.15) {
     const a = strike * (1 - p / 0.15);
     return {
@@ -175,6 +199,7 @@ const _ank = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _knee = new THREE.Vector3();
+const _hang = new THREE.Vector3();
 const _x = new THREE.Vector3();
 const _y = new THREE.Vector3();
 const _z = new THREE.Vector3();
@@ -204,7 +229,8 @@ function punchCurve(u: number, start: number, peak: number, hold: number, end: n
 export class CastMotion {
   readonly out: CastOutput = { state: "IDLE", speed: 0, punch: [0, 0] };
 
-  private feet: [Foot, Foot] = [newFoot(), newFoot()];
+  private feet: [Foot, Foot];
+  private readonly rig: Proportions;
   private phase = 0;
   private walking = false;
   private runMix = 0;
@@ -216,7 +242,7 @@ export class CastMotion {
   private yaw = 0;
   private yawRate = 0;
   private t = 0;
-  private hipY: number = RIG.hipY - 0.02;
+  private hipY: number;
   private sit = 0;
   private seatY = 0.5;
   private amp = 0;
@@ -230,8 +256,11 @@ export class CastMotion {
   private readonly seed: number;
   private readonly stance: 1 | -1;
 
-  constructor(seed: number) {
+  constructor(seed: number, rig: Proportions = COIN_BODY) {
     this.seed = seed;
+    this.rig = rig;
+    this.feet = [newFoot(rig), newFoot(rig)];
+    this.hipY = rig.hipY - 0.02;
     this.stance = seed % 2 === 0 ? 1 : -1;
     this.t = (seed % 1000) / 37;
   }
@@ -242,16 +271,19 @@ export class CastMotion {
 
   /** Where foot i belongs when standing still */
   private neutral(i: 0 | 1, x: number, z: number, yaw: number, activity: CastActivity) {
+    const RIG = this.rig;
     const s = i === 0 ? -1 : 1;
     let side = s * (RIG.hipX + 0.012);
     let fwd = 0;
-    let toe = s * 0.14;
+    let toe = s * RIG.toeOut;
     if (activity === "fight") {
-      side = s * 0.15;
+      side = s * RIG.guardX;
       fwd = -s * this.stance * 0.15;
-      toe = s * 0.3;
+      toe = s * (RIG.toeOut + 0.16);
+    } else if (activity === "dance" || activity === "rage") {
+      side = s * (RIG.hipX + 0.05);
     } else if (activity === "sit") {
-      side = s * 0.12;
+      side = s * (RIG.hipX + 0.025);
       fwd = 0.03;
     }
     const sin = Math.sin(yaw);
@@ -267,7 +299,7 @@ export class CastMotion {
     for (const i of [0, 1] as const) {
       const n = this.neutral(i, input.x, input.z, input.yaw, input.activity);
       const f = this.feet[i];
-      Object.assign(f, newFoot(), n, { ax: n.x, az: n.z, ayaw: n.yaw });
+      Object.assign(f, newFoot(this.rig), n, { ax: n.x, az: n.z, ayaw: n.yaw });
     }
     this.walking = false;
   }
@@ -284,6 +316,8 @@ export class CastMotion {
 
   update(input: CastInput, bones: CastBones, dt: number): CastOutput {
     if (dt <= 0) return this.out;
+    const RIG = this.rig;
+    const reach = (RIG.thigh + RIG.shin) * 0.992;
     this.t += dt;
     const t = this.t;
 
@@ -324,7 +358,7 @@ export class CastMotion {
     const yaw = this.yaw;
 
     /* ---- State machine ---- */
-    const wantSit = input.activity === "sit";
+    const wantSit = input.activity === "sit" || !!input.seated;
     if (wantSit) this.seatY = input.seatY ?? 0.5;
     const sitGoal = wantSit && speed < 0.15 ? 1 : 0;
     this.sit = clamp01(this.sit + Math.sign(sitGoal - this.sit) * Math.min(Math.abs(sitGoal - this.sit), dt / 1.05));
@@ -351,7 +385,7 @@ export class CastMotion {
       state = sitGoal ? "SITTING" : "STANDING";
     } else if (this.walking) {
       state = speed > RUN_AT ? "RUNNING" : "WALKING";
-    } else if (input.activity === "talk" || input.activity === "fight") {
+    } else if (input.activity !== "idle" && input.activity !== "sit") {
       state = "INTERACTING";
     } else if (Math.abs(this.yawRate) > 0.5) {
       state = "TURNING";
@@ -364,10 +398,10 @@ export class CastMotion {
     /* ---- Footfall planning ---- */
     const run = this.runMix;
     const duty = lerp(0.6, 0.36, run);
-    const cadence = speed / Math.max(0.2, stepLength(speed));
+    const cadence = speed / Math.max(0.2, stepLength(speed) * RIG.stride);
     const cycle = Math.max(0.2, cadence / 2);
-    const strike = lerp(0.31, 0.12, run) * smooth(speed / 0.9);
-    const off = lerp(0.7, 0.78, run) * smooth(speed / 0.9);
+    const strike = lerp(0.31, 0.12, run) * smooth(speed / 0.9) * RIG.footRoll;
+    const off = lerp(0.7, 0.78, run) * smooth(speed / 0.9) * RIG.footRoll;
 
     if (this.walking && !input.carried) {
       if (this.amp === 0) {
@@ -404,13 +438,13 @@ export class CastMotion {
         const pvx = this.vx * c + this.vz * sn;
         const pvz = this.vz * c - this.vx * sn;
         const fy = yaw + clamp(this.yawRate * ahead, -0.8, 0.8);
-        const lat = s * lerp(0.075, 0.045, run);
+        const lat = s * lerp(RIG.trackWalk, RIG.trackRun, run);
         goal = {
           x: input.x + pvx * ahead + Math.cos(fy) * lat,
           z: input.z + pvz * ahead - Math.sin(fy) * lat,
-          yaw: fy + s * 0.09,
+          yaw: fy + s * RIG.toeOut * 0.64,
         };
-        landing = rollOffset(0, strike, off);
+        landing = rollOffset(RIG, 0, strike, off);
         if (f.planted && p >= duty) this.lift(f);
       } else if (f.planted && !input.carried) {
         // Standing: take a small corrective step when the stance is wrong
@@ -469,7 +503,7 @@ export class CastMotion {
         let r = { f: 0, y: RIG.ankle as number, pitch: 0 };
         if (this.walking && p < duty) {
           const q = p / duty;
-          r = rollOffset(f.rolled ? q : Math.max(q, 0.16), strike, off);
+          r = rollOffset(RIG, f.rolled ? q : Math.max(q, 0.16), strike, off);
         } else if (Math.abs(f.pitch) > 0.002) {
           // Stopped mid-roll: settle the foot flat about the same contact point
           const a = damp(f.pitch, 0, 14, dt);
@@ -508,16 +542,39 @@ export class CastMotion {
       ? -Math.cos(TAU * mid) * 0.024 * gait * (1 - run * 0.5)
       : fight
         ? Math.sin(t * 4.2) * 0.022
-        : this.weightSide * 0.028 * (1 - this.sit);
-    this.shiftX = damp(this.shiftX, wantShift, this.walking ? 18 : 2.6, dt);
+        : input.activity === "dance"
+          ? Math.sin(t * 5.2) * 0.05
+          : this.weightSide * 0.028 * (1 - this.sit);
+    this.shiftX = damp(
+      this.shiftX,
+      wantShift,
+      this.walking || input.activity === "dance" ? 18 : 2.6,
+      dt,
+    );
+    // Knees pump under strong feelings
+    const pump = this.walking
+      ? 0
+      : input.activity === "cheer"
+        ? 0.075 * (1 - Math.abs(Math.sin(t * 5.5)))
+        : input.activity === "rage"
+          ? 0.04 * (1 - Math.abs(Math.sin(t * 8)))
+          : input.activity === "dance"
+            ? 0.05 * (0.5 + 0.5 * Math.cos(t * 10.4))
+            : input.activity === "slump"
+              ? 0.05
+              : 0;
 
     const base =
       RIG.hipY -
       lerp(0.02, lerp(0.038, 0.07, run), gait) -
       fight * (0.075 - Math.abs(Math.sin(t * 4.2)) * 0.022) +
-      bob;
+      bob -
+      pump;
     const sitE = smooth(this.sit);
-    let hipY = lerp(base, this.seatY + 0.095, sitE);
+    // Short bodies hop up and let their legs dangle; tall ones lower themselves
+    const perch = RIG.seatRise != null;
+    let hipY = lerp(base, this.seatY + (RIG.seatRise ?? 0.095), sitE);
+    if (perch) hipY += Math.sin(Math.PI * this.sit) * 0.16;
     // Hips lead backwards before they drop, as when lowering onto a chair
     const hipZ = -SIT_BACK * smooth(this.sit * 1.25);
 
@@ -540,9 +597,9 @@ export class CastMotion {
       const wz = f.az - input.z;
       const lx = wx * cos - wz * sin - (_hip.x + this.shiftX);
       const lz = wx * sin + wz * cos - (_hip.z + hipZ);
-      const h2 = L_MAX * L_MAX - lx * lx - lz * lz;
+      const h2 = reach * reach - lx * lx - lz * lz;
       const top = f.ay + Math.sqrt(Math.max(0.04, h2)) - _hip.y;
-      if (top < hipY) hipY = top;
+      if (top < hipY && !(perch && this.sit > 0)) hipY = top;
     }
     // Drop immediately when a leg needs it, rise smoothly
     this.hipY = hipY < this.hipY ? hipY : damp(this.hipY, hipY, 22, dt);
@@ -562,8 +619,20 @@ export class CastMotion {
       const wx = f.ax - input.x;
       const wz = f.az - input.z;
       _ank.set(wx * cos - wz * sin, f.ay, wx * sin + wz * cos);
+      // Legs hang over a chair's edge, or stretch out along a deep sofa
+      const deep = clamp01(((input.ledge ?? 0.2) - RIG.thigh) / 0.1);
+      if (perch && sitE > 0) {
+        const swing =
+          0.18 + deep * 1.12 + Math.sin(t * 2.1 + i * 2.4) * 0.12 * (1 - deep * 0.7);
+        _hang.set(
+          s * (RIG.hipX + 0.02),
+          _hip.y - 0.02 - Math.cos(swing) * RIG.shin,
+          _hip.z + RIG.thigh * 0.95 + Math.sin(swing) * RIG.shin * 0.95,
+        );
+        _ank.lerp(_hang, sitE);
+      }
       _dir.subVectors(_ank, _hip);
-      const d = clamp(_dir.length(), 0.12, L_MAX);
+      const d = clamp(_dir.length(), 0.12, reach);
       _dir.normalize();
       const rel = wrapAngle(f.ayaw - yaw);
       const kneeYaw = clamp(rel * 0.6, -0.7, 0.7) + s * 0.05 * (1 + this.sit * 2);
@@ -586,7 +655,8 @@ export class CastMotion {
       _pole.set(Math.sin(kneeYaw), 0, Math.cos(kneeYaw));
       if (_dir.z < -0.3) _pole.y = _dir.z * 0.6;
       limbQuat(_qS, _dir, _pole);
-      _qF.setFromEuler(_e.set(f.pitch, rel, 0, "YXZ"));
+      const flex = perch ? lerp(f.pitch, -0.12 - deep * 0.95, sitE) : f.pitch;
+      _qF.setFromEuler(_e.set(flex, rel, 0, "YXZ"));
       _e.order = "XYZ";
 
       _qi.copy(_qHips).invert();
@@ -623,6 +693,8 @@ export class CastMotion {
     this.out.punch[0] = 0;
     this.out.punch[1] = 0;
     let armRate = 11;
+    /** 0..1 per arm: a straight punch pulls a wide arm in front of the body */
+    const straight: [number, number] = [0, 0];
 
     // Quiet life: breathing, tiny sway, loose arms
     to.breath = Math.sin(t * 1.75);
@@ -697,10 +769,14 @@ export class CastMotion {
         to.headX = Math.sin(t * 6.5) * 0.1 * nod;
         to.headZ = 0.07 * this.stance;
         to.armX = [-0.1, -0.1];
-        to.elbow = [-0.42, -0.42];
+        const bend = lerp(-0.42, -1.1, g.sitE);
+        to.elbow = [bend, bend];
       }
       to.headY *= 0.15;
     }
+
+    if (gait < 0.4) this.moods(input.activity, to);
+    if (input.activity === "rage" || input.activity === "dance") armRate = 20;
 
     if (input.lookYaw != null) {
       to.headY = clamp(wrapAngle(input.lookYaw - this.yaw), -1, 1);
@@ -731,6 +807,7 @@ export class CastMotion {
         const p = punchCurve(u, 0.08, 0.32, 0.4, 0.78);
         to.armX[i] = lerp(-0.72, -1.52, p);
         to.elbow[i] = lerp(-2.05, -0.12, p);
+        straight[i] = p;
         to.armZ[i] = lerp(to.armZ[i], 0, p);
         to.twist += sgn(i) * -1 * p * (beat === 0 ? 0.22 : 0.55) * -1;
         to.lean += p * 0.08;
@@ -747,6 +824,13 @@ export class CastMotion {
         to.roll = st * slip * 0.24;
         to.lean += slip * 0.16;
       }
+    }
+
+    // Wide bodies carry their arms further out and cannot fold them as far
+    for (const i of [0, 1] as const) {
+      const s = i === 0 ? -1 : 1;
+      to.armZ[i] += s * this.rig.splay * (1 - straight[i]);
+      to.elbow[i] *= this.rig.fold;
     }
 
     const p = this.pose;
@@ -779,6 +863,64 @@ export class CastMotion {
       bones[`upperArm${i}`].rotation.set(p.armX[i], p.armY[i], p.armZ[i]);
       bones[`foreArm${i}`].rotation.set(p.elbow[i], 0, 0);
       bones[`hand${i}`].rotation.set(p.handX[i], 0, s * -0.05);
+    }
+  }
+
+  /** Whole-body feelings, laid over the quiet standing pose */
+  private moods(activity: CastActivity, to: Pose) {
+    const t = this.t;
+    if (activity === "rage") {
+      // Fists shaking, one arm at a time pointing the blame
+      const lead = this.rand(Math.floor(t / 1.3)) > 0.5 ? 1 : 0;
+      for (const i of [0, 1] as const) {
+        const shake = Math.sin(t * 15 + i * 2) * 0.22;
+        to.armX[i] = (i === lead ? -1.75 : -0.95) + shake;
+        to.elbow[i] = (i === lead ? -0.55 : -1.5) + shake * 0.8;
+        to.armZ[i] = (i === 0 ? -1 : 1) * 0.12;
+      }
+      to.lean = 0.14 + Math.sin(t * 8) * 0.04;
+      to.headX = -0.06 + Math.sin(t * 9) * 0.07;
+      to.headY = Math.sin(t * 6.3) * 0.16;
+      to.headZ = Math.sin(t * 4.1) * 0.07;
+      to.twist = (lead ? 1 : -1) * 0.14;
+    } else if (activity === "cheer") {
+      for (const i of [0, 1] as const) {
+        to.armX[i] = -2.55 + Math.sin(t * 11 + i * 1.4) * 0.22;
+        to.elbow[i] = -0.35;
+        to.armZ[i] = (i === 0 ? -1 : 1) * 0.1;
+      }
+      to.lean = -0.05;
+      to.headX = -0.16;
+      to.headY = 0;
+    } else if (activity === "slump") {
+      to.lean = 0.3;
+      to.headX = 0.38;
+      to.headY = Math.sin(t * 1.5) * 0.16;
+      to.armX = [-0.25, -0.25];
+      to.elbow = [-0.12, -0.12];
+    } else if (activity === "dance") {
+      const b = t * 5.2;
+      for (const i of [0, 1] as const) {
+        const up = 0.5 + 0.5 * Math.sin(b + i * Math.PI);
+        to.armX[i] = lerp(-0.5, -1.9, up);
+        to.elbow[i] = lerp(-1.4, -0.7, up);
+      }
+      to.twist = Math.sin(b) * 0.24;
+      to.roll = Math.sin(b) * 0.09;
+      to.headZ = Math.sin(b + 0.5) * 0.12;
+      to.headX = Math.abs(Math.sin(b)) * 0.1;
+    } else if (activity === "play") {
+      const heat = this.rand(Math.floor(t / 2.3));
+      for (const i of [0, 1] as const) {
+        const tap = Math.sin(t * (11 + i * 3) + i) * 0.1;
+        to.armX[i] = -0.85 + tap;
+        to.elbow[i] = -0.8 - tap;
+        to.armZ[i] = (i === 0 ? 1 : -1) * 0.12;
+      }
+      to.lean = 0.1 + heat * 0.08;
+      to.roll = Math.sin(t * 2.7) * 0.08 * heat;
+      to.headX = 0.08;
+      to.headY = Math.sin(t * 3.1) * 0.07;
     }
   }
 

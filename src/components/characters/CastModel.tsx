@@ -7,7 +7,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 
 /** Decoder ships with the site (public/draco), nothing is fetched from a CDN. */
-const DRACO = "/draco/";
+export const DRACO = "/draco/";
 
 /** Characters modelled in Blender: blender/castoria-cast.blend → export_web.py */
 const MODELLED = new Set([

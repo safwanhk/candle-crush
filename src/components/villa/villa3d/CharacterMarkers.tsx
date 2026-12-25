@@ -24,12 +24,17 @@ import { castBanterLine, noticeLine } from "@/lib/proximityTalk";
 import type { Character, CharacterId, LiveDate, VillaRoom } from "@/lib/types";
 import { walkPoseRef } from "@/lib/walkPose";
 import { CharacterAvatar } from "@/components/villa/villa3d/characters/CharacterAvatar";
-import type { CastFigure } from "@/components/villa/villa3d/characters/castFigure";
+import type { VillaFigure } from "@/components/villa/villa3d/characters/castFigure";
 import {
   standStill,
   walkToward,
   type Neighbour,
 } from "@/components/villa/villa3d/characters/castLocomotion";
+import {
+  Director,
+  idleStage,
+  type Stage,
+} from "@/components/villa/villa3d/director";
 import {
   floorBounds,
   type BuildingFloorIndex,
@@ -113,11 +118,13 @@ type Agent = {
   bubble: string | null;
   pulse: number;
   moving: boolean;
+  /** Set while the director runs this character's scene */
+  stage: Stage | null;
   /** Bump to force agent rebuild after nav changes */
   navGen: number;
 };
 
-const NAV_GEN = 12;
+const NAV_GEN = 13;
 
 /** Soft pad, agents ghost through furniture / walls, stay on the slab */
 const PAD = 1.15;
@@ -377,6 +384,25 @@ function getFloorShadowMat(): THREE.MeshBasicMaterial {
   return cachedFloorShadowMat;
 }
 
+const _bubble = new THREE.Vector3();
+
+/** Above the speaker's head, but never past the edges of the view */
+function bubblePosition(
+  el: THREE.Object3D,
+  camera: THREE.Camera,
+  size: { width: number; height: number },
+): [number, number] {
+  _bubble.setFromMatrixPosition(el.matrixWorld).project(camera);
+  const x = (_bubble.x * 0.5 + 0.5) * size.width;
+  const y = (-_bubble.y * 0.5 + 0.5) * size.height - 34;
+  const side = Math.min(118, size.width / 2);
+  const top = Math.min(104, size.height / 3);
+  return [
+    Math.min(size.width - side, Math.max(side, x)),
+    Math.max(top, y),
+  ];
+}
+
 function CharacterAgent({
   character,
   agents,
@@ -400,7 +426,7 @@ function CharacterAgent({
   const auraRef = useRef<THREE.Mesh>(null);
   const auraMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const htmlRef = useRef<HTMLDivElement>(null);
-  const figureRef = useRef<CastFigure | null>(null);
+  const figureRef = useRef<VillaFigure | null>(null);
   const nearCam = useRef(true);
   const { openCharacter } = useWorld();
   const showBubble = focused || !!overlay;
@@ -423,6 +449,19 @@ function CharacterAgent({
     const g = group.current;
     if (!a || !g) return;
     const step = Math.min(dt, 0.05);
+    const visitor = walkPoseRef.current;
+    // Ceilings hide the other storeys, so nobody there needs drawing
+    const level = visitor ? visitor.y / BUILDING.floorH : 0;
+    g.visible =
+      !visitor ||
+      a.floor === visitor.floor ||
+      a.mode === "ride" ||
+      Math.abs(level - Math.round(level)) > 0.02;
+    if (!g.visible) {
+      // The bubble is plain HTML, so it has to be put away by hand
+      if (htmlRef.current) htmlRef.current.style.display = "none";
+      return;
+    }
     const floorY = agentWorldY(a);
     a.y =
       a.y == null || a.ride || Math.abs(floorY - a.y) > 1
@@ -432,9 +471,9 @@ function CharacterAgent({
 
     const talking = a.mode === "talk" || a.mode === "clash";
     const turn = Math.floor(state.clock.elapsedTime / 3.4) % 2;
-    const visitor = walkPoseRef.current;
+    const stage = a.stage;
     figureRef.current?.update(
-      {
+      stage ? { ...stage, x: a.x, z: a.z, yaw: a.yaw } : {
         x: a.x,
         z: a.z,
         yaw: a.yaw,
@@ -464,10 +503,10 @@ function CharacterAgent({
     // Distance & floor culling so faraway rooms never spam POV overlays
     state.camera.getWorldPosition(_cam);
     const dist = _cam.distanceTo(g.position);
-    const pose = walkPoseRef.current;
+    const pose = visitor;
     const sameFloor = !pose || a.floor === pose.floor;
     const nearLabel = sameFloor && (focused || dist < (pose ? 18 : 28));
-    const nearBubble = showBubble && sameFloor && dist < (pose ? 8.5 : 32);
+    const nearBubble = showBubble && sameFloor && dist < (pose ? 9.5 : 32);
     if (nearLabel !== nearCam.current) {
       nearCam.current = nearLabel;
       if (labelRef.current) labelRef.current.visible = nearLabel;
@@ -578,12 +617,11 @@ function CharacterAgent({
       {/* Ultra-compact minimal glass chat pill (mounted only when active & capped) */}
       {showBubble ? (
         <Html
-          position={[0, 2.62, 0]}
+          position={[0, 2.4, 0]}
           center
-          distanceFactor={10}
+          calculatePosition={bubblePosition}
           style={{ pointerEvents: "auto" }}
-          zIndexRange={[100, 0]}
-          sprite
+          zIndexRange={[30, 0]}
         >
           <div ref={htmlRef} className="flex flex-col items-center">
             <button
@@ -595,14 +633,14 @@ function CharacterAgent({
               }}
             >
               <div
-                className="max-w-[184px] rounded-xl border bg-[rgba(7,8,14,0.82)] px-2.5 py-1.5 text-left shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-md"
+                className="w-max max-w-[212px] rounded-xl border bg-[rgba(7,8,14,0.82)] px-2.5 py-1.5 text-left shadow-[0_10px_28px_rgba(0,0,0,0.5)] backdrop-blur-md"
                 style={{
                   borderColor: `${pillAccent}44`,
                   borderLeftColor: pillAccent,
                   borderLeftWidth: 2,
                 }}
               >
-                <p className="m-0 line-clamp-2 text-[11.5px] leading-[1.32] text-[#f4f6ff]">
+                <p className="m-0 line-clamp-3 text-[13px] leading-[1.35] text-[#f4f6ff]">
                   {overlay?.text ?? vibe.line}
                 </p>
               </div>
@@ -617,6 +655,8 @@ function CharacterAgent({
 /** Spot player → chase → converse */
 const PLAYER_NOTICE_R = 5.8;
 const PLAYER_CHASE_R = 5.2;
+/** Someone busy with their friends offers to chat from closer up */
+const STAGE_NOTICE_R = 2.2;
 const PLAYER_TALK_R = 1.05;
 /** Where cast members stop when they come over to the visitor */
 const VISITOR_GAP = 2.5;
@@ -663,6 +703,10 @@ function CharacterSim({
     return m;
   }, [liveDates]);
 
+  // Rebuilt only when the cast changes, not on every feed update
+  const castKey = characters.map((c) => c.id).join("|");
+  const director = useMemo(() => new Director(new Set(castKey.split("|"))), [castKey]);
+
   // Keep agent map in sync during render so the first frame already has positions
   {
     const map = agents.current;
@@ -673,7 +717,8 @@ function CharacterSim({
     for (const c of characters) {
       const existing = map.get(c.id);
       // HMR / nav schema bump, rebuild so nobody stays stuck in a wall
-      if (existing && existing.navGen === NAV_GEN) continue;
+      const staged = director.has(c.id);
+      if (existing?.navGen === NAV_GEN && !!existing.stage === staged) continue;
       const h = hashId(c.id);
       const home = boundsById.get(c.id)!;
       // Seed a handful into gym + café so lower floors feel alive
@@ -732,8 +777,10 @@ function CharacterSim({
             : null,
         pulse: (h % 100) / 10,
         moving: false,
+        stage: staged ? idleStage() : null,
         navGen: NAV_GEN,
       };
+      if (staged) agent.bubble = null;
       if (seededFloor != null) agent.talkUntil = 2.2;
       setPath(agent, target.x, target.z);
       map.set(c.id, agent);
@@ -749,9 +796,19 @@ function CharacterSim({
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
     const map = agents.current;
-    const ids = characters.map((c) => c.id);
+    const allIds = characters.map((c) => c.id);
     const step = Math.min(dt, 0.05);
     overlayAcc.current += step;
+
+    director.tick({
+      get: (id) => map.get(id)!,
+      t,
+      dt: step,
+      visitor: walkPoseRef.current,
+      notice: (id) => noticeLine(byId.get(id)!),
+    });
+    // Everyone without a part in a scene wanders the building
+    const ids = allIds.filter((id) => !map.get(id)?.stage);
 
     // keep clash partners seeking each other across rooms (same floor)
     for (const id of ids) {
@@ -1314,7 +1371,7 @@ function CharacterSim({
     let nearest: { id: CharacterId; dist: number } | null = null;
     for (const a of map.values()) a.chase = false;
     if (pose) {
-      for (const id of ids) {
+      for (const id of allIds) {
         const a = map.get(id);
         const ca = byId.get(id);
         if (!a || !ca || a.mode === "ride" || a.mode === "toEscalator") continue;
@@ -1322,7 +1379,24 @@ function CharacterSim({
         if (a.mode === "clash" || a.mode === "fight") continue;
         const dist = Math.hypot(a.x - pose.x, a.z - pose.z);
         if (dist > PLAYER_NOTICE_R) continue;
-        if (!nearest || dist < nearest.dist) nearest = { id, dist };
+        // Let scenes be watched from a distance without a chat prompt over them
+        if (
+          (!a.stage || dist < STAGE_NOTICE_R) &&
+          (!nearest || dist < nearest.dist)
+        ) {
+          nearest = { id, dist };
+        }
+        if (a.stage) {
+          // Scenes play on; walking right up to someone opens a chat
+          if (
+            dist <= PLAYER_TALK_R &&
+            t > (chasedTalkUntil.current.get(id) ?? 0)
+          ) {
+            chasedTalkUntil.current.set(id, t + 30);
+            startTransition(() => onOpenTalk?.(id));
+          }
+          continue;
+        }
 
         // Chase the player when spotted
         if (dist <= PLAYER_CHASE_R && dist > PLAYER_TALK_R) {
@@ -1375,11 +1449,12 @@ function CharacterSim({
     if (overlayAcc.current >= 0.2) {
       overlayAcc.current = 0;
       const candidates: Array<Overlay & { score: number }> = [];
-      for (const id of ids) {
+      for (const id of allIds) {
         const a = map.get(id);
         if (!a?.bubble) continue;
-        const kind: Overlay["kind"] =
-          a.mode === "clash"
+        const kind: Overlay["kind"] = a.stage
+          ? a.stage.tone
+          : a.mode === "clash"
             ? "clash"
             : a.mode === "fight"
               ? "fight"
@@ -1391,7 +1466,7 @@ function CharacterSim({
         if (pose) {
           if (a.floor !== pose.floor) continue;
           const dist = Math.hypot(a.x - pose.x, a.z - pose.z);
-          if (dist > 6.2) continue;
+          if (dist > (a.stage ? 9 : 6.2)) continue;
           candidates.push({ id, text: a.bubble, kind, score: dist });
         } else {
           const priority =

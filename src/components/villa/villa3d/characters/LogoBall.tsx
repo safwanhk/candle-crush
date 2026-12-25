@@ -6,6 +6,7 @@ import * as THREE from "three";
 import {
   CastFigure,
   hashId,
+  type VillaFigure,
 } from "@/components/villa/villa3d/characters/castFigure";
 import { useWorld } from "@/context/WorldContext";
 import { CHARACTER_LOGOS } from "@/data/logos";
@@ -156,7 +157,7 @@ export function LogoBall({
   showcase = false,
 }: {
   character: Character;
-  figureRef?: MutableRefObject<CastFigure | null>;
+  figureRef?: MutableRefObject<VillaFigure | null>;
   showcase?: boolean;
 }) {
   const { openCharacter } = useWorld();
@@ -209,11 +210,4 @@ export function LogoBall({
       }}
     />
   );
-}
-
-export function preloadLogoBalls() {
-  if (typeof window === "undefined") return;
-  for (const src of Object.values(CHARACTER_LOGOS)) {
-    void loadRoundLogo(src);
-  }
 }

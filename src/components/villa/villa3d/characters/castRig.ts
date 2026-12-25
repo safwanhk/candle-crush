@@ -25,6 +25,55 @@ export const RIG = {
   coinScale: 0.785,
 } as const;
 
+/** What the motion system needs to know about a body */
+export type Proportions = {
+  hipY: number;
+  hipX: number;
+  thigh: number;
+  shin: number;
+  /** Ankle height, and how far heel and ball sit behind and in front of it */
+  ankle: number;
+  heel: number;
+  ball: number;
+  /** Step length against the coin-head body */
+  stride: number;
+  /** Half the distance between the feet while walking and running */
+  trackWalk: number;
+  trackRun: number;
+  /** Half the distance between the feet in a boxing guard */
+  guardX: number;
+  toeOut: number;
+  /** Heel-to-toe roll, 1 = full */
+  footRoll: number;
+  /** Extra angle that keeps the arms off a wide body */
+  splay: number;
+  /** How far elbows bend, 1 = full */
+  fold: number;
+  /**
+   * Set for short bodies whose feet cannot reach the floor from a chair:
+   * how high the hips rest above the seat while the legs dangle.
+   */
+  seatRise?: number;
+};
+
+export const COIN_BODY: Proportions = {
+  hipY: RIG.hipY,
+  hipX: RIG.hipX,
+  thigh: RIG.thigh,
+  shin: RIG.shin,
+  ankle: RIG.ankle,
+  heel: RIG.heel,
+  ball: RIG.ball,
+  stride: 1,
+  trackWalk: 0.075,
+  trackRun: 0.045,
+  guardX: 0.15,
+  toeOut: 0.14,
+  footRoll: 1,
+  splay: 0,
+  fold: 1,
+};
+
 const BONE_NAMES = [
   "root",
   "hips",

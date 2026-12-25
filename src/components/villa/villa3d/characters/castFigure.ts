@@ -57,8 +57,15 @@ function sharedGeo() {
   return shared;
 }
 
+/** What the villa needs from any figure it moves around */
+export interface VillaFigure {
+  readonly group: THREE.Group;
+  update(input: CastInput, dt: number): CastOutput;
+  dispose(): void;
+}
+
 /** A complete cast member: skeleton, skinned body, coin face, movement. */
-export class CastFigure {
+export class CastFigure implements VillaFigure {
   readonly group = new THREE.Group();
   readonly motion: CastMotion;
   private readonly rig: CastSkeleton;
@@ -165,7 +172,7 @@ export class CastFigure {
     const out = this.motion.update(input, this.rig.bones, dt);
     this.group.rotation.y = input.yaw;
 
-    const fighting = input.activity === "fight";
+    const fighting = input.activity === "fight" || !!input.gloves;
     for (const [i, g] of this.gloves.entries()) {
       g.visible = fighting;
       g.scale.setScalar(1 + out.punch[i] * 0.08);
