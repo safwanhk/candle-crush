@@ -168,6 +168,8 @@ type Tick = {
   visitor: WalkPose | null;
   /** What someone says on noticing the visitor */
   notice: (id: CharacterId) => string;
+  /** Who the visitor is chatting with */
+  talkingTo: CharacterId | null;
 };
 
 /** Face the visitor when they come right up, otherwise null */
@@ -588,7 +590,7 @@ class DuoScene implements Scene {
     } else this.travel(actors, c);
   }
 
-  private stay(actors: Actor[], { t, dt, visitor }: Tick) {
+  private stay(actors: Actor[], { t, dt, visitor, talkingTo }: Tick) {
     const { talk } = this;
     if (!this.spoken) {
       this.spoken = true;
@@ -621,7 +623,9 @@ class DuoScene implements Scene {
       a.bubble = speaking ? talk.text : null;
     });
 
-    if (this.until && t >= this.until) {
+    // Don't walk off in the middle of a chat with the visitor
+    const held = talkingTo !== null && this.cast.includes(talkingTo);
+    if (this.until && t >= this.until && !held) {
       const next = pick(this.free());
       const from = this.room;
       this.paths[0] = route(from, 0, next);
@@ -646,7 +650,7 @@ class DuoScene implements Scene {
   }
 
   private travel(actors: Actor[], c: Tick) {
-    const { t, dt, visitor, notice } = c;
+    const { t, dt, visitor, notice, talkingTo } = c;
     actors.forEach((a, i) => {
       const s = a.stage!;
       s.activity = "idle";
@@ -664,7 +668,9 @@ class DuoScene implements Scene {
           a.bubble = notice(a.id);
         }
       }
-      if (t < this.greetUntil[i] && visitor) {
+      const held = talkingTo === a.id && !this.arrived[i];
+      if ((held || t < this.greetUntil[i]) && visitor) {
+        if (held) a.bubble = null;
         standStill(a, heading(a, visitor), dt);
         s.activity = "talk";
         s.speaking = true;

@@ -565,6 +565,8 @@ function CharacterAgent({
         position={[0, 0.9, 0]}
         onClick={(e) => {
           e.stopPropagation();
+          // Letting go after dragging the view is not a click
+          if (e.delta > 6) return;
           onFocus(character.id);
           openCharacter(character.id);
         }}
@@ -658,6 +660,8 @@ const PLAYER_CHASE_R = 5.2;
 /** Someone busy with their friends offers to chat from closer up */
 const STAGE_NOTICE_R = 2.2;
 const PLAYER_TALK_R = 1.05;
+/** After a chat, step this far away before walking up opens another */
+const PLAYER_REARM_R = 1.8;
 /** Where cast members stop when they come over to the visitor */
 const VISITOR_GAP = 2.5;
 
@@ -668,6 +672,7 @@ function CharacterSim({
   onOverlays,
   onNearby,
   onOpenTalk,
+  talkingTo,
 }: {
   characters: Character[];
   liveDates: LiveDate[];
@@ -675,6 +680,8 @@ function CharacterSim({
   onOverlays: (next: Overlay[]) => void;
   onNearby?: (id: CharacterId | null) => void;
   onOpenTalk?: (id: CharacterId) => void;
+  /** Who the visitor is chatting with */
+  talkingTo: CharacterId | null;
 }) {
   const boundsById = useMemo(() => {
     const m = new Map<CharacterId, NavBounds>();
@@ -791,6 +798,10 @@ function CharacterSim({
   const lastNearby = useRef<CharacterId | null>(null);
   const noticedUntil = useRef(new Map<CharacterId, number>());
   const chasedTalkUntil = useRef(new Map<CharacterId, number>());
+  /** Already chatted with, and the visitor hasn't stepped away since */
+  const chatted = useRef(new Set<CharacterId>());
+  /** A chat was just asked for and may not be on screen yet */
+  const openingUntil = useRef(0);
   const overlayAcc = useRef(0);
 
   useFrame((state, dt) => {
@@ -806,6 +817,7 @@ function CharacterSim({
       dt: step,
       visitor: walkPoseRef.current,
       notice: (id) => noticeLine(byId.get(id)!),
+      talkingTo,
     });
     // Everyone without a part in a scene wanders the building
     const ids = allIds.filter((id) => !map.get(id)?.stage);
@@ -1370,7 +1382,24 @@ function CharacterSim({
     // Visitor proximity, see player → run over → converse
     let nearest: { id: CharacterId; dist: number } | null = null;
     for (const a of map.values()) a.chase = false;
+    if (talkingTo) chatted.current.add(talkingTo);
+    // Nobody cuts into a chat, or starts one as soon as the last has ended
+    const mayOpen = () =>
+      !talkingTo && t > openingUntil.current && chatted.current.size === 0;
+    const open = (id: CharacterId) => {
+      openingUntil.current = t + 1.5;
+      chatted.current.add(id);
+      startTransition(() => onOpenTalk?.(id));
+    };
     if (pose) {
+      for (const id of chatted.current) {
+        const a = map.get(id);
+        const away =
+          !a ||
+          a.floor !== pose.floor ||
+          Math.hypot(a.x - pose.x, a.z - pose.z) > PLAYER_REARM_R;
+        if (id !== talkingTo && away) chatted.current.delete(id);
+      }
       for (const id of allIds) {
         const a = map.get(id);
         const ca = byId.get(id);
@@ -1390,10 +1419,11 @@ function CharacterSim({
           // Scenes play on; walking right up to someone opens a chat
           if (
             dist <= PLAYER_TALK_R &&
+            mayOpen() &&
             t > (chasedTalkUntil.current.get(id) ?? 0)
           ) {
             chasedTalkUntil.current.set(id, t + 30);
-            startTransition(() => onOpenTalk?.(id));
+            open(id);
           }
           continue;
         }
@@ -1431,10 +1461,10 @@ function CharacterSim({
           a.talkUntil = Math.max(a.talkUntil, t + 4);
           setPath(a, a.x, a.z);
           const talkCd = chasedTalkUntil.current.get(id) ?? 0;
-          if (t > talkCd) {
+          if (mayOpen() && t > talkCd) {
             a.bubble = noticeLine(ca);
             chasedTalkUntil.current.set(id, t + 12);
-            startTransition(() => onOpenTalk?.(id));
+            open(id);
           }
         }
       }
@@ -1522,6 +1552,7 @@ export function CharacterMarkers() {
         onOverlays={setOverlays}
         onNearby={setNearby}
         onOpenTalk={openTalk}
+        talkingTo={talk?.partnerId ?? null}
       />
 
       {zoneCharacters.map((c) => (

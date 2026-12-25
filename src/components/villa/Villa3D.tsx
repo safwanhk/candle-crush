@@ -12,6 +12,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MutableRefObject,
@@ -243,12 +244,33 @@ function CameraRig({
   return null;
 }
 
+const MOVE_KEYS = new Set([
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+]);
+
+/** Is the keyboard busy filling in a field? */
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  return (
+    !!el &&
+    (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName ?? ""))
+  );
+}
+
 function DragControls({
   mode,
   state,
   walk,
   fitDist,
   moveInput,
+  frozen,
   onFloorChange,
   onEscalatorHint,
   onNearElevatorChange,
@@ -258,6 +280,8 @@ function DragControls({
   walk: MutableRefObject<WalkState | null>;
   fitDist: MutableRefObject<number>;
   moveInput: MutableRefObject<{ x: number; y: number }>;
+  /** True while the visitor is busy with a character and must stay put */
+  frozen: MutableRefObject<boolean>;
   onFloorChange: (floor: BuildingFloorIndex) => void;
   onEscalatorHint: (hint: string | null) => void;
   onNearElevatorChange: (near: boolean) => void;
@@ -267,7 +291,10 @@ function DragControls({
   useEffect(() => {
     const el = gl.domElement;
     const keys: Record<string, boolean> = {};
-    let modeDrag: "pan" | "orbit" | null = null;
+    /** Keys already down when a chat opened: their repeats must not type */
+    const carried = new Set<string>();
+    let wasFrozen = false;
+    let modeDrag: "pan" | "orbit" | "look" | null = null;
     let lx = 0;
     let ly = 0;
     let touchId: number | null = null;
@@ -288,30 +315,69 @@ function DragControls({
       onNearElevatorChange(near);
     };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      keys[e.code] = true;
-      if (
-        [
-          "KeyW",
-          "KeyA",
-          "KeyS",
-          "KeyD",
-          "ArrowUp",
-          "ArrowDown",
-          "ArrowLeft",
-          "ArrowRight",
-        ].includes(e.code)
-      ) {
-        e.preventDefault();
+    const releaseKeys = () => {
+      for (const code of Object.keys(keys)) keys[code] = false;
+    };
+
+    /** Drops held keys as a chat opens and starts clean when it ends */
+    const syncFrozen = () => {
+      if (frozen.current === wasFrozen) return frozen.current;
+      wasFrozen = frozen.current;
+      carried.clear();
+      if (wasFrozen) {
+        for (const code of Object.keys(keys)) if (keys[code]) carried.add(code);
       }
+      releaseKeys();
+      if (modeDrag === "look") modeDrag = null;
+      return wasFrozen;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const busy = syncFrozen();
+      if (busy && e.repeat && carried.has(e.code)) {
+        e.preventDefault();
+        return;
+      }
+      carried.delete(e.code);
+      if (busy || isTyping(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      keys[e.code] = true;
+      if (MOVE_KEYS.has(e.code)) e.preventDefault();
     };
     const onKeyUp = (e: KeyboardEvent) => {
       keys[e.code] = false;
+      carried.delete(e.code);
+    };
+    const onBlur = () => {
+      releaseKeys();
+      carried.clear();
+    };
+    // Looking around mid-chat must not take the cursor out of the message box
+    const keepFocus = (e: MouseEvent) => {
+      if (mode === "walk" && frozen.current) e.preventDefault();
+    };
+
+    const look = (dx: number, dy: number, rate: number) => {
+      const w = walk.current;
+      if (!w) return;
+      w.yaw -= dx * rate;
+      // dy is negative when the cursor goes up. Positive pitch looks down.
+      w.pitch = Math.max(-1.15, Math.min(1.15, w.pitch + dy * rate));
     };
 
     const down = (e: PointerEvent) => {
       if (mode === "walk") {
-        if (e.button === 0) el.requestPointerLock?.();
+        if (e.button !== 0) return;
+        if (!frozen.current) {
+          // Browsers refuse this for a moment after Escape; the next click works
+          Promise.resolve(el.requestPointerLock?.()).catch(() => {});
+        } else if (e.pointerType === "mouse") {
+          // The cursor stays free for the chat, so drag to look instead
+          modeDrag = "look";
+          lx = e.clientX;
+          ly = e.clientY;
+          el.setPointerCapture(e.pointerId);
+        }
         return;
       }
       if (e.button !== 0 && e.button !== 2) return;
@@ -322,12 +388,16 @@ function DragControls({
       el.setPointerCapture(e.pointerId);
     };
     const move = (e: PointerEvent) => {
-      if (mode === "walk") return;
+      if (mode === "walk" && modeDrag !== "look") return;
       if (!modeDrag) return;
       const dx = e.clientX - lx;
       const dy = e.clientY - ly;
       lx = e.clientX;
       ly = e.clientY;
+      if (modeDrag === "look") {
+        look(dx, dy, 0.004);
+        return;
+      }
       const s = state.current;
       if (modeDrag === "orbit") {
         s.az -= dx * 0.005;
@@ -356,10 +426,7 @@ function DragControls({
     const onMouseMove = (e: MouseEvent) => {
       if (mode !== "walk" || !walk.current) return;
       if (document.pointerLockElement !== el) return;
-      walk.current.yaw -= e.movementX * LOOK;
-      // movementY is negative when the cursor goes up. Positive pitch looks down.
-      walk.current.pitch += e.movementY * LOOK;
-      walk.current.pitch = Math.max(-1.15, Math.min(1.15, walk.current.pitch));
+      look(e.movementX, e.movementY, LOOK);
     };
     const onTouchStart = (e: TouchEvent) => {
       if (mode !== "walk") return;
@@ -374,12 +441,7 @@ function DragControls({
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier !== touchId) continue;
-        walk.current.yaw -= (t.clientX - lx) * 0.004;
-        walk.current.pitch += (t.clientY - ly) * 0.004;
-        walk.current.pitch = Math.max(
-          -1.15,
-          Math.min(1.15, walk.current.pitch),
-        );
+        look(t.clientX - lx, t.clientY - ly, 0.004);
         lx = t.clientX;
         ly = t.clientY;
       }
@@ -420,6 +482,8 @@ function DragControls({
       setNearElev(isNearElev);
       setHint(isNearElev ? "elevator" : null);
 
+      if (syncFrozen()) return;
+
       let mx = moveInput.current.x;
       let mz = moveInput.current.y;
       if (keys.KeyW || keys.ArrowUp) mz -= 1;
@@ -451,6 +515,8 @@ function DragControls({
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    el.addEventListener("mousedown", keepFocus);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -469,6 +535,8 @@ function DragControls({
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      el.removeEventListener("mousedown", keepFocus);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
@@ -494,6 +562,7 @@ function DragControls({
     walk,
     fitDist,
     moveInput,
+    frozen,
     onFloorChange,
     onEscalatorHint,
     onNearElevatorChange,
@@ -535,7 +604,7 @@ const ELEVATOR_FLOORS: ReadonlyArray<{
 ];
 
 export function Villa3D() {
-  const { dim, zone } = useWorld();
+  const { dim, zone, selectedId, selectedEpisode } = useWorld();
   const sceneActive = dim === "3d" && zone !== "afterglow";
   const [mode, setMode] = useState<Mode>("orbit");
   const [activeFloor, setActiveFloor] = useState<BuildingFloorIndex | null>(
@@ -587,6 +656,17 @@ export function Villa3D() {
   const enterTimer = useRef<number | null>(null);
 
   const talk = useTalkOptional();
+  const closeTalk = talk?.closeTalk;
+
+  // Chatting with a character, or reading their profile, holds the visitor still
+  const busy = !!talk?.partnerId || !!selectedId || !!selectedEpisode;
+  const frozen = useRef(false);
+  useLayoutEffect(() => {
+    frozen.current = busy;
+    moveInput.current = { x: 0, y: 0 };
+    // Hand the mouse back so the chat can be clicked
+    if (busy && document.pointerLockElement) document.exitPointerLock?.();
+  }, [busy]);
 
   const exitWalk = useCallback(() => {
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
@@ -612,19 +692,21 @@ export function Villa3D() {
   const callElevator = useCallback((to: BuildingFloorIndex) => {
     const w = walk.current;
     if (!w || w.ride || w.floor === to) return;
+    closeTalk?.();
     w.x = ELEVATOR.x;
     w.z = ELEVATOR.z;
     w.ride = { kind: "elevator", link: null, from: w.floor, to, t: 0 };
     setActiveFloor(to);
     setElevatorOpen(false);
     setEscalatorHint(`Elevator · LVL ${to}`);
-  }, []);
+  }, [closeTalk]);
 
   const enterFloor = useCallback((floor: BuildingFloorIndex) => {
     const meta = getBuildingFloor(floor);
     if (!meta) return;
     if (enterTimer.current) window.clearTimeout(enterTimer.current);
     walk.current = null;
+    closeTalk?.();
     if (document.pointerLockElement) document.exitPointerLock?.();
     setActiveFloor(floor);
     setElevatorOpen(false);
@@ -657,7 +739,7 @@ export function Villa3D() {
       },
       reduced ? 80 : 900,
     );
-  }, []);
+  }, [closeTalk]);
 
   const rideTo = useCallback(
     (idx: BuildingFloorIndex) => {
@@ -720,15 +802,16 @@ export function Villa3D() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      // An open pop-up handles its own keys, Escape included
+      if (selectedId || selectedEpisode) return;
+      if (e.code === "Escape" && !e.isComposing && mode === "walk" && talk?.partnerId) {
+        talk.closeTalk();
+        return;
+      }
+      if (isTyping(e.target)) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.code === "Escape" && (mode === "walk" || mode === "entering")) {
-        if (talk?.partnerId) {
-          talk.closeTalk();
-          return;
-        }
         if (elevatorOpen) {
           setElevatorOpen(false);
           return;
@@ -763,7 +846,7 @@ export function Villa3D() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mode, exitWalk, talk, elevatorOpen, atElevator, rideTo]);
+  }, [mode, exitWalk, talk, selectedId, selectedEpisode, elevatorOpen, atElevator, rideTo]);
 
   const floorMeta = activeFloor != null ? getBuildingFloor(activeFloor) : null;
   const inWalk = mode === "walk" || mode === "entering";
@@ -844,6 +927,7 @@ export function Villa3D() {
           walk={walk}
           fitDist={fitDist}
           moveInput={moveInput}
+          frozen={frozen}
           onFloorChange={setActiveFloor}
           onEscalatorHint={setEscalatorHint}
           onNearElevatorChange={setAtElevator}
@@ -1087,7 +1171,19 @@ export function Villa3D() {
       ) : null}
 
       {/* Bottom-center: whisper-thin keycap micro-pill */}
-      {mode === "walk" ? (
+      {mode === "walk" && talk?.partnerId ? (
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[5] hidden items-center gap-1.5 rounded-full border border-white/10 bg-[rgba(8,8,14,0.74)] px-3 py-1 text-[11px] text-white/70 backdrop-blur-md sm:flex">
+          <span>Movement paused</span>
+          <span className="text-white/25" aria-hidden>
+            ·
+          </span>
+          <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
+            Esc
+          </kbd>
+          <span>End chat</span>
+        </div>
+      ) : null}
+      {mode === "walk" && !busy ? (
         <div className="pointer-events-auto absolute bottom-3 left-1/2 z-[5] hidden -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/10 bg-[rgba(8,8,14,0.64)] px-3 py-1 text-[11px] text-white/70 opacity-60 backdrop-blur-md transition-opacity hover:opacity-100 sm:flex">
           <span className="flex items-center gap-1">
             <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
@@ -1121,7 +1217,7 @@ export function Villa3D() {
       ) : null}
 
       {/* Mobile walk pad */}
-      {mode === "walk" ? (
+      {mode === "walk" && !busy ? (
         <div className="pointer-events-auto absolute bottom-24 left-3 z-[5] grid grid-cols-3 gap-1 sm:hidden">
           <span />
           <Pad
